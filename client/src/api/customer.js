@@ -1,0 +1,59 @@
+import { apiRequest } from './client';
+import { normalizeProduct } from './products';
+
+function normalizeOrder(order) {
+  return {
+    ...order,
+    total: order.total ?? order.totalAmount,
+    items: (order.items || []).map((item) => ({
+      ...item,
+      product: item.product || {
+        id: item.productId,
+        name: item.productName,
+        active: true,
+      },
+    })),
+  };
+}
+
+function normalizeReview(review) {
+  return {
+    ...review,
+    author: review.author || review.customerName || 'BSCO müşterisi',
+  };
+}
+
+export function toggleFavorite(productId) {
+  return apiRequest(`/api/favorites/${productId}`, {
+    method: 'POST',
+  });
+}
+
+export async function getFavorites() {
+  const products = await apiRequest('/api/favorites');
+  return Array.isArray(products) ? products.map(normalizeProduct) : products;
+}
+
+export async function getProductComments(productId) {
+  const reviews = await apiRequest(`/api/products/${productId}/reviews`, { auth: false });
+  return Array.isArray(reviews) ? reviews.map(normalizeReview) : reviews;
+}
+
+export async function addProductComment(productId, payload) {
+  return normalizeReview(await apiRequest(`/api/products/${productId}/reviews`, {
+    method: 'POST',
+    body: payload,
+  }));
+}
+
+export function createPurchase(payload) {
+  return apiRequest('/api/orders', {
+    method: 'POST',
+    body: payload,
+  }).then(normalizeOrder);
+}
+
+export async function getPurchases() {
+  const orders = await apiRequest('/api/orders');
+  return Array.isArray(orders) ? orders.map(normalizeOrder) : orders;
+}

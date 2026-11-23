@@ -1,0 +1,272 @@
+import { useEffect, useRef, useState } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
+import { useCart } from '../context/CartContext';
+import { useSiteContent } from '../context/SiteContentContext';
+import { useNotifications } from '../context/NotificationsContext';
+import { formatDate } from '../utils/format';
+
+export default function Header({ headerRef }) {
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [notificationActionError, setNotificationActionError] = useState('');
+  const [toast, setToast] = useState(null);
+  const notificationWrapRef = useRef(null);
+  const { isAuthenticated, isAdmin, user } = useAuth();
+  const { itemCount, toggleCart } = useCart();
+  const { content } = useSiteContent();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const {
+    notifications,
+    unreadCount,
+    markRead,
+    markAllRead,
+  } = useNotifications();
+
+  useEffect(() => {
+    if (unreadCount === 0) {
+      setNotificationsOpen(false);
+    }
+  }, [unreadCount]);
+
+  useEffect(() => {
+    if (!notificationsOpen) return undefined;
+    function closeOnOutsideClick(event) {
+      if (!notificationWrapRef.current?.contains(event.target)) {
+        setNotificationsOpen(false);
+        setNotificationActionError('');
+      }
+    }
+    document.addEventListener('pointerdown', closeOnOutsideClick);
+    return () => document.removeEventListener('pointerdown', closeOnOutsideClick);
+  }, [notificationsOpen]);
+
+  useEffect(() => {
+    function onLiveNotification(event) {
+      setToast(event.detail);
+      window.setTimeout(() => setToast(null), 5000);
+    }
+    window.addEventListener('bsco-live-notification', onLiveNotification);
+    return () => window.removeEventListener('bsco-live-notification', onLiveNotification);
+  }, []);
+
+  const headerContent = content.header || {};
+  const brandName = headerContent.brandName || 'BSCO';
+  const navLinks = [
+    { label: 'BS Collection', href: '/collection' },
+    { label: 'İletişim', href: '/contact' },
+  ];
+
+  useEffect(() => {
+    setMenuOpen(false);
+  }, [location.pathname, location.hash]);
+
+  function handleSectionNav(e, sectionId) {
+    e.preventDefault();
+    setMenuOpen(false);
+    navigate(sectionId === 'story' ? '/story' : '/contact');
+  }
+
+  function handleTopNavigation() {
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }
+
+  async function handleMarkAllRead() {
+    setNotificationActionError('');
+    try {
+      await markAllRead();
+    } catch (error) {
+      setNotificationActionError(error.message);
+    }
+  }
+
+  function renderNavLink(item, index) {
+    let href = (item?.href || '').trim();
+    if (href === '/#collection' || href === '#collection' || href === '/koleksiyon' || href === '/#koleksiyon') {
+      href = '/collection';
+    }
+    const label = item?.label || '';
+    if (!label) return null;
+
+    if (href.startsWith('/#') || href.startsWith('#')) {
+      const sectionId = href.replace(/^\/?#/, '');
+      return (
+        <a
+          key={`${label}-${index}`}
+          href={`/#${sectionId}`}
+          onClick={(e) => handleSectionNav(e, sectionId)}
+        >
+          {label}
+        </a>
+      );
+    }
+
+    if (href.startsWith('http://') || href.startsWith('https://') || href.startsWith('mailto:') || href.startsWith('tel:')) {
+      return (
+        <a
+          key={`${label}-${index}`}
+          href={href}
+          target={href.startsWith('http') ? '_blank' : undefined}
+          rel={href.startsWith('http') ? 'noopener noreferrer' : undefined}
+        >
+          {label}
+        </a>
+      );
+    }
+
+    return (
+      <Link
+        key={`${label}-${index}`}
+        to={href || '/'}
+        className={location.pathname === href ? 'nav-active' : ''}
+      >
+        {label}
+      </Link>
+    );
+  }
+
+  return (
+    <header className="site-header" id="top" ref={headerRef}>
+      <Link className="brand" to="/" aria-label={`${brandName} ana sayfa`}>
+        {brandName}
+      </Link>
+
+      <nav className={`main-nav${menuOpen ? ' is-open' : ''}`} aria-label="Ana navigasyon">
+        {navLinks.map(renderNavLink)}
+        {isAdmin && (
+          <Link
+            to="/admin"
+            className={location.pathname === '/admin' ? 'nav-active' : ''}
+            onClick={handleTopNavigation}
+          >
+            Admin
+          </Link>
+        )}
+        {!isAuthenticated && (
+          <Link
+            to="/login"
+            className={location.pathname === '/login' || location.pathname === '/register' ? 'nav-active' : ''}
+          >
+            Giriş Yap
+          </Link>
+        )}
+      </nav>
+
+      <div className="header-actions">
+      {isAuthenticated && (
+        <Link
+          to="/account"
+          className={`header-account-link${location.pathname === '/account' ? ' nav-active' : ''}`}
+          onClick={handleTopNavigation}
+          aria-label="Hesabım"
+          title="Hesabım"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M20 21a8 8 0 0 0-16 0" />
+            <circle cx="12" cy="8" r="4" />
+          </svg>
+          <span>{user?.firstName ? `Hesabım (${user.firstName})` : 'Hesabım'}</span>
+        </Link>
+      )}
+      {isAuthenticated && (
+        <Link
+          className="header-favorite-link"
+          to="/account?tab=favorites"
+          onClick={handleTopNavigation}
+          aria-label="Favorilerim"
+          title="Favorilerim"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78L12 21.23l8.84-8.84a5.5 5.5 0 0 0 0-7.78Z" />
+          </svg>
+        </Link>
+      )}
+      {isAuthenticated && (
+        <div className="notification-wrap" ref={notificationWrapRef}>
+          <button
+            className="notification-trigger"
+            type="button"
+            aria-label="Bildirimleri aç"
+            aria-expanded={notificationsOpen}
+            onClick={() => setNotificationsOpen((open) => !open)}
+          >
+            <svg className="notification-bell" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9" />
+              <path d="M10 21h4" />
+            </svg>
+            {unreadCount > 0 && <b className="notification-count">{unreadCount}</b>}
+          </button>
+          {notificationsOpen && (
+            <div className="notification-panel">
+              <div className="notification-panel-head">
+                <strong>Bildirimler</strong>
+                {notifications.length > 0 && (
+                  <div className="notification-panel-actions">
+                    <button type="button" disabled={unreadCount === 0} onClick={handleMarkAllRead}>
+                      Tümünü okundu yap
+                    </button>
+                  </div>
+                )}
+              </div>
+              {notificationActionError && (
+                <p className="notification-action-error" role="alert">{notificationActionError}</p>
+              )}
+              <div className={`notification-list${isAdmin ? '' : ' is-customer'}`}>
+                {notifications.length === 0 ? (
+                  <p className="muted-copy notification-empty">Yeni bildiriminiz yok.</p>
+                ) : notifications.map((item) => (
+                  <button
+                    type="button"
+                    key={item.id}
+                    className={`notification-item${item.read ? '' : ' is-unread'}`}
+                    onClick={async () => {
+                      if (!item.read) {
+                        try {
+                          await markRead(item.id);
+                        } catch (error) {
+                          setNotificationActionError(error.message);
+                        }
+                      }
+                      if (item.link) navigate(item.link);
+                      setNotificationsOpen(false);
+                    }}
+                  >
+                    <strong>{item.title}</strong>
+                    <span>{item.message}</span>
+                    <small>{formatDate(item.createdAt)}</small>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+      <button
+        className="cart-trigger"
+        type="button"
+        aria-label="Sepeti aç"
+        onClick={toggleCart}
+      >
+        Sepet <b className="cart-count">{itemCount}</b>
+      </button>
+      </div>
+      <button
+        className="menu-toggle"
+        type="button"
+        aria-label="Menüyü aç"
+        aria-expanded={menuOpen}
+        onClick={() => setMenuOpen((prev) => !prev)}
+      >
+        <span></span>
+        <span></span>
+      </button>
+      {toast && (
+        <div className="notification-toast" role="status">
+          <strong>{toast.title}</strong>
+          <span>{toast.message}</span>
+        </div>
+      )}
+    </header>
+  );
+}

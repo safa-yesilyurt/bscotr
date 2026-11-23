@@ -1,0 +1,164 @@
+import { useEffect, useState } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { resolveMediaUrl } from '../api/client';
+import { getProducts } from '../api/products';
+import EditorialSections from '../components/EditorialSections';
+import ProductCard from '../components/ProductCard';
+import ProductModal from '../components/ProductModal';
+import { useCart } from '../context/CartContext';
+import { useSiteContent } from '../context/SiteContentContext';
+import { HERO_IMAGE } from '../utils/format';
+
+export default function HomePage() {
+  const [featuredProducts, setFeaturedProducts] = useState([]);
+  const [featuredLoading, setFeaturedLoading] = useState(true);
+  const [activeProduct, setActiveProduct] = useState(null);
+
+  const { productsVersion } = useCart();
+  const { content } = useSiteContent();
+  const location = useLocation();
+  const navigate = useNavigate();
+
+  const hero = content.hero || {};
+
+  useEffect(() => {
+    let cancelled = false;
+    setFeaturedLoading(true);
+    getProducts()
+      .then((data) => {
+        if (!cancelled) {
+          setFeaturedProducts(Array.isArray(data) ? data.slice(0, 4) : []);
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setFeaturedLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [productsVersion]);
+
+  useEffect(() => {
+    const sectionId =
+      location.pathname === '/story'
+        ? 'story'
+        : location.pathname === '/contact'
+          ? 'contact'
+          : location.hash.replace('#', '');
+    if (!sectionId) return;
+    const timer = window.setTimeout(() => {
+      const target = document.getElementById(sectionId);
+      if (target) target.scrollIntoView({ behavior: 'smooth' });
+    }, 80);
+    return () => window.clearTimeout(timer);
+  }, [location.hash, location.pathname]);
+
+  return (
+    <main>
+      <section className="hero">
+        <div className="hero-visual image-frame" aria-label="BSCO koleksiyon görseli">
+          <img
+            src={resolveMediaUrl(hero.imageUrl || HERO_IMAGE)}
+            alt={hero.imageAlt || 'BSCO koleksiyon görseli'}
+            loading="eager"
+          />
+          <div className="hero-image-label">
+            <span>
+              {hero.imageLabelPrefix || 'BS COLLECTION / Look 01'}
+            </span>
+          </div>
+          {hero.imageCredit && (
+            <div className="hero-image-credit">{hero.imageCredit}</div>
+          )}
+        </div>
+        <div className="hero-copy reveal">
+          <div className="hero-kicker">
+            <span>{hero.kickerNumber || '01'}</span>
+            <span>{hero.kickerText || 'Yeni sezon / 2026'}</span>
+          </div>
+          <div className="hero-title-wrap">
+            <p className="eyebrow">{hero.eyebrow}</p>
+            <h1>
+              {hero.titleLine1}
+              <br />
+              <em>{hero.titleEmphasis}</em>
+            </h1>
+            <p className="hero-intro">{hero.intro}</p>
+          </div>
+          <div className="hero-bottom">
+            <div className="hero-details">
+              {(Array.isArray(hero.tags) ? hero.tags : []).map((tag, i) => (
+                <span key={`${tag}-${i}`}>{tag}</span>
+              ))}
+            </div>
+            <button
+              type="button"
+              className="button button-accent"
+              onClick={() => {
+                const target =
+                hero.ctaHref === '#collection' || hero.ctaHref === '/#collection'
+                  ? '/collection'
+                  : hero.ctaHref === '/collection'
+                    ? '/collection'
+                    : hero.ctaHref && hero.ctaHref.startsWith('/')
+                      ? hero.ctaHref
+                      : '/collection';
+                navigate(target);
+              }}
+            >
+              {hero.ctaLabel || 'Koleksiyonu gör'} <span>↘</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <EditorialSections includeAfterFeatured={false} />
+
+      <section className="featured-collection section-pad" aria-label="Öne çıkan ürünler">
+        <div className="featured-heading">
+          <div>
+            <p className="eyebrow">Yeni koleksiyon</p>
+            <h2>
+              Seçkin
+              <br />
+              <em>tasarımlar</em>
+            </h2>
+          </div>
+          <Link className="text-link" to="/collection">
+            Tüm koleksiyonu gör <span>↗</span>
+          </Link>
+        </div>
+
+        {featuredLoading ? (
+          <div className="state-box">
+            <p className="eyebrow">Koleksiyon yükleniyor</p>
+          </div>
+        ) : featuredProducts.length > 0 ? (
+          <div className="product-grid featured-product-grid">
+            {featuredProducts.map((product, index) => (
+              <ProductCard
+                key={product.id}
+                product={product}
+                index={index}
+                onOpenDetail={setActiveProduct}
+              />
+            ))}
+          </div>
+        ) : (
+          <div className="state-box">
+            <p className="eyebrow">Yakında yeni tasarımlar</p>
+          </div>
+        )}
+      </section>
+
+      <EditorialSections includeIntro={false} />
+
+      {activeProduct && (
+        <ProductModal
+          product={activeProduct}
+          onClose={() => setActiveProduct(null)}
+        />
+      )}
+    </main>
+  );
+}

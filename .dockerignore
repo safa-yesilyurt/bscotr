@@ -1,0 +1,8 @@
+.git
+.idea
+.vscode
+target
+client/node_modules
+client/dist
+application-local.properties
+*.log
