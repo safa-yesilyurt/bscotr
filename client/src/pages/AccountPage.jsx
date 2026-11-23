@@ -1,0 +1,655 @@
+import { useEffect, useState } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { getPurchases } from '../api/customer';
+import { deleteCurrentUser, updateCurrentUser } from '../api/users';
+import { getProduct } from '../api/products';
+import ProductCard from '../components/ProductCard';
+import ProductModal from '../components/ProductModal';
+import PhoneInput, { isValidPhoneNumber } from '../components/PhoneInput';
+import SearchableSelect from '../components/SearchableSelect';
+import { getMyMessages } from '../api/siteContent';
+import { useAuth } from '../context/AuthContext';
+import { useFavorites } from '../context/FavoritesContext';
+import {
+  BANK_TRANSFER_DETAILS,
+  formatCurrency,
+  formatDate,
+  getPaymentMethodLabel,
+  getStatusLabel,
+} from '../utils/format';
+import {
+  getDistricts,
+  normalizeCity,
+  normalizeDistrict,
+  TURKISH_CITIES,
+} from '../utils/contact';
+
+export default function AccountPage() {
+  const { user, setUser, logout, isAdmin } = useAuth();
+  const { favorites, loading: favLoading } = useFavorites();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const navigate = useNavigate();
+
+  const initialTab = searchParams.get('tab') || 'profile';
+  const [activeTab, setActiveTab] = useState(initialTab);
+
+  const [profileForm, setProfileForm] = useState({
+    firstName: '',
+    lastName: '',
+    phone: '',
+    address: '',
+    city: '',
+    district: '',
+    postalCode: '',
+  });
+  const [profileSaving, setProfileSaving] = useState(false);
+  const [profileFeedback, setProfileFeedback] = useState({ type: '', text: '' });
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+
+  const [purchases, setPurchases] = useState([]);
+  const [ordersLoading, setOrdersLoading] = useState(false);
+  const [ordersError, setOrdersError] = useState('');
+
+  const [activeProduct, setActiveProduct] = useState(null);
+  const [reviewError, setReviewError] = useState('');
+  const [messages, setMessages] = useState([]);
+  const [messagesLoading, setMessagesLoading] = useState(false);
+  const [messagesError, setMessagesError] = useState('');
+
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }, []);
+
+  useEffect(() => {
+    const tabParam = searchParams.get('tab');
+    if (tabParam && ['profile', 'favorites', 'orders', 'messages'].includes(tabParam)) {
+      setActiveTab(tabParam);
+    }
+  }, [searchParams]);
+
+  useEffect(() => {
+    if (activeTab !== 'messages') return;
+    let cancelled = false;
+    setMessagesLoading(true);
+    setMessagesError('');
+    getMyMessages()
+      .then((data) => {
+        if (!cancelled) setMessages(Array.isArray(data) ? data : []);
+      })
+      .catch((err) => {
+        if (!cancelled) setMessagesError(err.message);
+      })
+      .finally(() => {
+        if (!cancelled) setMessagesLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [activeTab]);
+
+  useEffect(() => {
+    if (!user) return;
+    setProfileForm({
+      firstName: user.firstName || '',
+      lastName: user.lastName || '',
+      phone: user.phone || '',
+      address: user.address || '',
+      city: user.city || '',
+      district: user.district || '',
+      postalCode: user.postalCode || '',
+    });
+  }, [user]);
+
+  useEffect(() => {
+    if (activeTab !== 'orders') return;
+    let cancelled = false;
+    setOrdersLoading(true);
+    setOrdersError('');
+    getPurchases()
+      .then((data) => {
+        if (!cancelled) setPurchases(Array.isArray(data) ? data : []);
+      })
+      .catch((err) => {
+        if (!cancelled) setOrdersError(err.message);
+      })
+      .finally(() => {
+        if (!cancelled) setOrdersLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [activeTab]);
+
+  function switchTab(tab) {
+    setActiveTab(tab);
+    setSearchParams({ tab });
+  }
+
+  async function handleProfileSubmit(e) {
+    e.preventDefault();
+    if (!user) return;
+    const phone = profileForm.phone;
+    const phoneChanged = phone !== (user.phone || '');
+    if (phoneChanged && !isValidPhoneNumber(phone)) {
+      setProfileFeedback({ type: 'error', text: 'Telefonu +905323691355 biçiminde, ülke koduyla girin.' });
+      return;
+    }
+    const city = normalizeCity(profileForm.city);
+    if (profileForm.city.trim() !== (user.city || '').trim() && !city) {
+      setProfileFeedback({ type: 'error', text: 'Listeden bir şehir seçin.' });
+      return;
+    }
+    if ((city !== (user.city || '').trim()
+      || profileForm.district.trim() !== (user.district || '').trim())
+      && !normalizeDistrict(city || user.city, profileForm.district)) {
+      setProfileFeedback({ type: 'error', text: 'Seçtiğiniz şehre ait bir ilçe seçin.' });
+      return;
+    }
+    if (profileForm.postalCode.trim() !== (user.postalCode || '').trim()
+      && !/^\d{5}$/.test(profileForm.postalCode.trim())) {
+      setProfileFeedback({ type: 'error', text: 'Posta kodu 5 rakamdan oluşmalıdır.' });
+      return;
+    }
+    setProfileSaving(true);
+    setProfileFeedback({ type: '', text: '' });
+
+    try {
+      const payload = {
+        firstName:
+          profileForm.firstName.trim() === (user.firstName || '').trim()
+            ? null
+            : profileForm.firstName.trim(),
+        lastName:
+          profileForm.lastName.trim() === (user.lastName || '').trim()
+            ? null
+            : profileForm.lastName.trim(),
+        phone: phoneChanged ? phone : null,
+        address:
+          profileForm.address.trim() === (user.address || '').trim()
+            ? null
+            : profileForm.address.trim(),
+        city: city && city !== (user.city || '').trim() ? city : null,
+        district:
+          profileForm.district.trim() === (user.district || '').trim()
+            ? null
+            : profileForm.district.trim(),
+        postalCode:
+          profileForm.postalCode.trim() === (user.postalCode || '').trim()
+            ? null
+            : profileForm.postalCode.trim(),
+      };
+      const updated = await updateCurrentUser(payload);
+      setUser(updated);
+
+      setProfileFeedback({
+        type: 'success',
+        text: 'Profil bilgileriniz başarıyla güncellendi.',
+      });
+    } catch (err) {
+      setProfileFeedback({ type: 'error', text: err.message });
+    } finally {
+      setProfileSaving(false);
+    }
+  }
+
+  async function handleDeleteAccount() {
+    if (!user || deleting) return;
+    setDeleting(true);
+    try {
+      await deleteCurrentUser();
+      logout();
+      navigate('/', { replace: true });
+    } catch (err) {
+      setProfileFeedback({ type: 'error', text: err.message });
+      setDeleting(false);
+      setConfirmDelete(false);
+    }
+  }
+
+  function handleLogout() {
+    logout();
+    navigate('/');
+  }
+
+  async function openReview(productId) {
+    setReviewError('');
+    try {
+      setActiveProduct(await getProduct(productId));
+    } catch (err) {
+      setReviewError(err.message);
+    }
+  }
+
+  return (
+    <main className="page-shell section-pad">
+      <div className="dashboard-header">
+        <div>
+          <p className="eyebrow">BSCO / Hesabım</p>
+          <h1>
+            Merhaba,
+            <br />
+            <em>{user?.firstName || 'Üye'}.</em>
+          </h1>
+        </div>
+        <div className="dashboard-header-actions">
+          {isAdmin && (
+            <Link to="/admin" className="button button-accent">
+              Admin Paneli <span>↗</span>
+            </Link>
+          )}
+          <button
+            type="button"
+            className="button button-outline"
+            onClick={handleLogout}
+          >
+            Çıkış Yap
+          </button>
+        </div>
+      </div>
+
+      <div className="dashboard-tabs" role="tablist" aria-label="Hesap sekmeleri">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'profile'}
+          className={`filter-button${activeTab === 'profile' ? ' active' : ''}`}
+          onClick={() => switchTab('profile')}
+        >
+          Profil Bilgileri
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'favorites'}
+          className={`filter-button${activeTab === 'favorites' ? ' active' : ''}`}
+          onClick={() => switchTab('favorites')}
+        >
+          Favorilerim <span>{favorites.length}</span>
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'orders'}
+          className={`filter-button${activeTab === 'orders' ? ' active' : ''}`}
+          onClick={() => switchTab('orders')}
+        >
+          Siparişlerim
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'messages'}
+          className={`filter-button${activeTab === 'messages' ? ' active' : ''}`}
+          onClick={() => switchTab('messages')}
+        >
+          Mesajlarım
+        </button>
+      </div>
+
+      {activeTab === 'profile' && (
+        <section className="dashboard-section">
+          <div className="account-profile-grid">
+            <form className="editorial-form" onSubmit={handleProfileSubmit}>
+              <p className="eyebrow">Kişisel Bilgiler</p>
+              <div className="form-row-2">
+                <label>
+                  Ad
+                  <input
+                    type="text"
+                    required
+                    maxLength={80}
+                    value={profileForm.firstName}
+                    onChange={(e) =>
+                      setProfileForm((p) => ({ ...p, firstName: e.target.value }))
+                    }
+                  />
+                </label>
+                <label>
+                  Soyad
+                  <input
+                    type="text"
+                    required
+                    maxLength={80}
+                    value={profileForm.lastName}
+                    onChange={(e) =>
+                      setProfileForm((p) => ({ ...p, lastName: e.target.value }))
+                    }
+                  />
+                </label>
+              </div>
+
+              <div className="form-row-2">
+                <label>
+                  Telefon
+                  <PhoneInput
+                    value={profileForm.phone}
+                    onChange={(phone) => setProfileForm((p) => ({ ...p, phone }))}
+                  />
+                </label>
+                <label>
+                  E-posta
+                  <input
+                    type="email"
+                    required
+                    maxLength={150}
+                    value={user?.email || ''}
+                    disabled
+                  />
+                </label>
+              </div>
+
+              <label>
+                Açık Adres
+                <textarea
+                  required
+                  maxLength={500}
+                  rows="3"
+                  value={profileForm.address}
+                  onChange={(e) =>
+                    setProfileForm((p) => ({ ...p, address: e.target.value }))
+                  }
+                />
+              </label>
+
+              <div className="form-row-2">
+                <div className="form-field">
+                  <SearchableSelect
+                    label="Şehir"
+                    value={profileForm.city}
+                    options={TURKISH_CITIES}
+                    placeholder="Şehir seçin..."
+                    onChange={(city) => setProfileForm((p) => ({ ...p, city, district: '' }))}
+                  />
+                </div>
+                <div className="form-field">
+                  <SearchableSelect
+                    label="İlçe"
+                    value={profileForm.district}
+                    options={getDistricts(profileForm.city)}
+                    placeholder={profileForm.city ? 'İlçe seçin...' : 'Önce şehir seçin'}
+                    disabled={!normalizeCity(profileForm.city)}
+                    onChange={(district) => setProfileForm((p) => ({ ...p, district }))}
+                  />
+                </div>
+              </div>
+              <label>
+                Posta Kodu
+                <input
+                  type="text"
+                  required
+                  inputMode="numeric"
+                  pattern="[0-9]{5}"
+                  maxLength={5}
+                  autoComplete="postal-code"
+                  placeholder="34000"
+                  value={profileForm.postalCode}
+                  onChange={(e) => setProfileForm((p) => ({
+                    ...p,
+                    postalCode: e.target.value.replace(/\D/g, '').slice(0, 5),
+                  }))}
+                />
+              </label>
+
+              {profileFeedback.text && (
+                <p className={`feedback-msg ${profileFeedback.type}`}>
+                  {profileFeedback.text}
+                </p>
+              )}
+
+              <button
+                type="submit"
+                className="button button-dark"
+                disabled={profileSaving}
+              >
+                {profileSaving ? 'Kaydediliyor...' : 'Bilgileri güncelle'} <span>↗</span>
+              </button>
+            </form>
+
+            <aside className="account-side-card">
+              <p className="eyebrow">Üyelik Özeti</p>
+              <h3>
+                {user?.firstName} {user?.lastName}
+              </h3>
+              <p className="muted-copy">{user?.email}</p>
+              <div className="role-badges">
+                {(user?.roles || []).map((role) => (
+                  <span key={role} className="role-badge">
+                    {role}
+                  </span>
+                ))}
+              </div>
+
+              <div className="danger-zone">
+                <p className="eyebrow">Hesap İşlemleri</p>
+                <p className="muted-copy">
+                  Hesabınızı sildiğinizde favorileriniz, yorumlarınız ve sipariş geçmişiniz kalıcı olarak silinir.
+                </p>
+                {!confirmDelete ? (
+                  <button
+                    type="button"
+                    className="button button-danger-outline"
+                    onClick={() => setConfirmDelete(true)}
+                  >
+                    Hesabımı Sil
+                  </button>
+                ) : (
+                  <div className="confirm-row">
+                    <button
+                      type="button"
+                      className="button button-danger"
+                      disabled={deleting}
+                      onClick={handleDeleteAccount}
+                    >
+                      {deleting ? 'Siliniyor...' : 'Evet, kalıcı olarak sil'}
+                    </button>
+                    <button
+                      type="button"
+                      className="button button-outline"
+                      onClick={() => setConfirmDelete(false)}
+                    >
+                      Vazgeç
+                    </button>
+                  </div>
+                )}
+              </div>
+            </aside>
+          </div>
+        </section>
+      )}
+
+      {activeTab === 'messages' && (
+        <section className="dashboard-section">
+          <div className="support-thread-grid">
+            <div>
+              <p className="eyebrow">Destek Taleplerim ({messages.length})</p>
+              {messagesLoading ? (
+                <div className="state-box"><p className="muted-copy">Mesajlarınız yükleniyor...</p></div>
+              ) : messagesError ? (
+                <div className="state-box state-box-error"><p>{messagesError}</p></div>
+              ) : messages.length === 0 ? (
+                <div className="state-box"><p className="muted-copy">Henüz gönderilmiş bir mesajınız yok.</p></div>
+              ) : (
+                <div className="support-thread-list">
+                  {messages.map((message) => (
+                    <article
+                      key={message.id}
+                      id={`account-message-${message.id}`}
+                      className="support-thread"
+                    >
+                      <div className="support-thread-meta">
+                        <span className="support-thread-label">Sorunuz</span>
+                        <small>{formatDate(message.createdAt)}</small>
+                      </div>
+                      <p className="support-question">{message.message}</p>
+                      {message.reply ? (
+                        <div className="support-answer">
+                          <span className="support-thread-label">Yanıtımız</span>
+                          <p>{message.reply}</p>
+                        </div>
+                      ) : (
+                        <p className="support-awaiting">Yanıt bekleniyor</p>
+                      )}
+                    </article>
+                  ))}
+                </div>
+              )}
+            </div>
+            <aside className="support-thread-info">
+              <p className="eyebrow">Yardım</p>
+              <h3>Mesajınıza yanıt geldiğinde bildirim alırsınız.</h3>
+              <p className="muted-copy">Yeni bir destek mesajı göndermek için iletişim formunu kullanabilirsiniz.</p>
+            </aside>
+          </div>
+        </section>
+      )}
+
+      {activeTab === 'favorites' && (
+        <section className="dashboard-section">
+          {favLoading ? (
+            <div className="state-box">
+              <p className="muted-copy">Favorileriniz yükleniyor...</p>
+            </div>
+          ) : favorites.length === 0 ? (
+            <div className="state-box">
+              <p className="eyebrow">Henüz favori yok</p>
+              <p className="muted-copy">
+                Beğendiğiniz tasarımları kalp ikonuna tıklayarak buraya kaydedebilirsiniz.
+              </p>
+              <Link to="/collection" className="button button-dark" style={{ marginTop: 18 }}>
+                Koleksiyonu keşfet <span>↗</span>
+              </Link>
+            </div>
+          ) : (
+            <div className="product-grid">
+              {favorites.map((product, index) => (
+                <ProductCard
+                  key={product.id}
+                  product={product}
+                  index={index}
+                  onOpenDetail={setActiveProduct}
+                />
+              ))}
+            </div>
+          )}
+        </section>
+      )}
+
+      {activeTab === 'orders' && (
+        <section className="dashboard-section">
+          {reviewError && (
+            <div className="state-box state-box-error">
+              <p>{reviewError}</p>
+            </div>
+          )}
+          {ordersLoading ? (
+            <div className="state-box">
+              <p className="muted-copy">Siparişleriniz yükleniyor...</p>
+            </div>
+          ) : ordersError ? (
+            <div className="state-box state-box-error">
+              <p>{ordersError}</p>
+            </div>
+          ) : purchases.length === 0 ? (
+            <div className="state-box">
+              <p className="eyebrow">Henüz siparişiniz yok</p>
+              <p className="muted-copy">
+                Koleksiyonumuzdan seçim yaparak ilk siparişinizi oluşturabilirsiniz.
+              </p>
+              <Link to="/collection" className="button button-dark" style={{ marginTop: 18 }}>
+                Alışverişe başla <span>↗</span>
+              </Link>
+            </div>
+          ) : (
+            <div className="orders-list">
+              {purchases.map((order) => (
+                <article
+                  key={order.id}
+                  id={`account-order-${order.id}`}
+                  className="order-card"
+                >
+                  <div className="order-card-head">
+                    <div>
+                      <p className="eyebrow">Sipariş #{String(order.id).slice(0, 8)}</p>
+                      <small className="muted-copy">{formatDate(order.createdAt)}</small>
+                      <p className="muted-copy">
+                        Ödeme: {getPaymentMethodLabel(order.paymentMethod)}
+                        {Number(order.discountAmount) > 0
+                          ? ` · Havale indirimi: ${formatCurrency(order.discountAmount)}`
+                          : ''}
+                        {Number(order.deliveryFeeAmount) > 0
+                          ? ` · Kapıda ödeme ücreti: ${formatCurrency(order.deliveryFeeAmount)}`
+                          : ''}
+                      </p>
+                    </div>
+                    <div className="order-card-right">
+                      <span className={`status-badge status-${String(order.status || '').toLowerCase()}`}>
+                        {getStatusLabel(order.status)}
+                      </span>
+                      <strong className="order-total">
+                        {formatCurrency(order.total)}
+                      </strong>
+                    </div>
+                  </div>
+
+                  <div className="order-items">
+                    {order.trackingCode && (
+                      <p className="muted-copy">
+                        Kargo kodu: <strong>{order.trackingCode}</strong>
+                      </p>
+                    )}
+                    {order.status === 'WAITING_PAYMENT' && order.paymentMethod === 'BANK_TRANSFER' && (
+                      <div className="transfer-payment-details">
+                        <p className="eyebrow">Havale / EFT hesap bilgileri</p>
+                        <p>
+                          Hesap sahibi:{' '}
+                          <strong>{BANK_TRANSFER_DETAILS.accountHolder}</strong>
+                        </p>
+                        <p>
+                          IBAN:{' '}
+                          <strong className="transfer-iban">{BANK_TRANSFER_DETAILS.iban}</strong>
+                        </p>
+                        <p className="transfer-payment-notice">
+                          Havale/EFT ile verilen siparişlerde ödemenin sipariş tarihinden itibaren
+                          24 saat içinde tamamlanması gerekmektedir. Bu süre içinde ödeme yapılmaması
+                          hâlinde siparişiniz iptal edilecektir.
+                        </p>
+                      </div>
+                    )}
+                    {(order.items || []).map((item, idx) => (
+                      <div key={idx} className="order-item-row">
+                        <div>
+                          <strong>{item.product?.name || 'BSCO Tasarım'}</strong>
+                          <span>
+                            Beden {item.size} · {item.quantity} adet · Birim{' '}
+                            {formatCurrency(item.unitPrice)}
+                          </span>
+                        </div>
+                        {item.productId && (
+                          <button
+                            type="button"
+                            className="text-link-btn"
+                            onClick={() => openReview(item.productId)}
+                          >
+                            Değerlendir ↗
+                          </button>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </article>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
+
+      {activeProduct && (
+        <ProductModal
+          product={activeProduct}
+          onClose={() => setActiveProduct(null)}
+        />
+      )}
+    </main>
+  );
+}

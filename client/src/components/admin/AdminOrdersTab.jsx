@@ -1,0 +1,211 @@
+import { useCallback, useEffect, useState } from 'react';
+import { getAdminPurchases, updatePurchaseStatus } from '../../api/admin';
+import { formatCurrency, formatDate, getPaymentMethodLabel, getStatusLabel } from '../../utils/format';
+
+const STATUS_OPTIONS = ['WAITING_PAYMENT', 'NEW', 'PREPARING', 'SHIPPED', 'COMPLETED'];
+
+export default function AdminOrdersTab({ onDataChanged }) {
+  const [orders, setOrders] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [updatingId, setUpdatingId] = useState(null);
+  const [shippingEdit, setShippingEdit] = useState(null);
+  const [feedback, setFeedback] = useState({ type: '', text: '' });
+
+  const loadOrders = useCallback(async () => {
+    setLoading(true);
+    setError('');
+    try {
+      const data = await getAdminPurchases();
+      setOrders(Array.isArray(data) ? data : []);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadOrders();
+  }, [loadOrders]);
+
+  async function handleStatusChange(orderId, newStatus) {
+    if (newStatus === 'SHIPPED') {
+      setShippingEdit({ orderId, trackingCode: '' });
+      setFeedback({ type: '', text: '' });
+      return;
+    }
+    setUpdatingId(orderId);
+    setFeedback({ type: '', text: '' });
+    try {
+      const updated = await updatePurchaseStatus(orderId, newStatus);
+      setOrders((prev) => prev.map((o) => (o.id === orderId ? updated : o)));
+      setFeedback({ type: 'success', text: `Sipariş #${String(orderId).slice(0, 8)} durumu güncellendi.` });
+      if (onDataChanged) onDataChanged();
+    } catch (err) {
+      setFeedback({ type: 'error', text: err.message });
+    } finally {
+      setUpdatingId(null);
+    }
+  }
+
+  async function saveShipping(orderId) {
+    const trackingCode = shippingEdit?.trackingCode.trim();
+    if (!trackingCode) {
+      setFeedback({ type: 'error', text: 'Kargoya vermek için kargo kodu girin.' });
+      return;
+    }
+    setUpdatingId(orderId);
+    setFeedback({ type: '', text: '' });
+    try {
+      const updated = await updatePurchaseStatus(orderId, 'SHIPPED', trackingCode);
+      setOrders((prev) => prev.map((order) => (order.id === orderId ? updated : order)));
+      setShippingEdit(null);
+      setFeedback({ type: 'success', text: `Sipariş #${String(orderId).slice(0, 8)} kargoya verildi.` });
+      if (onDataChanged) onDataChanged();
+    } catch (err) {
+      setFeedback({ type: 'error', text: err.message });
+    } finally {
+      setUpdatingId(null);
+    }
+  }
+
+  return (
+    <section className="dashboard-section">
+      {feedback.text && (
+        <p className={`feedback-banner ${feedback.type}`}>{feedback.text}</p>
+      )}
+      {error && (
+        <div className="state-box state-box-error" style={{ marginBottom: 24 }}>
+          <p>{error}</p>
+        </div>
+      )}
+
+      {loading ? (
+        <div className="state-box">
+          <p className="muted-copy">Siparişler yükleniyor...</p>
+        </div>
+      ) : orders.length === 0 ? (
+        <div className="state-box">
+          <p className="muted-copy">Henüz kayıtlı sipariş bulunmuyor.</p>
+        </div>
+      ) : (
+        <div className="orders-list">
+          {orders.map((order) => (
+            <article key={order.id} id={`admin-order-${order.id}`} className="order-card">
+              <div className="order-card-head">
+                <div>
+                  <p className="eyebrow">
+                    Sipariş #{String(order.id).slice(0, 8)} · {formatDate(order.createdAt)}
+                  </p>
+                  <strong>{order.customerEmail}</strong>
+                  <p className="muted-copy">
+                    Ödeme: {getPaymentMethodLabel(order.paymentMethod)}
+                    {Number(order.discountAmount) > 0
+                      ? ` · Havale indirimi: ${formatCurrency(order.discountAmount)}`
+                      : ''}
+                    {Number(order.deliveryFeeAmount) > 0
+                      ? ` · Kapıda ödeme ücreti: ${formatCurrency(order.deliveryFeeAmount)}`
+                      : ''}
+                  </p>
+                </div>
+                <div className="order-card-right">
+                  <strong className="order-total">{formatCurrency(order.total ?? order.totalAmount)}</strong>
+                  <div className="admin-status-control">
+                    <span
+                      className={`status-badge status-${String(order.status || '').toLowerCase()}`}
+                    >
+                      {getStatusLabel(order.status)}
+                    </span>
+                    <select
+                      className="admin-select"
+                      aria-label={`Sipariş #${String(order.id).slice(0, 8)} durumu`}
+                      value={order.status}
+                      disabled={updatingId === order.id}
+                      onChange={(e) => handleStatusChange(order.id, e.target.value)}
+                    >
+                      {STATUS_OPTIONS.map((st) => (
+                        <option key={st} value={st}>
+                          {getStatusLabel(st)}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+              </div>
+              {order.status === 'SHIPPED' && (
+                <div className="admin-shipping-card">
+                  <div className="admin-shipping-current">
+                    <span className="admin-shipping-icon" aria-hidden="true">↗</span>
+                    <div>
+                      <span className="admin-shipping-label">Kargo takip kodu</span>
+                      <strong>{order.trackingCode || 'Kod girilmemiş'}</strong>
+                    </div>
+                  </div>
+                  {shippingEdit?.orderId !== order.id && (
+                    <button
+                      type="button"
+                      className="admin-shipping-edit"
+                      onClick={() =>
+                        setShippingEdit({ orderId: order.id, trackingCode: order.trackingCode || '' })
+                      }
+                    >
+                      Kodu düzenle
+                    </button>
+                  )}
+                </div>
+              )}
+              {shippingEdit?.orderId === order.id && (
+                <div className="admin-shipping-editor">
+                  <div>
+                    <strong>{order.status === 'SHIPPED' ? 'Kargo kodunu düzenle' : 'Siparişi kargoya ver'}</strong>
+                    <p>Kargo takip kodunu girerek sipariş durumunu güncelleyin.</p>
+                  </div>
+                  <label className="admin-shipping-field">
+                    <span>Kargo takip kodu</span>
+                    <input
+                      type="text"
+                      required
+                      maxLength={100}
+                      placeholder="Örn. 123456789"
+                      value={shippingEdit.trackingCode}
+                      onChange={(event) =>
+                        setShippingEdit((edit) => ({ ...edit, trackingCode: event.target.value }))
+                      }
+                    />
+                  </label>
+                  <div className="admin-shipping-actions">
+                    <button
+                      type="button"
+                      className="button button-dark"
+                      disabled={updatingId === order.id || !shippingEdit.trackingCode.trim()}
+                      onClick={() => saveShipping(order.id)}
+                    >
+                      {updatingId === order.id ? 'Kaydediliyor...' : order.status === 'SHIPPED' ? 'Kodu kaydet' : 'Kargoya ver'}
+                    </button>
+                    <button type="button" className="button button-outline" onClick={() => setShippingEdit(null)}>
+                      İptal
+                    </button>
+                  </div>
+                </div>
+              )}
+              <div className="order-items">
+                {(order.items || []).map((item, idx) => (
+                  <div key={`${item.productId}-${idx}`} className="order-item-row">
+                    <div>
+                      <strong>{item.productName}</strong>
+                      <span>
+                        Beden {item.size} · {item.quantity} adet
+                      </span>
+                    </div>
+                    <strong>{formatCurrency(item.unitPrice)}</strong>
+                  </div>
+                ))}
+              </div>
+            </article>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
