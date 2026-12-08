@@ -37,9 +37,9 @@ services:
       ADMIN_DISTRICT: ${ADMIN_DISTRICT:-Belirtilmedi}
       ADMIN_POSTAL_CODE: ${ADMIN_POSTAL_CODE:-00000}
       MEDIA_UPLOAD_DIR: /app/uploads
-      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:?CORS_ALLOWED_ORIGINS must contain the public HTTPS origins}
-      APP_BASE_URL: ${APP_BASE_URL:?APP_BASE_URL must be the public HTTPS site URL}
-      MAIL_ENABLED: ${MAIL_ENABLED:-false}
+      CORS_ALLOWED_ORIGINS: https://bsco.tr,https://www.bsco.tr
+      APP_BASE_URL: https://bsco.tr
+      MAIL_ENABLED: "false"
       MAIL_FROM: ${MAIL_FROM:-noreply@localhost}
       MAIL_HOST: ${MAIL_HOST:-}
       MAIL_PORT: ${MAIL_PORT:-587}
@@ -70,8 +70,22 @@ services:
     depends_on:
       backend:
         condition: service_healthy
+    networks:
+      - bsco
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      - frontend
     ports:
-      - "${APP_BIND_ADDRESS:-127.0.0.1}:${APP_PORT:-8080}:80"
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
     networks:
       - bsco
 
@@ -82,3 +96,5 @@ networks:
 volumes:
   postgres-data:
   media-data:
+  caddy-data:
+  caddy-config:
