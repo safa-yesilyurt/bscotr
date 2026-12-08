@@ -2,22 +2,34 @@ package com.devsy.bsco.config;
 
 import com.devsy.bsco.model.Role;
 import com.devsy.bsco.model.User;
+import com.devsy.bsco.repository.ProductRepository;
+import com.devsy.bsco.repository.SiteContentRepository;
 import com.devsy.bsco.repository.UserRepository;
+import com.devsy.bsco.service.MediaStorageService;
+import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.DefaultApplicationArguments;
 import org.springframework.mock.env.MockEnvironment;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.test.util.ReflectionTestUtils;
+import tools.jackson.databind.ObjectMapper;
 
+import java.nio.file.Path;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-class AdminInitializerTests {
+class InitializerTests {
+	@TempDir
+	Path uploadDirectory;
+
 	@Test
 	void localProfileDoesNotChangeExistingAdminCredentials() {
 		UserRepository userRepository = mock(UserRepository.class);
+		ProductRepository productRepository = mock(ProductRepository.class);
+		SiteContentRepository siteContentRepository = mock(SiteContentRepository.class);
 		PasswordEncoder passwordEncoder = mock(PasswordEncoder.class);
 		MockEnvironment environment = new MockEnvironment()
 				.withProperty("ADMIN_EMAIL", "admin@bsco.local")
@@ -33,8 +45,11 @@ class AdminInitializerTests {
 		existingAdmin.setRole(Role.ADMIN);
 		when(userRepository.countByRole(Role.ADMIN)).thenReturn(1L);
 
-		new AdminInitializer(userRepository, passwordEncoder, environment)
-				.run(new DefaultApplicationArguments());
+		Initializer initializer = new Initializer(userRepository, passwordEncoder, environment,
+				productRepository, siteContentRepository, new MediaStorageService(uploadDirectory.toString()),
+				new ObjectMapper());
+		ReflectionTestUtils.setField(initializer, "uploadDirectory", uploadDirectory.toString());
+		initializer.run(new DefaultApplicationArguments());
 
 		assertThat(existingAdmin.getEmail()).isEqualTo("old-admin@example.com");
 		assertThat(existingAdmin.getPasswordHash()).isEqualTo("existing-hash");

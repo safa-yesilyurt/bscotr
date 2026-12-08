@@ -3,7 +3,7 @@ import { FALLBACK_IMAGE } from '../utils/format';
 export const API_BASE = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/+$/, '');
 const TOKEN_KEY = 'bsco_auth_token';
 const MEDIA_PATH_PATTERN =
-  /^\/media\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(?:jpg|png|gif|webp)$/i;
+  /^\/media\/(?:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|[0-9a-f]{64})\.(?:jpg|png|gif|webp)$/i;
 
 export function resolveApiUrl(path) {
   if (!path || /^https?:\/\//i.test(path)) return path;
@@ -101,6 +101,9 @@ export async function apiRequest(path, options = {}) {
   }
 
   if (!response.ok) {
+    if (response.status === 401 && auth && getStoredToken()) {
+      window.dispatchEvent(new Event('bsco-auth-expired'));
+    }
     throw new ApiError(extractErrorMessage(payload, response.status), response.status, payload);
   }
 

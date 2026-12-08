@@ -60,10 +60,8 @@ export function getPaymentMethodLabel(paymentMethod) {
   switch (paymentMethod) {
     case 'BANK_TRANSFER':
       return 'Havale / EFT';
-    case 'CASH_ON_DELIVERY':
-      return 'Kapıda ödeme';
     default:
-      return paymentMethod || 'Bilinmiyor';
+      return paymentMethod ? 'Ödeme yöntemi artık kullanılamıyor' : 'Bilinmiyor';
   }
 }
 

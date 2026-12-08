@@ -91,7 +91,7 @@ export const DEFAULT_SITE_CONTENT = {
       },
       {
         question: 'Ödeme seçenekleri nelerdir?',
-        answer: 'Havale / EFT’de %5 indirim, kapıda ödemede 99 TL hizmet bedeli uygulanır.',
+        answer: 'Havale / EFT’de %5 indirim uygulanır. Kredi kartıyla ödeme yakında eklenecektir.',
       },
       {
         question: 'Siparişimi nereden takip edebilirim?',
@@ -133,6 +133,16 @@ function mergeContent(base, incoming) {
       result[key] = mergeContent(baseVal, incomingVal);
     } else {
       result[key] = incomingVal;
+    }
+  }
+  if (Array.isArray(base.items) && Array.isArray(result.items)) {
+    const paymentFaq = base.items.find((item) => /ödeme seçenekleri/i.test(item.question || ''));
+    if (paymentFaq) {
+      result.items = result.items.map((item) =>
+        /ödeme seçenekleri/i.test(item.question || '')
+          ? { ...item, answer: paymentFaq.answer }
+          : item
+      );
     }
   }
   return result;

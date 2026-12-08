@@ -4,9 +4,7 @@ import com.devsy.bsco.dto.AuthResponse;
 import com.devsy.bsco.dto.LoginRequest;
 import com.devsy.bsco.dto.RegisterRequest;
 import com.devsy.bsco.dto.UserResponse;
-import com.devsy.bsco.validation.TurkishCities;
 import com.devsy.bsco.validation.PhoneNumbers;
-import com.devsy.bsco.validation.TurkishAddressValidator;
 import com.devsy.bsco.model.Role;
 import com.devsy.bsco.model.User;
 import com.devsy.bsco.repository.UserRepository;
@@ -39,7 +37,6 @@ public class AuthService {
 	private final UserRepository userRepository;
 	private final PasswordEncoder passwordEncoder;
 	private final JwtEncoder jwtEncoder;
-	private final TurkishAddressValidator addressValidator;
 	private final EmailService emailService;
 
 	@Value("${app.security.jwt-issuer:bsco}")
@@ -66,18 +63,7 @@ public class AuthService {
 		user.setName(request.name().trim());
 		user.setSurname(request.surname().trim());
 		user.setTelephoneNumber(request.telephoneNumber().trim());
-		user.setAddress(request.address().trim());
-		String city = TurkishCities.normalize(request.city());
-		if (city == null) {
-			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Select a valid Turkish city.");
-		}
-		if (!addressValidator.isValid(city, request.district())) {
-			throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-					"Select a valid district for the chosen city.");
-		}
-		user.setCity(city);
-		user.setDistrict(request.district().trim());
-		user.setPostalCode(request.postalCode().trim());
+		user.setAddress("");
 		User saved = userRepository.save(user);
 		emailService.sendWelcome(saved.getEmail(), saved.getName());
 		return saved;

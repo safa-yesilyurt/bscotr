@@ -9,6 +9,20 @@ import {
   getPaymentMethodLabel,
   getStatusLabel,
 } from '../utils/format';
+import { normalizeCity, normalizeDistrict } from '../utils/contact';
+
+function hasCompleteDeliveryAddress(user) {
+  const city = user?.city?.trim() ? normalizeCity(user.city) : '';
+  const district = city && user?.district?.trim()
+    ? normalizeDistrict(city, user.district)
+    : '';
+  return Boolean(
+    user?.address?.trim()
+      && city
+      && district
+      && /^\d{5}$/.test(user?.postalCode?.trim() || ''),
+  );
+}
 
 export default function CartDrawer() {
   const {
@@ -27,6 +41,7 @@ export default function CartDrawer() {
   const [error, setError] = useState('');
   const [orderResult, setOrderResult] = useState(null);
   const [paymentMethod, setPaymentMethod] = useState('BANK_TRANSFER');
+  const deliveryAddressComplete = hasCompleteDeliveryAddress(user);
   const isBankTransferOrder =
     (orderResult?.paymentMethod || paymentMethod) === 'BANK_TRANSFER';
   const panelRef = useRef(null);
@@ -46,9 +61,11 @@ export default function CartDrawer() {
 
     if (!isAuthenticated) {
       closeCart();
-      navigate('/login', { state: { from: '/' } });
+      navigate('/login');
       return;
     }
+
+    if (!deliveryAddressComplete) return;
 
     setSubmitting(true);
     setError('');
@@ -68,14 +85,12 @@ export default function CartDrawer() {
       const discountAmount = paymentMethod === 'BANK_TRANSFER'
         ? Number((subtotalAmount * 0.05).toFixed(2))
         : 0;
-      const deliveryFeeAmount = paymentMethod === 'CASH_ON_DELIVERY' ? 99 : 0;
       setOrderResult({
         ...saved,
         paymentMethod: saved.paymentMethod || paymentMethod,
         subtotalAmount: saved.subtotalAmount ?? subtotalAmount,
         discountAmount: saved.discountAmount ?? discountAmount,
-        deliveryFeeAmount: saved.deliveryFeeAmount ?? deliveryFeeAmount,
-        total: saved.total ?? saved.totalAmount ?? subtotalAmount - discountAmount + deliveryFeeAmount,
+        total: saved.total ?? saved.totalAmount ?? subtotalAmount - discountAmount,
       });
       clearCart();
       notifyProductsChanged();
@@ -91,7 +106,7 @@ export default function CartDrawer() {
       <div className="cart-overlay" hidden={!isOpen} onClick={closeCart}></div>
       <aside
         ref={panelRef}
-        className={`cart-panel${isOpen ? ' is-open' : ''}${scrolled ? ' is-scrolled' : ''}`}
+        className={`cart-panel${isOpen ? ' is-open' : ''}${scrolled ? ' is-scrolled' : ''}${orderResult ? ' is-order-success' : ''}`}
         aria-label="Alışveriş sepeti"
         aria-hidden={!isOpen}
         onScroll={(e) => setScrolled(e.currentTarget.scrollTop > 12)}
@@ -99,16 +114,15 @@ export default function CartDrawer() {
         <div className="cart-header">
           <div>
             <p className="eyebrow">BSCO</p>
-            <h2 id="cartTitle">Sepetin</h2>
+            <h2 id="cartTitle">{orderResult ? 'Siparişiniz' : 'Sepetin'}</h2>
           </div>
           <button
             className="close-cart"
             type="button"
-            aria-label="Alışverişe devam et"
+            aria-label="Sepeti kapat"
             onClick={closeCart}
           >
-            <span aria-hidden="true">←</span>
-            <span>Alışverişe devam et</span>
+            ×
           </button>
         </div>
 
@@ -121,9 +135,6 @@ export default function CartDrawer() {
                 Ara toplam: <strong>{formatCurrency(orderResult.subtotalAmount)}</strong>
                 {Number(orderResult.discountAmount) > 0 && (
                   <> · Havale indirimi: <strong>−{formatCurrency(orderResult.discountAmount)}</strong></>
-                )}
-                {Number(orderResult.deliveryFeeAmount) > 0 && (
-                  <> · Kapıda ödeme ücreti: <strong>+{formatCurrency(orderResult.deliveryFeeAmount)}</strong></>
                 )}
               </p>
               <p>
@@ -138,22 +149,24 @@ export default function CartDrawer() {
                   <p>
                     IBAN: <strong className="transfer-iban">{BANK_TRANSFER_DETAILS.iban}</strong>
                   </p>
+                  <p>
+                    Açıklama: <strong>{String(orderResult.id).slice(0, 8)}</strong>
+                  </p>
                   <p className="transfer-payment-notice">
-                    Havale/EFT ile verilen siparişlerde ödemenin sipariş tarihinden itibaren 24 saat
-                    içinde tamamlanması gerekmektedir. Bu süre içinde ödeme yapılmaması hâlinde
-                    siparişiniz iptal edilecektir.
+                    Havale/EFT yaparken açıklama alanına yukarıdaki kısa kodu yazın. Ödeme sipariş
+                    tarihinden itibaren 1 saat içinde tamamlanmazsa siparişiniz iptal edilir.
                   </p>
                 </div>
               )}
               <Link
                 to="/account?tab=orders"
-                className="text-link"
+                className="order-success-link"
                 onClick={() => {
                   setOrderResult(null);
                   closeCart();
                 }}
               >
-                Siparişlerimi görüntüle <span>↗</span>
+                Siparişlerimi görüntüle
               </Link>
             </div>
           )}
@@ -209,7 +222,7 @@ export default function CartDrawer() {
                   className="close-cart-link"
                   onClick={closeCart}
                 >
-                  Koleksiyona göz at ↘
+                  Koleksiyona göz at
                 </Link>
               </div>
             )
@@ -226,19 +239,13 @@ export default function CartDrawer() {
                 <strong>−{formatCurrency(totalAmount * 0.05)}</strong>
               </div>
             )}
-            {paymentMethod === 'CASH_ON_DELIVERY' && (
-              <div className="cart-delivery-fee-row">
-                <span>Kapıda ödeme ücreti</span>
-                <strong>+{formatCurrency(99)}</strong>
-              </div>
-            )}
             <div className="cart-payable-row">
               <span>Ödenecek tutar</span>
               <strong>
                 {formatCurrency(
                   paymentMethod === 'BANK_TRANSFER'
                     ? totalAmount * 0.95
-                    : totalAmount + (paymentMethod === 'CASH_ON_DELIVERY' ? 99 : 0)
+                    : totalAmount
                 )}
               </strong>
             </div>
@@ -276,13 +283,15 @@ export default function CartDrawer() {
                       {[user.address, user.district, user.city, user.postalCode].filter(Boolean).join(', ')}
                     </strong>
                   </div>
-                  <Link
-                    to="/account"
-                    className="inline-link"
-                    onClick={closeCart}
-                  >
-                    Teslimat bilgilerini güncelle ↗
-                  </Link>
+                  {deliveryAddressComplete ? (
+                    <Link
+                      to="/account?tab=profile"
+                      className="inline-link"
+                      onClick={closeCart}
+                    >
+                      Teslimat bilgilerini güncelle
+                    </Link>
+                  ) : null}
                 </div>
 
                 <fieldset className="payment-methods">
@@ -300,32 +309,35 @@ export default function CartDrawer() {
                       <small>%5 indirim</small>
                     </span>
                   </label>
-                  <label className={`payment-option${paymentMethod === 'CASH_ON_DELIVERY' ? ' is-selected' : ''}`}>
-                    <input
-                      type="radio"
-                      name="paymentMethod"
-                      value="CASH_ON_DELIVERY"
-                      checked={paymentMethod === 'CASH_ON_DELIVERY'}
-                      onChange={() => setPaymentMethod('CASH_ON_DELIVERY')}
-                    />
+                  <div className="payment-option is-disabled" aria-disabled="true">
                     <span>
-                      <strong>Kapıda ödeme</strong>
-                      <small>+{formatCurrency(99)} hizmet bedeli</small>
+                      <strong>Kredi kartı</strong>
+                      <small>Yakında eklenecektir</small>
                     </span>
-                  </label>
+                  </div>
                 </fieldset>
 
-                <p className="order-note">
-                  Siparişinizi Hesabım &gt; Siparişlerim bölümünden takip edebilirsiniz.
-                </p>
+                {!deliveryAddressComplete && (
+                  <Link
+                    to="/account?tab=profile"
+                    className="checkout-address-required"
+                    onClick={closeCart}
+                  >
+                    <span className="checkout-address-required-title">
+                      Siparişi tamamlamak için teslimat adresinizi ekleyin
+                    </span>
+                    <span className="checkout-address-required-copy">
+                      Açık adres, şehir, ilçe ve posta kodu bilgilerinizi profilinizden tamamlayın.
+                    </span>
+                  </Link>
+                )}
 
                 <button
                   className="button button-dark"
                   type="submit"
-                  disabled={submitting}
+                  disabled={submitting || !deliveryAddressComplete}
                 >
-                  {submitting ? 'Sipariş oluşturuluyor...' : 'Siparişi tamamla'}{' '}
-                  <span>↗</span>
+                  {submitting ? 'Sipariş oluşturuluyor...' : 'Siparişi tamamla'}
                 </button>
               </>
             ) : (
@@ -339,7 +351,7 @@ export default function CartDrawer() {
                     className="button button-dark"
                     onClick={closeCart}
                   >
-                    Giriş Yap <span>↗</span>
+                    Giriş Yap
                   </Link>
                   <Link
                     to="/register"

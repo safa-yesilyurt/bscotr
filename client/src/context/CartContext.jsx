@@ -39,7 +39,7 @@ export function CartProvider({ children }) {
     if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
     toastTimerRef.current = window.setTimeout(() => {
       setToast((prev) => (prev ? { ...prev, visible: false } : null));
-    }, 4200);
+    }, 1500);
   }, []);
 
   const addToCart = useCallback(
@@ -86,7 +86,7 @@ export function CartProvider({ children }) {
       });
 
       if (added) {
-        if (showNotification) showToast(`${product.name} · Beden ${size}`, 'Sepete eklendi', true);
+        if (showNotification) showToast('Sepete eklendi', `${product.name} · Beden ${size}`, true);
       } else {
         if (showNotification) {
           showToast(`${product.name} · Beden ${size}`, `Maksimum stok (${availableStock} adet) sepetinizde`, true);

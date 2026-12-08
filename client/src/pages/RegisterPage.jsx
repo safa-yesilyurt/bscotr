@@ -2,13 +2,6 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import PhoneInput, { isValidPhoneNumber } from '../components/PhoneInput';
-import SearchableSelect from '../components/SearchableSelect';
-import {
-  getDistricts,
-  normalizeCity,
-  normalizeDistrict,
-  TURKISH_CITIES,
-} from '../utils/contact';
 
 export default function RegisterPage() {
   const [form, setForm] = useState({
@@ -16,10 +9,6 @@ export default function RegisterPage() {
     lastName: '',
     phone: '',
     email: '',
-    address: '',
-    city: '',
-    district: '',
-    postalCode: '',
     password: '',
   });
   const [submitting, setSubmitting] = useState(false);
@@ -46,18 +35,12 @@ export default function RegisterPage() {
     else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) {
       nextErrors.email = 'Geçerli bir e-posta adresi girin.';
     }
-    if (!form.address.trim()) nextErrors.address = 'Açık adres alanı zorunludur.';
-    const city = normalizeCity(form.city);
-    if (!city) nextErrors.city = 'Listeden bir şehir seçin.';
-    if (!form.district.trim()) nextErrors.district = 'İlçe alanı zorunludur.';
-    else if (!normalizeDistrict(city, form.district)) {
-      nextErrors.district = 'Seçtiğiniz şehre ait bir ilçe seçin.';
-    }
-    if (!/^\d{5}$/.test(form.postalCode.trim())) {
-      nextErrors.postalCode = '5 haneli posta kodu girin.';
-    }
     if (!form.password) nextErrors.password = 'Şifre alanı zorunludur.';
-    else if (form.password.length < 8) nextErrors.password = 'Şifre en az 8 karakter olmalıdır.';
+    else if (form.password.length < 8 || form.password.length > 72) {
+      nextErrors.password = 'Şifre 8 ile 72 karakter arasında olmalıdır.';
+    } else if (!/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9\s]).+$/.test(form.password)) {
+      nextErrors.password = 'Şifreniz zayıf. Kurallara bakıp daha güçlü bir şifre seçin.';
+    }
     setFieldErrors(nextErrors);
     return Object.keys(nextErrors).length === 0;
   }
@@ -66,12 +49,16 @@ export default function RegisterPage() {
     e.preventDefault();
     setError('');
     if (!validateForm()) return;
-    const city = normalizeCity(form.city);
-    const district = normalizeDistrict(city, form.district);
     setSubmitting(true);
     try {
-      await register({ ...form, email: form.email.trim(), city, district });
-      navigate('/account', { replace: true });
+      await register({
+        firstName: form.firstName.trim(),
+        lastName: form.lastName.trim(),
+        phone: form.phone,
+        email: form.email.trim(),
+        password: form.password,
+      });
+      navigate('/', { replace: true });
     } catch (err) {
       setError(err.message);
     } finally {
@@ -95,7 +82,7 @@ export default function RegisterPage() {
           <p className="auth-switch">
             Zaten hesabın var mı?{' '}
             <Link to="/login" className="text-link">
-              Giriş yap <span>↗</span>
+              Giriş yap
             </Link>
           </p>
         </div>
@@ -150,72 +137,25 @@ export default function RegisterPage() {
           </div>
 
           <label>
-            Açık Adres
-            <textarea
-              required
-              maxLength={500}
-              rows="2"
-              placeholder="Mahalle, sokak, bina ve daire bilgisi"
-              value={form.address}
-              onChange={(e) => updateField('address', e.target.value)}
-            />
-            {fieldErrors.address && <small className="field-error">{fieldErrors.address}</small>}
-          </label>
-
-          <div className="form-row-2">
-            <div className="form-field">
-              <SearchableSelect
-                label="Şehir"
-                value={form.city}
-                options={TURKISH_CITIES}
-                placeholder="Şehir seçin..."
-                onChange={(city) => {
-                  updateField('city', city);
-                  updateField('district', '');
-                }}
-              />
-              {fieldErrors.city && <small className="field-error">{fieldErrors.city}</small>}
-            </div>
-            <div className="form-field">
-              <SearchableSelect
-                label="İlçe"
-                value={form.district}
-                options={getDistricts(form.city)}
-                placeholder={form.city ? 'İlçe seçin...' : 'Önce şehir seçin'}
-                disabled={!normalizeCity(form.city)}
-                onChange={(district) => updateField('district', district)}
-              />
-              {fieldErrors.district && <small className="field-error">{fieldErrors.district}</small>}
-            </div>
-          </div>
-          <label>
-            Posta Kodu
-            <input
-              type="text"
-              required
-              inputMode="numeric"
-              pattern="[0-9]{5}"
-              maxLength={5}
-              autoComplete="postal-code"
-              placeholder="34000"
-              value={form.postalCode}
-              onChange={(e) => updateField('postalCode', e.target.value.replace(/\D/g, '').slice(0, 5))}
-            />
-            {fieldErrors.postalCode && <small className="field-error">{fieldErrors.postalCode}</small>}
-          </label>
-
-          <label>
-            Şifre (en az 8 karakter)
+            Şifre
             <input
               type="password"
               required
               minLength={8}
               maxLength={72}
               autoComplete="new-password"
-              placeholder="En az 8 karakter"
+              placeholder="Daha güçlü bir şifre seçin"
               value={form.password}
               onChange={(e) => updateField('password', e.target.value)}
             />
+            <small className="password-rules">
+              8–72 karakter; büyük/küçük harf, rakam ve özel karakter kullanın.
+            </small>
+            {form.password && !fieldErrors.password && !/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9\s]).{8,72}$/.test(form.password) && (
+              <small className="field-error">
+                Şifreniz zayıf. Kurallara bakıp daha güçlü bir şifre seçin.
+              </small>
+            )}
             {fieldErrors.password && <small className="field-error">{fieldErrors.password}</small>}
           </label>
 
@@ -226,7 +166,7 @@ export default function RegisterPage() {
           )}
 
           <button className="button button-dark" type="submit" disabled={submitting}>
-            {submitting ? 'Hesap oluşturuluyor...' : 'Hesap oluştur'} <span>↗</span>
+            {submitting ? 'Hesap oluşturuluyor...' : 'Hesap oluştur'}
           </button>
         </form>
       </div>

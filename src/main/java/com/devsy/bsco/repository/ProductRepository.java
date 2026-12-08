@@ -12,6 +12,9 @@ import java.util.List;
 import java.util.UUID;
 
 public interface ProductRepository extends JpaRepository<Product, UUID> {
+	boolean existsByName(String name);
+	@Query("select distinct p from Product p join p.images image where image = :imageUrl")
+	Optional<Product> findByImageUrl(@Param("imageUrl") String imageUrl);
 	List<Product> findAllByActiveTrue();
 	List<Product> findAllByOrderByIdDesc();
 	Optional<Product> findByIdAndActiveTrue(UUID id);
@@ -20,4 +23,8 @@ public interface ProductRepository extends JpaRepository<Product, UUID> {
 	@Lock(LockModeType.PESSIMISTIC_WRITE)
 	@Query("select p from Product p where p.id = :id and p.active = true")
 	Optional<Product> findByIdForUpdate(@Param("id") UUID id);
+
+	@Lock(LockModeType.PESSIMISTIC_WRITE)
+	@Query("select p from Product p where p.id = :id")
+	Optional<Product> findByIdForUpdateIncludingInactive(@Param("id") UUID id);
 }

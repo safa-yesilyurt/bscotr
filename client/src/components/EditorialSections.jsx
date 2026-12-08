@@ -5,6 +5,7 @@ import { submitContactMessage } from '../api/siteContent';
 import { useAuth } from '../context/AuthContext';
 import { useSiteContent } from '../context/SiteContentContext';
 import { ATELIER_IMAGE } from '../utils/format';
+import WhatsAppSupport from './WhatsAppSupport';
 
 export default function EditorialSections({
   includeIntro = true,
@@ -78,7 +79,7 @@ export default function EditorialSections({
               <div className="intro-detail">
                 <p>{intro.description}</p>
                 <Link className="text-link" to="/collection">
-                  {intro.linkLabel || 'BSCO dünyasını keşfet'} <span>↗</span>
+                  {intro.linkLabel || 'BSCO dünyasını keşfet'}
                 </Link>
               </div>
             </div>
@@ -119,7 +120,7 @@ export default function EditorialSections({
                 </h2>
                 <p>{atelier.description}</p>
                 <Link className="text-link" to="/contact#contact">
-                  {atelier.linkLabel || 'Özel tasarım için yaz'} <span>↗</span>
+                  {atelier.linkLabel || 'Özel tasarım için yaz'}
                 </Link>
               </div>
               <div className="atelier-index">
@@ -183,8 +184,7 @@ export default function EditorialSections({
                 ></textarea>
               </label>
               <button className="button button-dark" type="submit" disabled={contactSending}>
-                {contactSending ? 'Gönderiliyor...' : contact.buttonLabel || 'Mesaj gönder'}{' '}
-                <span>↗</span>
+                {contactSending ? 'Gönderiliyor...' : contact.buttonLabel || 'Mesaj gönder'}
               </button>
               {contactStatus && (
                 <p className="form-status" aria-live="polite">
@@ -220,6 +220,9 @@ export default function EditorialSections({
                   </div>
                 </details>
               ))}
+            </div>
+            <div className="faq-support-action">
+              <WhatsAppSupport />
             </div>
           </section>
         </>

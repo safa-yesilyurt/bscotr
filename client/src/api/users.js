@@ -21,6 +21,7 @@ function toUserRequest(user) {
     city: user.city,
     district: user.district,
     postalCode: user.postalCode,
+    newPassword: user.newPassword || null,
   };
 }
 

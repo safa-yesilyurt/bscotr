@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { getPurchases } from '../api/customer';
 import { deleteCurrentUser, updateCurrentUser } from '../api/users';
@@ -44,12 +44,15 @@ export default function AccountPage() {
   });
   const [profileSaving, setProfileSaving] = useState(false);
   const [profileFeedback, setProfileFeedback] = useState({ type: '', text: '' });
+  const [passwordEditing, setPasswordEditing] = useState(false);
+  const [newPassword, setNewPassword] = useState('');
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
 
   const [purchases, setPurchases] = useState([]);
   const [ordersLoading, setOrdersLoading] = useState(false);
   const [ordersError, setOrdersError] = useState('');
+  const ordersLoaded = useRef(false);
 
   const [activeProduct, setActiveProduct] = useState(null);
   const [reviewError, setReviewError] = useState('');
@@ -104,11 +107,14 @@ export default function AccountPage() {
   useEffect(() => {
     if (activeTab !== 'orders') return;
     let cancelled = false;
-    setOrdersLoading(true);
+    if (!ordersLoaded.current) setOrdersLoading(true);
     setOrdersError('');
     getPurchases()
       .then((data) => {
-        if (!cancelled) setPurchases(Array.isArray(data) ? data : []);
+        if (!cancelled) {
+          setPurchases(Array.isArray(data) ? data : []);
+          ordersLoaded.current = true;
+        }
       })
       .catch((err) => {
         if (!cancelled) setOrdersError(err.message);
@@ -122,8 +128,9 @@ export default function AccountPage() {
   }, [activeTab]);
 
   function switchTab(tab) {
+    if (tab === activeTab) return;
     setActiveTab(tab);
-    setSearchParams({ tab });
+    setSearchParams({ tab }, { replace: true });
   }
 
   async function handleProfileSubmit(e) {
@@ -136,19 +143,31 @@ export default function AccountPage() {
       return;
     }
     const city = normalizeCity(profileForm.city);
-    if (profileForm.city.trim() !== (user.city || '').trim() && !city) {
+    if (!profileForm.address.trim()) {
+      setProfileFeedback({ type: 'error', text: 'Teslimat için açık adres bilgisi zorunludur.' });
+      return;
+    }
+    if (!city) {
       setProfileFeedback({ type: 'error', text: 'Listeden bir şehir seçin.' });
       return;
     }
-    if ((city !== (user.city || '').trim()
-      || profileForm.district.trim() !== (user.district || '').trim())
-      && !normalizeDistrict(city || user.city, profileForm.district)) {
+    if (!normalizeDistrict(city, profileForm.district)) {
       setProfileFeedback({ type: 'error', text: 'Seçtiğiniz şehre ait bir ilçe seçin.' });
       return;
     }
-    if (profileForm.postalCode.trim() !== (user.postalCode || '').trim()
-      && !/^\d{5}$/.test(profileForm.postalCode.trim())) {
+    if (!/^\d{5}$/.test(profileForm.postalCode.trim())) {
       setProfileFeedback({ type: 'error', text: 'Posta kodu 5 rakamdan oluşmalıdır.' });
+      return;
+    }
+    if (passwordEditing && newPassword && (
+      newPassword.length < 8
+        || newPassword.length > 72
+        || !/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9\s]).+$/.test(newPassword)
+    )) {
+      setProfileFeedback({
+        type: 'error',
+        text: 'Şifreniz zayıf. Kurallara bakıp daha güçlü bir şifre seçin.',
+      });
       return;
     }
     setProfileSaving(true);
@@ -178,9 +197,12 @@ export default function AccountPage() {
           profileForm.postalCode.trim() === (user.postalCode || '').trim()
             ? null
             : profileForm.postalCode.trim(),
+        newPassword: passwordEditing && newPassword ? newPassword : null,
       };
       const updated = await updateCurrentUser(payload);
       setUser(updated);
+      setPasswordEditing(false);
+      setNewPassword('');
 
       setProfileFeedback({
         type: 'success',
@@ -235,7 +257,7 @@ export default function AccountPage() {
         <div className="dashboard-header-actions">
           {isAdmin && (
             <Link to="/admin" className="button button-accent">
-              Admin Paneli <span>↗</span>
+              Admin Paneli
             </Link>
           )}
           <button
@@ -340,6 +362,38 @@ export default function AccountPage() {
               </div>
 
               <label>
+                Şifre
+                <input
+                  type="password"
+                  autoComplete="new-password"
+                  placeholder="••••••••••••"
+                  value={newPassword}
+                  readOnly={!passwordEditing}
+                  onFocus={() => {
+                    if (!passwordEditing) {
+                      setPasswordEditing(true);
+                      setNewPassword('');
+                    }
+                  }}
+                  onClick={() => {
+                    if (!passwordEditing) {
+                      setPasswordEditing(true);
+                      setNewPassword('');
+                    }
+                  }}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                />
+                <small className="password-rules">
+                  En az 8 karakter; büyük/küçük harf, rakam ve özel karakter kullanın.
+                </small>
+                {passwordEditing && newPassword && !/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9\s]).{8,72}$/.test(newPassword) && (
+                  <small className="field-error">
+                    Şifreniz zayıf. Kurallara bakıp daha güçlü bir şifre seçin.
+                  </small>
+                )}
+              </label>
+
+              <label>
                 Açık Adres
                 <textarea
                   required
@@ -402,7 +456,7 @@ export default function AccountPage() {
                 className="button button-dark"
                 disabled={profileSaving}
               >
-                {profileSaving ? 'Kaydediliyor...' : 'Bilgileri güncelle'} <span>↗</span>
+                {profileSaving ? 'Kaydediliyor...' : 'Bilgileri güncelle'}
               </button>
             </form>
 
@@ -420,39 +474,41 @@ export default function AccountPage() {
                 ))}
               </div>
 
-              <div className="danger-zone">
-                <p className="eyebrow">Hesap İşlemleri</p>
-                <p className="muted-copy">
-                  Hesabınızı sildiğinizde favorileriniz, yorumlarınız ve sipariş geçmişiniz kalıcı olarak silinir.
-                </p>
-                {!confirmDelete ? (
-                  <button
-                    type="button"
-                    className="button button-danger-outline"
-                    onClick={() => setConfirmDelete(true)}
-                  >
-                    Hesabımı Sil
-                  </button>
-                ) : (
-                  <div className="confirm-row">
+              {!isAdmin && (
+                <div className="danger-zone">
+                  <p className="eyebrow">Hesap İşlemleri</p>
+                  <p className="muted-copy">
+                    Hesabınızı sildiğinizde favorileriniz, yorumlarınız ve sipariş geçmişiniz kalıcı olarak silinir.
+                  </p>
+                  {!confirmDelete ? (
                     <button
                       type="button"
-                      className="button button-danger"
-                      disabled={deleting}
-                      onClick={handleDeleteAccount}
+                      className="button button-danger-outline"
+                      onClick={() => setConfirmDelete(true)}
                     >
-                      {deleting ? 'Siliniyor...' : 'Evet, kalıcı olarak sil'}
+                      Hesabımı Sil
                     </button>
-                    <button
-                      type="button"
-                      className="button button-outline"
-                      onClick={() => setConfirmDelete(false)}
-                    >
-                      Vazgeç
-                    </button>
-                  </div>
-                )}
-              </div>
+                  ) : (
+                    <div className="confirm-row">
+                      <button
+                        type="button"
+                        className="button button-danger"
+                        disabled={deleting}
+                        onClick={handleDeleteAccount}
+                      >
+                        {deleting ? 'Siliniyor...' : 'Evet, kalıcı olarak sil'}
+                      </button>
+                      <button
+                        type="button"
+                        className="button button-outline"
+                        onClick={() => setConfirmDelete(false)}
+                      >
+                        Vazgeç
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
             </aside>
           </div>
         </section>
@@ -505,7 +561,7 @@ export default function AccountPage() {
       )}
 
       {activeTab === 'favorites' && (
-        <section className="dashboard-section">
+        <section className="dashboard-section account-favorites-section">
           {favLoading ? (
             <div className="state-box">
               <p className="muted-copy">Favorileriniz yükleniyor...</p>
@@ -516,9 +572,6 @@ export default function AccountPage() {
               <p className="muted-copy">
                 Beğendiğiniz tasarımları kalp ikonuna tıklayarak buraya kaydedebilirsiniz.
               </p>
-              <Link to="/collection" className="button button-dark" style={{ marginTop: 18 }}>
-                Koleksiyonu keşfet <span>↗</span>
-              </Link>
             </div>
           ) : (
             <div className="product-grid">
@@ -528,10 +581,14 @@ export default function AccountPage() {
                   product={product}
                   index={index}
                   onOpenDetail={setActiveProduct}
+                  suppressFavoriteToast
                 />
               ))}
             </div>
           )}
+          <Link to="/collection" className="button button-outline favorites-collection-link">
+            Koleksiyona göz at
+          </Link>
         </section>
       )}
 
@@ -557,7 +614,7 @@ export default function AccountPage() {
                 Koleksiyonumuzdan seçim yaparak ilk siparişinizi oluşturabilirsiniz.
               </p>
               <Link to="/collection" className="button button-dark" style={{ marginTop: 18 }}>
-                Alışverişe başla <span>↗</span>
+                Alışverişe başla
               </Link>
             </div>
           ) : (
@@ -576,9 +633,6 @@ export default function AccountPage() {
                         Ödeme: {getPaymentMethodLabel(order.paymentMethod)}
                         {Number(order.discountAmount) > 0
                           ? ` · Havale indirimi: ${formatCurrency(order.discountAmount)}`
-                          : ''}
-                        {Number(order.deliveryFeeAmount) > 0
-                          ? ` · Kapıda ödeme ücreti: ${formatCurrency(order.deliveryFeeAmount)}`
                           : ''}
                       </p>
                     </div>
@@ -609,10 +663,13 @@ export default function AccountPage() {
                           IBAN:{' '}
                           <strong className="transfer-iban">{BANK_TRANSFER_DETAILS.iban}</strong>
                         </p>
+                        <p>
+                          Açıklama:{' '}
+                          <strong>{String(order.id).slice(0, 8)}</strong>
+                        </p>
                         <p className="transfer-payment-notice">
-                          Havale/EFT ile verilen siparişlerde ödemenin sipariş tarihinden itibaren
-                          24 saat içinde tamamlanması gerekmektedir. Bu süre içinde ödeme yapılmaması
-                          hâlinde siparişiniz iptal edilecektir.
+                          Havale/EFT yaparken açıklama alanına yukarıdaki kısa kodu yazın. Ödeme sipariş
+                          tarihinden itibaren 1 saat içinde tamamlanmazsa siparişiniz iptal edilir.
                         </p>
                       </div>
                     )}
@@ -625,13 +682,13 @@ export default function AccountPage() {
                             {formatCurrency(item.unitPrice)}
                           </span>
                         </div>
-                        {item.productId && (
+                        {item.productId && order.status === 'COMPLETED' && (
                           <button
                             type="button"
                             className="text-link-btn"
                             onClick={() => openReview(item.productId)}
                           >
-                            Değerlendir ↗
+                            Değerlendir
                           </button>
                         )}
                       </div>

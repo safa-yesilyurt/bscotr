@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
@@ -10,11 +10,15 @@ import {
   getFirstAvailableSize,
 } from '../utils/format';
 
-export default function ProductCard({ product, index, onOpenDetail }) {
+export default function ProductCard({
+  product,
+  index,
+  onOpenDetail,
+  suppressFavoriteToast = false,
+}) {
   const [selectedSize, setSelectedSize] = useState(() =>
     getFirstAvailableSize(product.stock)
   );
-  const [justAdded, setJustAdded] = useState(false);
   const [favBusy, setFavBusy] = useState(false);
 
   const { isAuthenticated } = useAuth();
@@ -24,32 +28,37 @@ export default function ProductCard({ product, index, onOpenDetail }) {
 
   const favorite = isFavorite(product.id);
   const stockForSelected = Number(product.stock?.[selectedSize] ?? 0);
+  const reviewCount = Number(product.reviewCount || 0);
+  const averageRating = Number(product.averageRating || 0);
+
+  useEffect(() => {
+    if (Number(product.stock?.[selectedSize] ?? 0) <= 0) {
+      setSelectedSize(getFirstAvailableSize(product.stock));
+    }
+  }, [product.stock, selectedSize]);
 
   function handleAdd(e) {
     e.stopPropagation();
-    const ok = addToCart(product, selectedSize);
-    if (ok) {
-      setJustAdded(true);
-      window.setTimeout(() => setJustAdded(false), 1400);
-    }
+    addToCart(product, selectedSize);
   }
 
   async function handleFavorite(e) {
     e.stopPropagation();
     if (!isAuthenticated) {
-      showToast('Favoriler için giriş yapın', 'Hesabınıza yönlendiriliyorsunuz', false);
       navigate('/login');
       return;
     }
     if (favBusy) return;
     setFavBusy(true);
     try {
-      const added = await toggleFavorite(product.id);
-      showToast(
-        product.name,
-        added ? 'Favorilere eklendi' : 'Favorilerden çıkarıldı',
-        false
-      );
+      const added = await toggleFavorite(product.id, product);
+      if (!suppressFavoriteToast) {
+        showToast(
+          product.name,
+          added ? 'Favorilerinize eklendi' : 'Favorilerinizden çıkarıldı',
+          false
+        );
+      }
     } catch (err) {
       showToast('Favori güncellenemedi', err.message, false);
     } finally {
@@ -61,7 +70,10 @@ export default function ProductCard({ product, index, onOpenDetail }) {
     <article
       className={`product-card ${index % 3 === 1 ? 'product-card-offset' : ''}`}
     >
-      <div className="product-image" onClick={() => onOpenDetail(product)}>
+      <div
+        className="product-image"
+        onClick={() => onOpenDetail(product)}
+      >
         <img
           src={product.imageUrl || FALLBACK_IMAGE}
           alt={`${product.name} balık abiye`}
@@ -86,19 +98,18 @@ export default function ProductCard({ product, index, onOpenDetail }) {
           {favorite ? '♥' : '♡'}
         </button>
         <button
-          className={`add-to-cart${justAdded ? ' is-added' : ''}`}
+          className="add-to-cart"
           type="button"
           aria-label={`${product.name} ürününü sepete ekle`}
           disabled={stockForSelected <= 0}
           onClick={handleAdd}
         >
-          <span className="bag-icon" aria-hidden="true"></span>
+          <svg className="bag-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M5 8h14l1 13H4L5 8Z" />
+            <path d="M9 9V6a3 3 0 0 1 6 0v3" />
+          </svg>
           <span className="add-label">
-            {stockForSelected <= 0
-              ? 'Tükendi'
-              : justAdded
-              ? 'Sepete eklendi'
-              : 'Sepete ekle'}
+            {stockForSelected <= 0 ? 'Tükendi' : 'Sepete ekle'}
           </span>
         </button>
       </div>
@@ -109,6 +120,21 @@ export default function ProductCard({ product, index, onOpenDetail }) {
         </h3>
         <p>{product.description || 'Özel tasarım koleksiyon'}</p>
         <span className="price">{formatCurrency(product.price)}</span>
+        <button
+          type="button"
+          className="product-rating-summary"
+          onClick={() => onOpenDetail(product)}
+          aria-label={`${product.name}: ${reviewCount > 0 ? `${averageRating.toFixed(1)} puan, ${reviewCount} değerlendirme` : 'Henüz değerlendirme yok'}. Ürün yorumlarını aç`}
+        >
+          <span className="product-rating-stars" aria-hidden="true">
+            {reviewCount > 0 ? '★'.repeat(Math.round(averageRating)) : '☆☆☆☆☆'}
+          </span>
+          <span>
+            {reviewCount > 0
+              ? `${averageRating.toFixed(1)} · ${reviewCount} değerlendirme`
+              : 'Henüz değerlendirme yok'}
+          </span>
+        </button>
 
         <div className="size-picker">
           <div className="size-picker-head">
