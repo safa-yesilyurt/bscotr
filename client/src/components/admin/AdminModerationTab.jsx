@@ -161,6 +161,7 @@ export default function AdminModerationTab({
         </button>
       </div>
 
+      <div key={activeSection} className="admin-subpanel-transition">
       {activeSection === 'messages' ? (
         messages.length === 0 ? (
           <div className="moderation-empty">
@@ -298,6 +299,7 @@ export default function AdminModerationTab({
             ))}
           </div>
         )}
+      </div>
     </section>
   );
 }

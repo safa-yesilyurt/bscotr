@@ -35,7 +35,7 @@ class InitializerTests {
 				.withProperty("ADMIN_EMAIL", "admin@bsco.local")
 				.withProperty("ADMIN_PASSWORD", "environment-password")
 				.withProperty("app.local-admin.email", "devsy@bsco.tr")
-				.withProperty("app.local-admin.password", "test123")
+				.withProperty("app.local-admin.password", "test1234")
 				.withProperty("app.local-admin.name", "DEVSY");
 		environment.setActiveProfiles("local");
 

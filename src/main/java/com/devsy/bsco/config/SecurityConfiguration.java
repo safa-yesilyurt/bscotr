@@ -31,6 +31,8 @@ import com.nimbusds.jose.jwk.source.ImmutableSecret;
 
 import javax.crypto.SecretKey;
 import javax.crypto.spec.SecretKeySpec;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.List;
@@ -40,11 +42,41 @@ import java.util.List;
 @EnableMethodSecurity
 @RequiredArgsConstructor
 public class SecurityConfiguration {
+	private static final String PASSWORD_ENCODER_PREFIX = "{bcrypt-sha256}";
 	private final UserRepository userRepository;
 
 	@Bean
 	PasswordEncoder passwordEncoder() {
-		return new BCryptPasswordEncoder();
+		BCryptPasswordEncoder bcrypt = new BCryptPasswordEncoder();
+		return new PasswordEncoder() {
+			@Override
+			public String encode(CharSequence rawPassword) {
+				return PASSWORD_ENCODER_PREFIX + bcrypt.encode(prepareForBcrypt(rawPassword));
+			}
+
+			@Override
+			public boolean matches(CharSequence rawPassword, String encodedPassword) {
+				if (encodedPassword.startsWith(PASSWORD_ENCODER_PREFIX)) {
+					return bcrypt.matches(prepareForBcrypt(rawPassword),
+							encodedPassword.substring(PASSWORD_ENCODER_PREFIX.length()));
+				}
+				return rawPassword.toString().getBytes(StandardCharsets.UTF_8).length <= 72
+						&& bcrypt.matches(rawPassword.toString(), encodedPassword);
+			}
+
+			private String prepareForBcrypt(CharSequence password) {
+				String value = password.toString();
+				if (value.getBytes(StandardCharsets.UTF_8).length <= 72) {
+					return value;
+				}
+				try {
+					return java.util.HexFormat.of().formatHex(
+							MessageDigest.getInstance("SHA-256").digest(value.getBytes(StandardCharsets.UTF_8)));
+				} catch (NoSuchAlgorithmException exception) {
+					throw new IllegalStateException("SHA-256 is not available.", exception);
+				}
+			}
+		};
 	}
 
 	@Bean

@@ -24,6 +24,8 @@ import tools.jackson.databind.node.ObjectNode;
 
 import java.io.IOException;
 import java.math.BigDecimal;
+import java.net.URI;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -70,6 +72,9 @@ public class Initializer implements ApplicationRunner {
 	@Override
 	@Transactional
 	public void run(ApplicationArguments args) {
+		if (environment.acceptsProfiles(Profiles.of("prod"))) {
+			validateProductionConfiguration();
+		}
 		boolean localProfile = environment.acceptsProfiles(Profiles.of("local"));
 		long existingAdmins = userRepository.countByRole(Role.ADMIN);
 		if (existingAdmins > 1) {
@@ -83,10 +88,8 @@ public class Initializer implements ApplicationRunner {
 		String email = required(localProfile ? "app.local-admin.email" : "ADMIN_EMAIL")
 				.trim().toLowerCase(Locale.ROOT);
 		String password = required(localProfile ? "app.local-admin.password" : "ADMIN_PASSWORD");
-		int minimumPasswordLength = localProfile ? 6 : 12;
-		if (password.length() < minimumPasswordLength
-				|| password.getBytes(java.nio.charset.StandardCharsets.UTF_8).length > 72) {
-			throw new IllegalStateException("ADMIN_PASSWORD must be between " + minimumPasswordLength + " and 72 characters.");
+		if (password.length() < 8 || password.length() > 72) {
+			throw new IllegalStateException("ADMIN_PASSWORD must be between 8 and 72 characters.");
 		}
 		if (userRepository.existsByEmail(email)) {
 			throw new IllegalStateException("ADMIN_EMAIL is already assigned to a non-admin user.");
@@ -115,10 +118,94 @@ public class Initializer implements ApplicationRunner {
 		initializeCatalog();
 	}
 
+	private void validateProductionConfiguration() {
+		String jwtSecret = required("JWT_SECRET");
+		if (jwtSecret.getBytes(StandardCharsets.UTF_8).length < 32 || isPlaceholderSecret(jwtSecret)) {
+			throw new IllegalStateException("JWT_SECRET must be a non-placeholder secret of at least 32 bytes.");
+		}
+
+		String databasePassword = required("DB_PASSWORD");
+		if (databasePassword.length() < 16 || isPlaceholderSecret(databasePassword)) {
+			throw new IllegalStateException("DB_PASSWORD must be a non-placeholder secret of at least 16 characters.");
+		}
+
+		String adminPassword = required("ADMIN_PASSWORD");
+		if (adminPassword.length() < 8 || adminPassword.length() > 72 || isPlaceholderSecret(adminPassword)) {
+			throw new IllegalStateException("ADMIN_PASSWORD must be a non-placeholder secret of 8 to 72 characters.");
+		}
+
+		validatePublicHttpsUrl(required("APP_BASE_URL"), "APP_BASE_URL");
+
+		for (String origin : required("CORS_ALLOWED_ORIGINS").split(",")) {
+			validatePublicHttpsUrl(origin.trim(), "CORS_ALLOWED_ORIGINS");
+		}
+
+		validateProductionEmail(required("ADMIN_EMAIL"), "ADMIN_EMAIL");
+
+		if (Boolean.parseBoolean(environment.getProperty("MAIL_ENABLED", "false"))) {
+			String mailHost = required("MAIL_HOST").trim().toLowerCase(Locale.ROOT);
+			if (mailHost.equals("localhost") || mailHost.endsWith(".localhost")
+					|| mailHost.endsWith(".test") || mailHost.endsWith(".example")
+					|| mailHost.equals("example.com") || mailHost.endsWith(".example.com")
+					|| mailHost.equals("your-domain.com") || mailHost.endsWith(".your-domain.com")) {
+				throw new IllegalStateException("MAIL_HOST must be a public SMTP host.");
+			}
+			validateProductionEmail(required("MAIL_FROM"), "MAIL_FROM");
+			if (Boolean.parseBoolean(environment.getProperty("MAIL_SMTP_AUTH", "true"))) {
+				required("MAIL_USERNAME");
+				required("MAIL_PASSWORD");
+			}
+		}
+	}
+
+	private boolean isPlaceholderSecret(String value) {
+		String normalized = value.toLowerCase(Locale.ROOT);
+		return normalized.contains("replace-with") || normalized.contains("change-me")
+				|| normalized.contains("changeme") || normalized.contains("your-secret")
+				|| normalized.contains("password123");
+	}
+
+	private void validateProductionEmail(String value, String propertyName) {
+		String email = value.trim().toLowerCase(Locale.ROOT);
+		int atIndex = email.lastIndexOf('@');
+		String domain = atIndex < 0 ? "" : email.substring(atIndex + 1);
+		if (!email.matches("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$")
+				|| domain.equals("localhost") || domain.endsWith(".localhost")
+				|| domain.equals("127.0.0.1") || domain.equals("0.0.0.0")
+				|| domain.endsWith(".test") || domain.endsWith(".example")
+				|| domain.equals("example.com") || domain.equals("example.org")
+				|| domain.endsWith(".example.com") || domain.endsWith(".example.org")
+				|| domain.endsWith(".example.net") || domain.equals("your-domain.com")
+				|| domain.endsWith(".your-domain.com")) {
+			throw new IllegalStateException(propertyName + " must be a real production email address.");
+		}
+	}
+
+	private void validatePublicHttpsUrl(String value, String propertyName) {
+		try {
+			URI uri = URI.create(value);
+			String host = uri.getHost();
+			if (!"https".equalsIgnoreCase(uri.getScheme()) || host == null
+					|| host.equalsIgnoreCase("localhost") || host.equals("127.0.0.1")
+					|| host.equals("0.0.0.0") || host.equals("::1") || host.equals("[::1]")
+					|| host.endsWith(".localhost")
+					|| host.endsWith(".test") || host.endsWith(".example")
+					|| host.equalsIgnoreCase("example.com") || host.equalsIgnoreCase("example.org")
+					|| host.equalsIgnoreCase("example.net") || host.equalsIgnoreCase("your-domain.com")
+					|| host.endsWith(".your-domain.com") || uri.getRawUserInfo() != null
+					|| uri.getRawQuery() != null || uri.getRawFragment() != null
+					|| (propertyName.equals("CORS_ALLOWED_ORIGINS") && !uri.getPath().isEmpty())) {
+				throw new IllegalStateException(propertyName + " must use a public HTTPS URL.");
+			}
+		} catch (IllegalArgumentException exception) {
+			throw new IllegalStateException(propertyName + " must be a valid public HTTPS URL.", exception);
+		}
+	}
+
 	private String required(String key) {
 		String value = environment.getProperty(key);
 		if (value == null || value.isBlank()) {
-			throw new IllegalStateException(key + " must be set to initialize the first admin user.");
+			throw new IllegalStateException(key + " must be set.");
 		}
 		return value;
 	}

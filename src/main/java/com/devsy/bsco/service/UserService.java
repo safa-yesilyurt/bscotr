@@ -16,7 +16,6 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
-import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
@@ -71,10 +70,6 @@ public class UserService {
 		if (request.district() != null) user.setDistrict(requireValue(request.district(), "District"));
 		if (request.postalCode() != null) user.setPostalCode(requireValue(request.postalCode(), "Postal code"));
 		if (request.newPassword() != null) {
-			if (request.newPassword().getBytes(StandardCharsets.UTF_8).length > 72) {
-				throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-						"Şifre en fazla 72 UTF-8 bayt olabilir.");
-			}
 			if (passwordEncoder.matches(request.newPassword(), user.getPasswordHash())) {
 				throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
 						"Yeni şifre mevcut şifrenizden farklı olmalıdır.");

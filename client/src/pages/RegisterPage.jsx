@@ -29,17 +29,17 @@ export default function RegisterPage() {
     if (!form.lastName.trim()) nextErrors.lastName = 'Soyad alanı zorunludur.';
     if (!form.phone) nextErrors.phone = 'Ülke kodunu ve telefon numaranızı girin.';
     else if (!isValidPhoneNumber(form.phone)) {
-      nextErrors.phone = 'Geçerli ülke kodu ve telefon numarası girin. Örnek: +90 532 369 13 55.';
+      nextErrors.phone = 'Geçerli ülke kodu ve telefon numaranızı girin.';
     }
     if (!form.email.trim()) nextErrors.email = 'E-posta alanı zorunludur.';
     else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) {
       nextErrors.email = 'Geçerli bir e-posta adresi girin.';
     }
     if (!form.password) nextErrors.password = 'Şifre alanı zorunludur.';
-    else if (form.password.length < 8 || form.password.length > 72) {
-      nextErrors.password = 'Şifre 8 ile 72 karakter arasında olmalıdır.';
-    } else if (!/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9\s]).+$/.test(form.password)) {
-      nextErrors.password = 'Şifreniz zayıf. Kurallara bakıp daha güçlü bir şifre seçin.';
+    else if (form.password.length < 8) {
+      nextErrors.password = 'En az 8 karakter olmalıdır.';
+    } else if (form.password.length > 32) {
+      nextErrors.password = 'En fazla 32 karakter olmalıdır.';
     }
     setFieldErrors(nextErrors);
     return Object.keys(nextErrors).length === 0;
@@ -128,7 +128,7 @@ export default function RegisterPage() {
                 required
                 maxLength={150}
                 autoComplete="email"
-                placeholder="ornek@email.com"
+                placeholder="E-posta adresiniz"
                 value={form.email}
                 onChange={(e) => updateField('email', e.target.value)}
               />
@@ -142,20 +142,12 @@ export default function RegisterPage() {
               type="password"
               required
               minLength={8}
-              maxLength={72}
+              maxLength={32}
               autoComplete="new-password"
-              placeholder="Daha güçlü bir şifre seçin"
+              placeholder="Şifreniz"
               value={form.password}
               onChange={(e) => updateField('password', e.target.value)}
             />
-            <small className="password-rules">
-              8–72 karakter; büyük/küçük harf, rakam ve özel karakter kullanın.
-            </small>
-            {form.password && !fieldErrors.password && !/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9\s]).{8,72}$/.test(form.password) && (
-              <small className="field-error">
-                Şifreniz zayıf. Kurallara bakıp daha güçlü bir şifre seçin.
-              </small>
-            )}
             {fieldErrors.password && <small className="field-error">{fieldErrors.password}</small>}
           </label>
 

@@ -294,7 +294,7 @@ export default function SiteContentEditorTab() {
         </div>
       </aside>
 
-      <form className="cms-main" onSubmit={handleSave}>
+      <form key={activeSection} className="cms-main" onSubmit={handleSave}>
         <header className="cms-section-header">
           <div>
             <p className="eyebrow">Bölüm {currentSection.number} / 0{SECTIONS.length}</p>

@@ -272,7 +272,7 @@ export default function AdminPage() {
     const phone = userForm.phone;
     const phoneChanged = phone !== (editingUser.phone || '');
     if (phoneChanged && !isValidPhoneNumber(phone)) {
-      setUserFeedback({ type: 'error', text: 'Telefonu +905323691355 biçiminde, ülke koduyla girin.' });
+      setUserFeedback({ type: 'error', text: 'Geçerli ülke kodu ve telefon numaranızı girin.' });
       return;
     }
     const city = normalizeCity(userForm.city);
@@ -436,10 +436,11 @@ export default function AdminPage() {
         </button>
       </div>
 
-      {activeTab === 'content' && <SiteContentEditorTab />}
+      <div key={activeTab} className="admin-tab-content">
+        {activeTab === 'content' && <SiteContentEditorTab />}
 
-      {activeTab === 'products' && (
-        <section className="dashboard-section admin-products-layout">
+        {activeTab === 'products' && (
+          <section className="dashboard-section admin-products-layout">
           <form className="editorial-form admin-form-card" onSubmit={handleProductSubmit}>
             <div className="admin-form-head">
               <p className="eyebrow">
@@ -458,7 +459,7 @@ export default function AdminPage() {
                 type="text"
                 required
                 maxLength={160}
-                placeholder="Örn: Noir Élan"
+                placeholder="Ürün adını girin"
                 value={productForm.name}
                 onChange={(e) => setProductForm((p) => ({ ...p, name: e.target.value }))}
               />
@@ -471,7 +472,7 @@ export default function AdminPage() {
                 required
                 min="0"
                 step="0.01"
-                placeholder="24900"
+                placeholder="Fiyat girin"
                 value={productForm.price}
                 onChange={(e) => setProductForm((p) => ({ ...p, price: e.target.value }))}
               />
@@ -483,7 +484,7 @@ export default function AdminPage() {
                 rows="3"
                 maxLength={2000}
                 required
-                placeholder="Nişan · İpek saten · Krem"
+                placeholder="Ürün kumaş ve koleksiyon detayları"
                 value={productForm.description}
                 onChange={(e) =>
                   setProductForm((p) => ({ ...p, description: e.target.value }))
@@ -664,16 +665,11 @@ export default function AdminPage() {
               </div>
             )}
           </div>
-        </section>
-      )}
+          </section>
+        )}
 
-      <AdminOrdersTab
-        onDataChanged={loadDashboard}
-        isActive={activeTab === 'orders'}
-      />
-
-      {activeTab === 'users' && (
-        <section className="dashboard-section">
+        {activeTab === 'users' && (
+          <section className="dashboard-section">
           {userFeedback.text && (
             <p className={`feedback-banner ${userFeedback.type}`}>
               {userFeedback.text}
@@ -773,7 +769,7 @@ export default function AdminPage() {
                   pattern="[0-9]{5}"
                   maxLength={5}
                   autoComplete="postal-code"
-                  placeholder="34000"
+                  placeholder="Posta kodu"
                   value={userForm.postalCode}
                   onChange={(e) => setUserForm((p) => ({
                     ...p,
@@ -863,15 +859,21 @@ export default function AdminPage() {
               </table>
             </div>
           )}
-        </section>
-      )}
+          </section>
+        )}
 
-      {activeTab === 'moderation' && (
-        <AdminModerationTab
-          onDataChanged={loadDashboard}
-          focusSection={focusSection}
-        />
-      )}
+        {activeTab === 'moderation' && (
+          <AdminModerationTab
+            onDataChanged={loadDashboard}
+            focusSection={focusSection}
+          />
+        )}
+      </div>
+
+      <AdminOrdersTab
+        onDataChanged={loadDashboard}
+        isActive={activeTab === 'orders'}
+      />
     </main>
   );
 }

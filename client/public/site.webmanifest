@@ -1,0 +1,25 @@
+{
+  "id": "/",
+  "name": "BS Collection",
+  "short_name": "BSCO",
+  "description": "BS Collection - Özel tasarım abiye ve gece elbiseleri.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f3ede3",
+  "theme_color": "#f3ede3",
+  "icons": [
+    {
+      "src": "/bsco-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
