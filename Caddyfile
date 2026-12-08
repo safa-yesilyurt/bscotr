@@ -1,0 +1,8 @@
+www.bsco.tr {
+	redir https://bsco.tr{uri} permanent
+}
+
+bsco.tr {
+	encode zstd gzip
+	reverse_proxy frontend:80
+}
