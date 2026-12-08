@@ -23,6 +23,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.verifyNoInteractions;
 
 class ReviewServiceTests {
 	private final ReviewRepository reviewRepository = mock(ReviewRepository.class);
@@ -75,5 +76,73 @@ class ReviewServiceTests {
 		verify(orderRepository).existsByUserIdAndStatusAndItemsProductId(
 				customer.getId(), OrderStatus.COMPLETED, product.getId());
 		verify(reviewRepository).save(any(Review.class));
+	}
+
+	@Test
+	void rejectsCreatingAnotherReviewForSameProduct() {
+		Product product = new Product();
+		UUID productId = UUID.randomUUID();
+		product.setId(productId);
+		User customer = new User();
+		customer.setId(UUID.randomUUID());
+		when(productRepository.findByIdAndActiveTrue(productId)).thenReturn(Optional.of(product));
+		when(orderRepository.existsByUserIdAndStatusAndItemsProductId(
+				customer.getId(), OrderStatus.COMPLETED, productId)).thenReturn(true);
+		when(reviewRepository.existsByUserIdAndProductId(customer.getId(), productId)).thenReturn(true);
+
+		assertThatThrownBy(() -> service.create(customer, productId, new ReviewRequest(4, "Another")))
+				.isInstanceOfSatisfying(ResponseStatusException.class, error ->
+						assertThat(error.getStatusCode()).isEqualTo(HttpStatus.CONFLICT));
+
+		verify(reviewRepository, never()).save(any(Review.class));
+	}
+
+	@Test
+	void updatesOnlyExistingReviewBelongingToCustomer() {
+		Product product = new Product();
+		UUID productId = UUID.randomUUID();
+		product.setId(productId);
+		User customer = new User();
+		customer.setId(UUID.randomUUID());
+		customer.setName("Ada");
+		customer.setSurname("Yilmaz");
+		Review review = new Review();
+		review.setUser(customer);
+		review.setProduct(product);
+		review.setRating(2);
+		review.setText("Old review");
+		when(productRepository.findByIdAndActiveTrue(productId)).thenReturn(Optional.of(product));
+		when(orderRepository.existsByUserIdAndStatusAndItemsProductId(
+				customer.getId(), OrderStatus.COMPLETED, productId)).thenReturn(true);
+		when(reviewRepository.findByUserIdAndProductId(customer.getId(), productId))
+				.thenReturn(Optional.of(review));
+		when(reviewRepository.save(review)).thenReturn(review);
+
+		ReviewResponse updated = service.update(customer, productId, new ReviewRequest(5, "  Updated review  "));
+
+		assertThat(updated.rating()).isEqualTo(5);
+		assertThat(updated.text()).isEqualTo("Updated review");
+		verify(reviewRepository).save(review);
+		verifyNoInteractions(notificationService);
+	}
+
+	@Test
+	void doesNotCreateReviewWhenUpdateTargetIsMissing() {
+		Product product = new Product();
+		UUID productId = UUID.randomUUID();
+		product.setId(productId);
+		User customer = new User();
+		customer.setId(UUID.randomUUID());
+		when(productRepository.findByIdAndActiveTrue(productId)).thenReturn(Optional.of(product));
+		when(orderRepository.existsByUserIdAndStatusAndItemsProductId(
+				customer.getId(), OrderStatus.COMPLETED, productId)).thenReturn(true);
+		when(reviewRepository.findByUserIdAndProductId(customer.getId(), productId))
+				.thenReturn(Optional.empty());
+
+		assertThatThrownBy(() -> service.update(customer, productId, new ReviewRequest(5, "Review")))
+				.isInstanceOfSatisfying(ResponseStatusException.class, error ->
+						assertThat(error.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND));
+
+		verify(reviewRepository, never()).save(any(Review.class));
 	}
 }

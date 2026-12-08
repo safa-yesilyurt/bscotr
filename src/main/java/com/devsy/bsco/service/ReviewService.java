@@ -17,6 +17,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -36,6 +37,14 @@ public class ReviewService {
 		return reviewRepository.findByProductIdOrderByCreatedAtDesc(product.getId()).stream()
 				.map(ReviewResponse::from)
 				.toList();
+	}
+
+	@Transactional(readOnly = true)
+	public Optional<ReviewResponse> findMine(User user, UUID productId) {
+		var product = productRepository.findByIdAndActiveTrue(productId)
+				.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Product not found"));
+		return reviewRepository.findByUserIdAndProductId(user.getId(), product.getId())
+				.map(ReviewResponse::from);
 	}
 
 	public ReviewResponse create(User user, UUID productId, ReviewRequest request) {
@@ -61,6 +70,21 @@ public class ReviewService {
 				product.getName() + " ürünü için yeni yorum yapıldı.",
 				"/admin?tab=moderation&section=comments&reviewId=" + saved.getId());
 		return ReviewResponse.from(saved);
+	}
+
+	public ReviewResponse update(User user, UUID productId, ReviewRequest request) {
+		var product = productRepository.findByIdAndActiveTrue(productId)
+				.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Product not found"));
+		if (!orderRepository.existsByUserIdAndStatusAndItemsProductId(
+				user.getId(), OrderStatus.COMPLETED, product.getId())) {
+			throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+					"Only customers with a completed order for this product can update their review");
+		}
+		Review review = reviewRepository.findByUserIdAndProductId(user.getId(), product.getId())
+				.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Review not found"));
+		review.setRating(request.rating());
+		review.setText(request.text().trim());
+		return ReviewResponse.from(reviewRepository.save(review));
 	}
 
 	@Transactional(readOnly = true)

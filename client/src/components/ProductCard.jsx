@@ -95,7 +95,9 @@ export default function ProductCard({
           disabled={favBusy}
           onClick={handleFavorite}
         >
-          {favorite ? '♥' : '♡'}
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z" />
+          </svg>
         </button>
         <button
           className="add-to-cart"
@@ -109,7 +111,7 @@ export default function ProductCard({
             <path d="M9 9V6a3 3 0 0 1 6 0v3" />
           </svg>
           <span className="add-label">
-            {stockForSelected <= 0 ? 'Tükendi' : 'Sepete ekle'}
+            {stockForSelected <= 0 ? 'Stokta yok' : 'Sepete ekle'}
           </span>
         </button>
       </div>
@@ -120,27 +122,11 @@ export default function ProductCard({
         </h3>
         <p>{product.description || 'Özel tasarım koleksiyon'}</p>
         <span className="price">{formatCurrency(product.price)}</span>
-        <button
-          type="button"
-          className="product-rating-summary"
-          onClick={() => onOpenDetail(product)}
-          aria-label={`${product.name}: ${reviewCount > 0 ? `${averageRating.toFixed(1)} puan, ${reviewCount} değerlendirme` : 'Henüz değerlendirme yok'}. Ürün yorumlarını aç`}
-        >
-          <span className="product-rating-stars" aria-hidden="true">
-            {reviewCount > 0 ? '★'.repeat(Math.round(averageRating)) : '☆☆☆☆☆'}
-          </span>
-          <span>
-            {reviewCount > 0
-              ? `${averageRating.toFixed(1)} · ${reviewCount} değerlendirme`
-              : 'Henüz değerlendirme yok'}
-          </span>
-        </button>
-
         <div className="size-picker">
           <div className="size-picker-head">
             <span>Beden seçin</span>
             {stockForSelected > 0 ? (
-              <span className="stock-hint">{stockForSelected} adet stokta</span>
+              <span className="stock-hint">Stokta var</span>
             ) : (
               <span className="stock-hint out">Stokta yok</span>
             )}
@@ -170,6 +156,17 @@ export default function ProductCard({
             })}
           </div>
         </div>
+        <button
+          type="button"
+          className="product-rating-summary"
+          onClick={() => onOpenDetail(product)}
+          aria-label={`${product.name}: ${reviewCount > 0 ? `${averageRating.toFixed(1)} puan, Değerlendirmeler (${reviewCount})` : 'Değerlendirmeler (0)'}. Ürün yorumlarını aç`}
+        >
+          <span className="product-rating-stars" aria-hidden="true">
+            {reviewCount > 0 ? '★'.repeat(Math.round(averageRating)) : '☆☆☆☆☆'}
+          </span>
+          <span>Değerlendirmeler ({reviewCount})</span>
+        </button>
       </div>
     </article>
   );

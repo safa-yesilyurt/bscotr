@@ -5,7 +5,6 @@ import { submitContactMessage } from '../api/siteContent';
 import { useAuth } from '../context/AuthContext';
 import { useSiteContent } from '../context/SiteContentContext';
 import { ATELIER_IMAGE } from '../utils/format';
-import WhatsAppSupport from './WhatsAppSupport';
 
 export default function EditorialSections({
   includeIntro = true,
@@ -220,9 +219,6 @@ export default function EditorialSections({
                   </div>
                 </details>
               ))}
-            </div>
-            <div className="faq-support-action">
-              <WhatsAppSupport />
             </div>
           </section>
         </>

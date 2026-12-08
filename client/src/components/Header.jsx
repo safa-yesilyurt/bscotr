@@ -10,8 +10,10 @@ export default function Header({ headerRef }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [notificationActionError, setNotificationActionError] = useState('');
+  const [selectedNotification, setSelectedNotification] = useState(null);
   const [toast, setToast] = useState(null);
   const notificationWrapRef = useRef(null);
+  const toastTimerRef = useRef(null);
   const { isAuthenticated, isAdmin, user } = useAuth();
   const { itemCount, toggleCart } = useCart();
   const { content } = useSiteContent();
@@ -25,10 +27,8 @@ export default function Header({ headerRef }) {
   } = useNotifications();
 
   useEffect(() => {
-    if (unreadCount === 0) {
-      setNotificationsOpen(false);
-    }
-  }, [unreadCount]);
+    if (!notificationsOpen) setSelectedNotification(null);
+  }, [notificationsOpen]);
 
   useEffect(() => {
     if (!notificationsOpen) return undefined;
@@ -45,10 +45,17 @@ export default function Header({ headerRef }) {
   useEffect(() => {
     function onLiveNotification(event) {
       setToast(event.detail);
-      window.setTimeout(() => setToast(null), 1500);
+      if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
+      toastTimerRef.current = window.setTimeout(() => {
+        setToast(null);
+        toastTimerRef.current = null;
+      }, event.detail.duration || 3200);
     }
     window.addEventListener('bsco-live-notification', onLiveNotification);
-    return () => window.removeEventListener('bsco-live-notification', onLiveNotification);
+    return () => {
+      window.removeEventListener('bsco-live-notification', onLiveNotification);
+      if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
+    };
   }, []);
 
   const headerContent = content.header || {};
@@ -235,7 +242,10 @@ export default function Header({ headerRef }) {
             type="button"
             aria-label={unreadCount > 0 ? 'Okunmamış bildiriminiz var' : 'Bildirimleri aç'}
             aria-expanded={notificationsOpen}
-            onClick={() => setNotificationsOpen((open) => !open)}
+            onClick={() => {
+              setSelectedNotification(null);
+              setNotificationsOpen((open) => !open);
+            }}
           >
             <svg className="notification-bell" viewBox="0 0 24 24" aria-hidden="true">
               <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9" />
@@ -257,32 +267,57 @@ export default function Header({ headerRef }) {
               {notificationActionError && (
                 <p className="notification-action-error" role="alert">{notificationActionError}</p>
               )}
-              <div className={`notification-list${isAdmin ? '' : ' is-customer'}`}>
-                {notifications.length === 0 ? (
-                  <p className="muted-copy notification-empty">Yeni bildiriminiz yok.</p>
-                ) : notifications.map((item) => (
+              {selectedNotification ? (
+                <div className="notification-detail">
                   <button
+                    className="notification-detail-back"
                     type="button"
-                    key={item.id}
-                    className={`notification-item${item.read ? '' : ' is-unread'}`}
-                    onClick={async () => {
-                      if (!item.read) {
-                        try {
-                          await markRead(item.id);
-                        } catch (error) {
-                          setNotificationActionError(error.message);
-                        }
-                      }
-                      if (item.link) navigate(item.link);
-                      setNotificationsOpen(false);
-                    }}
+                    onClick={() => setSelectedNotification(null)}
                   >
-                    <strong>{item.title}</strong>
-                    <span>{item.message}</span>
-                    <small>{formatDate(item.createdAt)}</small>
+                    ← Tüm bildirimler
                   </button>
-                ))}
-              </div>
+                  <strong>{selectedNotification.title}</strong>
+                  <p>{selectedNotification.message}</p>
+                  <small>{formatDate(selectedNotification.createdAt)}</small>
+                </div>
+              ) : (
+                <div className={`notification-list${isAdmin ? '' : ' is-customer'}`}>
+                  {notifications.length === 0 ? (
+                    <p className="muted-copy notification-empty">Yeni bildiriminiz yok.</p>
+                  ) : notifications.map((item) => (
+                    <button
+                      type="button"
+                      key={item.id}
+                      className={`notification-item${item.read ? '' : ' is-unread'}`}
+                      onClick={async () => {
+                        if (item.link) {
+                          navigate(item.link, { state: { fromNotification: true } });
+                          setNotificationsOpen(false);
+                        } else {
+                          setSelectedNotification(item);
+                        }
+                        if (!item.read) {
+                          try {
+                            await markRead(item.id);
+                          } catch (error) {
+                            window.dispatchEvent(new CustomEvent('bsco-live-notification', {
+                              detail: {
+                                title: 'Bildirim güncellenemedi',
+                                message: error.message,
+                              },
+                            }));
+                            return;
+                          }
+                        }
+                      }}
+                    >
+                      <strong>{item.title}</strong>
+                      <span>{item.message}</span>
+                      <small>{formatDate(item.createdAt)}</small>
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
           )}
         </div>
@@ -314,7 +349,10 @@ export default function Header({ headerRef }) {
         <span></span>
       </button>
       {toast && (
-        <div className="notification-toast" role="status">
+        <div
+          className={`notification-toast${toast.variant ? ` ${toast.variant}` : ''}`}
+          role="status"
+        >
           <strong>{toast.title}</strong>
           <span>{toast.message}</span>
         </div>

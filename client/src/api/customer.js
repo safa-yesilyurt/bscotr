@@ -39,9 +39,21 @@ export async function getProductComments(productId) {
   return Array.isArray(reviews) ? reviews.map(normalizeReview) : reviews;
 }
 
+export async function getMyProductComment(productId) {
+  const review = await apiRequest(`/api/products/${productId}/reviews/mine`);
+  return review ? normalizeReview(review) : null;
+}
+
 export async function addProductComment(productId, payload) {
   return normalizeReview(await apiRequest(`/api/products/${productId}/reviews`, {
     method: 'POST',
+    body: payload,
+  }));
+}
+
+export async function updateProductComment(productId, payload) {
+  return normalizeReview(await apiRequest(`/api/products/${productId}/reviews/mine`, {
+    method: 'PUT',
     body: payload,
   }));
 }
