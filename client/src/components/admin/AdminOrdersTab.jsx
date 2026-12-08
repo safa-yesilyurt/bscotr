@@ -95,7 +95,10 @@ export default function AdminOrdersTab({ onDataChanged, isActive }) {
   }
 
   return (
-    <section className="dashboard-section" hidden={!isActive}>
+    <section
+      className={`dashboard-section${isActive ? ' dashboard-tab-enter' : ''}`}
+      hidden={!isActive}
+    >
       {feedback.text && (
         <p className={`feedback-banner ${feedback.type}`}>{feedback.text}</p>
       )}
@@ -187,7 +190,7 @@ export default function AdminOrdersTab({ onDataChanged, isActive }) {
                       type="text"
                       required
                       maxLength={100}
-                      placeholder="Örn. 123456789"
+                      placeholder="Kargo takip kodu"
                       value={shippingEdit.trackingCode}
                       onChange={(event) =>
                         setShippingEdit((edit) => ({ ...edit, trackingCode: event.target.value }))

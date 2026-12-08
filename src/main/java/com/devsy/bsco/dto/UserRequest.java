@@ -11,8 +11,7 @@ public record UserRequest(
 		@Size(max = 100) String city,
 		@Size(max = 100) String district,
 		@Pattern(regexp = "^[0-9]{5}$") String postalCode,
-		@Size(min = 8, max = 72)
-		@Pattern(regexp = "^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d)(?=.*[^A-Za-z0-9\\s]).+$")
+		@Size(min = 8, max = 32)
 		String newPassword) {
 
 	public UserRequest(

@@ -58,7 +58,7 @@ export default function LoginPage() {
               type="email"
               required
               autoComplete="email"
-              placeholder="ornek@email.com"
+              placeholder="E-posta adresiniz"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
             />
@@ -69,7 +69,7 @@ export default function LoginPage() {
               type="password"
               required
               autoComplete="current-password"
-              placeholder="••••••••"
+              placeholder="Şifreniz"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
             />

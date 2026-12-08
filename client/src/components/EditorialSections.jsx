@@ -168,7 +168,7 @@ export default function EditorialSections({
                 <input
                   type="email"
                   name="email"
-                  placeholder="ornek@email.com"
+                  placeholder="E-posta adresiniz"
                   value={contactEmail}
                   onChange={(event) => setContactEmail(event.target.value)}
                   required

@@ -139,7 +139,7 @@ export default function AccountPage() {
     const phone = profileForm.phone;
     const phoneChanged = phone !== (user.phone || '');
     if (phoneChanged && !isValidPhoneNumber(phone)) {
-      setProfileFeedback({ type: 'error', text: 'Telefonu +905323691355 biçiminde, ülke koduyla girin.' });
+      setProfileFeedback({ type: 'error', text: 'Geçerli ülke kodu ve telefon numaranızı girin.' });
       return;
     }
     const city = normalizeCity(profileForm.city);
@@ -161,12 +161,13 @@ export default function AccountPage() {
     }
     if (passwordEditing && newPassword && (
       newPassword.length < 8
-        || newPassword.length > 72
-        || !/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9\s]).+$/.test(newPassword)
+        || newPassword.length > 32
     )) {
       setProfileFeedback({
         type: 'error',
-        text: 'Şifreniz zayıf. Kurallara bakıp daha güçlü bir şifre seçin.',
+        text: newPassword.length < 8
+          ? 'En az 8 karakter olmalıdır.'
+          : 'En fazla 32 karakter olmalıdır.',
       });
       return;
     }
@@ -366,7 +367,9 @@ export default function AccountPage() {
                 <input
                   type="password"
                   autoComplete="new-password"
-                  placeholder="••••••••••••"
+                  placeholder="Yeni şifreniz"
+                  minLength={8}
+                  maxLength={32}
                   value={newPassword}
                   readOnly={!passwordEditing}
                   onFocus={() => {
@@ -383,13 +386,8 @@ export default function AccountPage() {
                   }}
                   onChange={(e) => setNewPassword(e.target.value)}
                 />
-                <small className="password-rules">
-                  En az 8 karakter; büyük/küçük harf, rakam ve özel karakter kullanın.
-                </small>
-                {passwordEditing && newPassword && !/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9\s]).{8,72}$/.test(newPassword) && (
-                  <small className="field-error">
-                    Şifreniz zayıf. Kurallara bakıp daha güçlü bir şifre seçin.
-                  </small>
+                {passwordEditing && newPassword.length > 0 && newPassword.length < 8 && (
+                  <small className="field-error">En az 8 karakter olmalıdır.</small>
                 )}
               </label>
 
@@ -436,7 +434,7 @@ export default function AccountPage() {
                   pattern="[0-9]{5}"
                   maxLength={5}
                   autoComplete="postal-code"
-                  placeholder="34000"
+                  placeholder="Posta kodunuz"
                   value={profileForm.postalCode}
                   onChange={(e) => setProfileForm((p) => ({
                     ...p,

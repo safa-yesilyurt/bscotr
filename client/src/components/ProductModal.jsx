@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import { addProductComment, getProductComments, getPurchases } from '../api/customer';
 import { useAuth } from '../context/AuthContext';
@@ -147,9 +148,14 @@ export default function ProductModal({ product, onClose }) {
     }
   }
 
-  return (
+  return createPortal(
     <div className="product-modal">
-      <div className="product-modal-backdrop" onClick={onClose}></div>
+      <button
+        className="product-modal-backdrop"
+        type="button"
+        aria-label="Ürün detayını kapat"
+        onClick={onClose}
+      />
       <article
         className="product-modal-card product-modal-card-wide"
         role="dialog"
@@ -352,6 +358,7 @@ export default function ProductModal({ product, onClose }) {
           </div>
         </div>
       </article>
-    </div>
+    </div>,
+    document.body
   );
 }

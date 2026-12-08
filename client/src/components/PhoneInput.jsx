@@ -86,7 +86,7 @@ export default function PhoneInput({ value, onChange, disabled = false }) {
           autoComplete="tel-national"
           inputMode="tel"
           maxLength={14}
-          placeholder="532 369 13 55"
+          placeholder="Telefon numaranız"
           value={number}
           disabled={disabled}
           onChange={(event) => updateNumber(event.target.value)}

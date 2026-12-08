@@ -25,7 +25,6 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Instant;
-import java.nio.charset.StandardCharsets;
 import java.util.Locale;
 
 @Service
@@ -45,9 +44,6 @@ public class AuthService {
 	@Transactional
 	public User register(RegisterRequest request) {
 		String email = normalizeEmail(request.email());
-		if (request.password().getBytes(StandardCharsets.UTF_8).length > 72) {
-			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Password must not exceed 72 UTF-8 bytes");
-		}
 		if (userRepository.existsByEmail(email)) {
 			throw new ResponseStatusException(HttpStatus.CONFLICT, "Email is already in use");
 		}

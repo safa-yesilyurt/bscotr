@@ -55,12 +55,22 @@ export default function Header({ headerRef }) {
   const brandName = headerContent.brandName || 'BSCO';
   const navLinks = [
     { label: 'BS Collection', href: '/collection' },
+    ...(isAuthenticated ? [{ label: 'Hesabım', href: '/account' }] : []),
     { label: 'İletişim', href: '/contact' },
   ];
 
   useEffect(() => {
     setMenuOpen(false);
   }, [location.pathname, location.hash]);
+
+  useEffect(() => {
+    if (!menuOpen) return undefined;
+    function closeOnEscape(event) {
+      if (event.key === 'Escape') setMenuOpen(false);
+    }
+    document.addEventListener('keydown', closeOnEscape);
+    return () => document.removeEventListener('keydown', closeOnEscape);
+  }, [menuOpen]);
 
   function handleSectionNav(e, sectionId) {
     e.preventDefault();
@@ -95,7 +105,10 @@ export default function Header({ headerRef }) {
         <a
           key={`${label}-${index}`}
           href={`/#${sectionId}`}
-          onClick={(e) => handleSectionNav(e, sectionId)}
+          onClick={(e) => {
+            setMenuOpen(false);
+            handleSectionNav(e, sectionId);
+          }}
         >
           {label}
         </a>
@@ -109,6 +122,7 @@ export default function Header({ headerRef }) {
           href={href}
           target={href.startsWith('http') ? '_blank' : undefined}
           rel={href.startsWith('http') ? 'noopener noreferrer' : undefined}
+          onClick={() => setMenuOpen(false)}
         >
           {label}
         </a>
@@ -119,7 +133,11 @@ export default function Header({ headerRef }) {
       <Link
         key={`${label}-${index}`}
         to={href || '/'}
-        className={location.pathname === href ? 'nav-active' : ''}
+        className={[
+          location.pathname === href ? 'nav-active' : '',
+          href === '/account' ? 'mobile-menu-account' : '',
+        ].filter(Boolean).join(' ')}
+        onClick={() => setMenuOpen(false)}
       >
         {label}
       </Link>
@@ -140,13 +158,32 @@ export default function Header({ headerRef }) {
         {brandName}
       </Link>
 
-      <nav className={`main-nav${menuOpen ? ' is-open' : ''}`} aria-label="Ana navigasyon">
+      {menuOpen && (
+        <button
+          className="mobile-menu-backdrop"
+          type="button"
+          aria-label="Menüyü kapat"
+          onClick={() => setMenuOpen(false)}
+        />
+      )}
+      <nav
+        id="mobile-primary-navigation"
+        className={`main-nav${menuOpen ? ' is-open' : ''}`}
+        aria-label="Ana navigasyon"
+      >
+        <div className="mobile-menu-heading" aria-hidden="true">
+          <span>BS COLLECTION</span>
+          <small>Keşfet</small>
+        </div>
         {navLinks.map(renderNavLink)}
         {isAdmin && (
           <Link
             to="/admin"
             className={location.pathname === '/admin' ? 'nav-active' : ''}
-            onClick={handleTopNavigation}
+            onClick={() => {
+              setMenuOpen(false);
+              handleTopNavigation();
+            }}
           >
             Admin
           </Link>
@@ -155,6 +192,7 @@ export default function Header({ headerRef }) {
           <Link
             to="/login"
             className={location.pathname === '/login' || location.pathname === '/register' ? 'nav-active' : ''}
+            onClick={() => setMenuOpen(false)}
           >
             Giriş Yap
           </Link>
@@ -267,8 +305,9 @@ export default function Header({ headerRef }) {
       <button
         className="menu-toggle"
         type="button"
-        aria-label="Menüyü aç"
+        aria-label={menuOpen ? 'Menüyü kapat' : 'Menüyü aç'}
         aria-expanded={menuOpen}
+        aria-controls="mobile-primary-navigation"
         onClick={() => setMenuOpen((prev) => !prev)}
       >
         <span></span>

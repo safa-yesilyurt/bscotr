@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import AnnouncementBar from './components/AnnouncementBar';
 import CartDrawer from './components/CartDrawer';
@@ -59,6 +59,14 @@ function AppShell() {
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'auto' });
+  }, [location.pathname]);
+
+  useLayoutEffect(() => {
+    const page = document.querySelector('.app-root > main');
+    if (!page) return;
+    page.classList.remove('page-navigation-enter');
+    void page.offsetWidth;
+    page.classList.add('page-navigation-enter');
   }, [location.pathname]);
 
   return (

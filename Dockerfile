@@ -7,7 +7,7 @@ RUN chmod +x mvnw && ./mvnw -B -q dependency:go-offline
 COPY src src
 RUN ./mvnw -B -q -DskipTests package
 
-FROM eclipse-temurin:21-jre-jammy AS backend
+FROM eclipse-temurin:21-jre-noble AS backend
 RUN apt-get update \
     && apt-get install -y --no-install-recommends curl \
     && rm -rf /var/lib/apt/lists/*
@@ -17,4 +17,3 @@ RUN useradd -r -u 10001 spring && mkdir -p /app/uploads && chown -R spring:sprin
 USER spring:spring
 EXPOSE 8080
 ENTRYPOINT ["java", "-jar", "/app/app.jar"]
-
