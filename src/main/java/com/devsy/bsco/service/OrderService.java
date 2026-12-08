@@ -204,7 +204,7 @@ public class OrderService {
 		notificationService.createForUser(saved.getUser(), "ORDER_STATUS",
 				justCompleted ? "Siparişiniz tamamlandı" : "Siparişiniz güncellendi",
 				justCompleted
-						? "Siparişiniz tamamlandı. Deneyiminizi paylaşmak için ürünlerinize değerlendirme bırakabilirsiniz."
+						? "Ürünlerinizi değerlendirerek deneyiminizi paylaşın."
 						: "Sipariş durumu: " + saved.getStatus().name() + "." + trackingText,
 				"/hesabim?tab=orders&orderId=" + saved.getId());
 		return saved;

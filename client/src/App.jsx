@@ -6,6 +6,7 @@ import CartToast from './components/CartToast';
 import Footer from './components/Footer';
 import Header from './components/Header';
 import ProtectedRoute from './components/ProtectedRoute';
+import WhatsAppSupport from './components/WhatsAppSupport';
 import { AuthProvider } from './context/AuthContext';
 import { CartProvider } from './context/CartContext';
 import { FavoritesProvider } from './context/FavoritesContext';
@@ -91,7 +92,7 @@ function AppShell() {
             </ProtectedRoute>
           }
         />
-        <Route path="/hesabim" element={<Navigate to="/account" replace />} />
+        <Route path="/hesabim" element={<Navigate to={`/account${location.search}`} replace />} />
         <Route
           path="/admin"
           element={
@@ -105,6 +106,7 @@ function AppShell() {
 
       <CartDrawer />
       <CartToast />
+      <WhatsAppSupport />
       <Footer />
     </div>
   );

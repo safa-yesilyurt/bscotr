@@ -92,6 +92,22 @@ export default function AccountPage() {
   }, [activeTab]);
 
   useEffect(() => {
+    const messageId = searchParams.get('messageId');
+    if (activeTab !== 'messages' || !messageId || messagesLoading) return;
+    window.requestAnimationFrame(() => {
+      const target = document.getElementById(`account-message-${messageId}`);
+      if (!target) return;
+      target.scrollIntoView({
+        behavior: 'smooth',
+        block: 'center',
+      });
+      target.classList.remove('notification-target-enter');
+      void target.offsetWidth;
+      target.classList.add('notification-target-enter');
+    });
+  }, [activeTab, messages, messagesLoading, searchParams]);
+
+  useEffect(() => {
     if (!user) return;
     setProfileForm({
       firstName: user.firstName || '',
@@ -126,6 +142,22 @@ export default function AccountPage() {
       cancelled = true;
     };
   }, [activeTab]);
+
+  useEffect(() => {
+    const orderId = searchParams.get('orderId');
+    if (activeTab !== 'orders' || !orderId || ordersLoading) return;
+    window.requestAnimationFrame(() => {
+      const target = document.getElementById(`account-order-${orderId}`);
+      if (!target) return;
+      target.scrollIntoView({
+        behavior: 'smooth',
+        block: 'center',
+      });
+      target.classList.remove('notification-target-enter');
+      void target.offsetWidth;
+      target.classList.add('notification-target-enter');
+    });
+  }, [activeTab, ordersLoading, purchases, searchParams]);
 
   function switchTab(tab) {
     if (tab === activeTab) return;
@@ -206,9 +238,18 @@ export default function AccountPage() {
       setNewPassword('');
 
       setProfileFeedback({
-        type: 'success',
-        text: 'Profil bilgileriniz başarıyla güncellendi.',
+        type: '',
+        text: '',
       });
+      window.dispatchEvent(new CustomEvent('bsco-live-notification', {
+        detail: {
+          title: 'Profiliniz güncellendi',
+          message: 'Bilgileriniz güvenle kaydedildi.',
+          duration: 1500,
+          variant: 'notification-toast-profile',
+        },
+      }));
+      navigate('/', { replace: true });
     } catch (err) {
       setProfileFeedback({ type: 'error', text: err.message });
     } finally {
@@ -313,8 +354,9 @@ export default function AccountPage() {
       {activeTab === 'profile' && (
         <section className="dashboard-section">
           <div className="account-profile-grid">
-            <form className="editorial-form" onSubmit={handleProfileSubmit}>
-              <p className="eyebrow">Kişisel Bilgiler</p>
+            <form className="editorial-form account-profile-form" onSubmit={handleProfileSubmit}>
+              <div className="profile-form-section">
+                <p className="eyebrow">Kişisel Bilgiler</p>
               <div className="form-row-2">
                 <label>
                   Ad
@@ -391,6 +433,10 @@ export default function AccountPage() {
                 )}
               </label>
 
+              </div>
+
+              <div className="profile-form-section profile-address-section">
+              <p className="eyebrow">Adres Bilgileri</p>
               <label>
                 Açık Adres
                 <textarea
@@ -442,6 +488,7 @@ export default function AccountPage() {
                   }))}
                 />
               </label>
+              </div>
 
               {profileFeedback.text && (
                 <p className={`feedback-msg ${profileFeedback.type}`}>

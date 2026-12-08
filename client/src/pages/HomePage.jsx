@@ -22,6 +22,13 @@ export default function HomePage() {
   const hero = content.hero || {};
 
   useEffect(() => {
+    const productId = new URLSearchParams(location.search).get('productId');
+    if (location.pathname === '/' && productId) {
+      navigate(`/collection${location.search}`, { replace: true });
+    }
+  }, [location.pathname, location.search, navigate]);
+
+  useEffect(() => {
     let cancelled = false;
     getProducts()
       .then((data) => {

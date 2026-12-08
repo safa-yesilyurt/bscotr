@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { getProducts } from '../api/products';
 import EditorialSections from '../components/EditorialSections';
@@ -16,6 +16,7 @@ export default function CollectionPage() {
   const [sizeFilter, setSizeFilter] = useState('all');
   const [searchTerm, setSearchTerm] = useState('');
   const [activeProduct, setActiveProduct] = useState(null);
+  const openedProductId = useRef(null);
   const [searchParams, setSearchParams] = useSearchParams();
   const { isAdmin } = useAuth();
   const { productsVersion } = useCart();
@@ -44,9 +45,16 @@ export default function CollectionPage() {
 
   useEffect(() => {
     const productId = searchParams.get('productId');
-    if (!productId) return;
+    if (!productId) {
+      openedProductId.current = null;
+      return;
+    }
+    if (openedProductId.current === productId) return;
     const product = products.find((item) => item.id === productId);
-    if (product) setActiveProduct(product);
+    if (product) {
+      openedProductId.current = productId;
+      setActiveProduct(product);
+    }
   }, [products, searchParams]);
 
   const filteredProducts = useMemo(() => {
@@ -64,6 +72,7 @@ export default function CollectionPage() {
 
   function closeProductModal() {
     setActiveProduct(null);
+    openedProductId.current = null;
     if (searchParams.has('productId')) {
       const nextParams = new URLSearchParams(searchParams);
       nextParams.delete('productId');

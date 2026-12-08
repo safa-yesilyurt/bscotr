@@ -50,7 +50,7 @@ public class ProductService {
 		boolean wasActive = product.isActive();
 		Product saved = productRepository.save(apply(product, request));
 		List<com.devsy.bsco.model.Favorite> favorites = favoriteRepository.findByProductId(id);
-		String productLink = "/?productId=" + saved.getId();
+		String productLink = "/collection?productId=" + saved.getId();
 		for (com.devsy.bsco.model.Favorite favorite : favorites) {
 			if (oldPrice.compareTo(saved.getPrice()) != 0) {
 				notificationService.createForUser(favorite.getUser(), "PRICE_CHANGED",
@@ -88,7 +88,7 @@ public class ProductService {
 			notificationService.createForUser(favorite.getUser(), "PRODUCT_STATUS",
 					"Favori ürünün durumu değişti",
 					product.getName() + " ürünü artık satışta değil.",
-					"/?productId=" + product.getId());
+					"/collection?productId=" + product.getId());
 		}
 		favoriteRepository.deleteByProductId(id);
 		product.setActive(false);
@@ -103,7 +103,7 @@ public class ProductService {
 			notificationService.createForUser(favorite.getUser(), "PRODUCT_STATUS",
 					"Favori ürünün durumu değişti",
 					product.getName() + " ürünü tekrar satışta.",
-					"/?productId=" + product.getId());
+					"/collection?productId=" + product.getId());
 		}
 		return saved;
 	}

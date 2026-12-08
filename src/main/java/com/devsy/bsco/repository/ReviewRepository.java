@@ -17,6 +17,8 @@ public interface ReviewRepository extends JpaRepository<Review, UUID> {
 	@EntityGraph(attributePaths = {"user", "product"})
 	List<Review> findAllByOrderByCreatedAtDesc();
 
+	@EntityGraph(attributePaths = {"user", "product"})
+	Optional<Review> findByUserIdAndProductId(UUID userId, UUID productId);
 	boolean existsByUserIdAndProductId(UUID userId, UUID productId);
 	boolean existsByProductId(UUID productId);
 	void deleteByUserId(UUID userId);

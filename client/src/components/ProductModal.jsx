@@ -1,7 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
-import { addProductComment, getProductComments, getPurchases } from '../api/customer';
+import {
+  addProductComment,
+  getMyProductComment,
+  getProductComments,
+  getPurchases,
+  updateProductComment,
+} from '../api/customer';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 import { useFavorites } from '../context/FavoritesContext';
@@ -19,15 +25,19 @@ export default function ProductModal({ product, onClose }) {
   );
   const [statusMessage, setStatusMessage] = useState('');
   const [comments, setComments] = useState([]);
+  const [myComment, setMyComment] = useState(null);
   const [commentsLoading, setCommentsLoading] = useState(false);
   const [reviewEligibility, setReviewEligibility] = useState('loading');
   const [commentText, setCommentText] = useState('');
   const [rating, setRating] = useState(5);
+  const [isEditingComment, setIsEditingComment] = useState(false);
   const [commentSubmitting, setCommentSubmitting] = useState(false);
   const [commentFeedback, setCommentFeedback] = useState({ type: '', text: '' });
   const [favBusy, setFavBusy] = useState(false);
   const [showAllComments, setShowAllComments] = useState(false);
+  const [expandedCommentIds, setExpandedCommentIds] = useState(() => new Set());
   const commentsListRef = useRef(null);
+  const commentFormRef = useRef(null);
 
   const { isAuthenticated } = useAuth();
   const { addToCart, openCart } = useCart();
@@ -39,7 +49,10 @@ export default function ProductModal({ product, onClose }) {
     setStatusMessage('');
     setCommentText('');
     setRating(5);
+    setIsEditingComment(false);
+    setMyComment(null);
     setShowAllComments(false);
+    setExpandedCommentIds(new Set());
     setCommentFeedback({ type: '', text: '' });
     setReviewEligibility(isAuthenticated ? 'loading' : 'unauthenticated');
 
@@ -57,8 +70,8 @@ export default function ProductModal({ product, onClose }) {
       });
 
     if (isAuthenticated) {
-      getPurchases()
-        .then((orders) => {
+      Promise.all([getPurchases(), getMyProductComment(product.id)])
+        .then(([orders, existingComment]) => {
           if (cancelled) return;
           const eligible = Array.isArray(orders) && orders.some(
             (order) =>
@@ -67,12 +80,20 @@ export default function ProductModal({ product, onClose }) {
                 (item) => item.productId === product.id || item.product?.id === product.id
               )
           );
+          setMyComment(existingComment);
+          if (existingComment) {
+            setCommentText(existingComment.text);
+            setRating(existingComment.rating);
+          }
           setReviewEligibility(eligible ? 'eligible' : 'ineligible');
         })
         .catch((error) => {
           if (!cancelled) {
             setReviewEligibility('error');
-            setCommentFeedback({ type: 'error', text: error.message });
+            setCommentFeedback({
+              type: 'error',
+              text: 'Değerlendirme bilgisi şu anda alınamadı. Lütfen daha sonra tekrar deneyin.',
+            });
           }
         });
     }
@@ -101,7 +122,12 @@ export default function ProductModal({ product, onClose }) {
           comments.length
         ).toFixed(1)
       : null;
-  const visibleComments = showAllComments ? comments : comments.slice(0, 3);
+  const recentComments = comments.slice(0, 3);
+  const visibleComments = showAllComments
+    ? comments
+    : myComment && !recentComments.some((comment) => comment.id === myComment.id)
+      ? [...comments.slice(0, 2), myComment]
+      : recentComments;
 
   function handleAddToBag() {
     const ok = addToCart(product, selectedSize, { showNotification: false });
@@ -132,21 +158,34 @@ export default function ProductModal({ product, onClose }) {
     setCommentSubmitting(true);
     setCommentFeedback({ type: '', text: '' });
     try {
-      const created = await addProductComment(product.id, {
+      const payload = {
         text: commentText.trim(),
         rating: Number(rating),
-      });
-      setComments((prev) => [created, ...prev]);
+      };
+      const saved = myComment
+        ? await updateProductComment(product.id, payload)
+        : await addProductComment(product.id, payload);
+      setMyComment(saved);
+      setComments((prev) => myComment
+        ? prev.map((comment) => comment.id === saved.id ? saved : comment)
+        : [saved, ...prev]);
       setShowAllComments(false);
-      setCommentText('');
-      setRating(5);
-      setCommentFeedback({ type: 'success', text: 'Yorumunuz ve puanınız kaydedildi.' });
+      setCommentFeedback({
+        type: 'success',
+        text: myComment ? 'Değerlendirmeniz güncellendi.' : 'Yorumunuz ve puanınız kaydedildi.',
+      });
+      setIsEditingComment(false);
     } catch (err) {
       setCommentFeedback({ type: 'error', text: err.message });
     } finally {
       setCommentSubmitting(false);
     }
   }
+
+  useEffect(() => {
+    if (!isEditingComment) return;
+    commentFormRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }, [isEditingComment]);
 
   return createPortal(
     <div className="product-modal">
@@ -168,7 +207,9 @@ export default function ProductModal({ product, onClose }) {
           aria-label="Ürün detayını kapat"
           onClick={onClose}
         >
-          ×
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="m6 6 12 12M18 6 6 18" />
+          </svg>
         </button>
 
         <div className="product-modal-image">
@@ -196,7 +237,9 @@ export default function ProductModal({ product, onClose }) {
                 aria-label={favorite ? 'Favorilerden çıkar' : 'Favorilere ekle'}
                 aria-pressed={favorite}
               >
-                {favorite ? '♥' : '♡'}
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z" />
+                </svg>
               </button>
             )}
           </div>
@@ -210,7 +253,7 @@ export default function ProductModal({ product, onClose }) {
             <div className="size-picker-head">
               <span>Beden seçin</span>
               <span className={`stock-hint${stockForSelected <= 0 ? ' out' : ''}`}>
-                {stockForSelected > 0 ? `${stockForSelected} adet stokta` : 'Tükendi'}
+                {stockForSelected > 0 ? 'Stokta var' : 'Stokta yok'}
               </span>
             </div>
             <div className="modal-size-options">
@@ -275,8 +318,39 @@ export default function ProductModal({ product, onClose }) {
                         {'★'.repeat(c.rating)}
                         {'☆'.repeat(5 - c.rating)}
                       </span>
+                      {myComment?.id === c.id && reviewEligibility === 'eligible' && (
+                        <button
+                          type="button"
+                          className="comment-edit-button"
+                          aria-label="Değerlendirmenizi düzenle"
+                          title="Düzenle"
+                          onClick={() => setIsEditingComment(true)}
+                        >
+                          <svg viewBox="0 0 16 16" aria-hidden="true">
+                            <path d="M11.7 2.3a1.4 1.4 0 0 1 2 2L6 12l-3 .8.8-3 7.9-7.5Z" />
+                            <path d="m10.6 3.4 2 2M2.8 13.2h10" />
+                          </svg>
+                        </button>
+                      )}
                     </div>
-                    <p>{c.text}</p>
+                    <p className={expandedCommentIds.has(c.id) ? 'is-expanded' : ''}>
+                      {c.text}
+                    </p>
+                    {c.text.length > 120 && (
+                      <button
+                        type="button"
+                        className="comment-read-more"
+                        aria-expanded={expandedCommentIds.has(c.id)}
+                        onClick={() => setExpandedCommentIds((current) => {
+                          const next = new Set(current);
+                          if (next.has(c.id)) next.delete(c.id);
+                          else next.add(c.id);
+                          return next;
+                        })}
+                      >
+                        {expandedCommentIds.has(c.id) ? 'Daha az göster' : 'Devamını oku'}
+                      </button>
+                    )}
                     <small>{formatDate(c.createdAt)}</small>
                   </li>
                 ))}
@@ -299,8 +373,20 @@ export default function ProductModal({ product, onClose }) {
               </button>
             )}
 
-            {reviewEligibility === 'eligible' ? (
-              <form className="comment-form" onSubmit={handleCommentSubmit}>
+            {reviewEligibility === 'eligible' && (!myComment || isEditingComment) ? (
+              <form ref={commentFormRef} className="comment-form" onSubmit={handleCommentSubmit}>
+                {myComment && (
+                  <div className="review-edit-heading">
+                    <p className="eyebrow review-edit-label">Değerlendirmenizi düzenleyin</p>
+                    <button
+                      type="button"
+                      className="comment-edit-cancel"
+                      onClick={() => setIsEditingComment(false)}
+                    >
+                      Vazgeç
+                    </button>
+                  </div>
+                )}
                 <div className="comment-rating-row">
                   <span>Puanınız</span>
                   <div className="star-picker" role="radiogroup" aria-label="Puan seçimi">
@@ -330,7 +416,9 @@ export default function ProductModal({ product, onClose }) {
                   type="submit"
                   disabled={commentSubmitting}
                 >
-                  {commentSubmitting ? 'Gönderiliyor...' : 'Yorum gönder'}
+                  {commentSubmitting
+                    ? (myComment ? 'Güncelleniyor...' : 'Gönderiliyor...')
+                    : (myComment ? 'Yorumu güncelle' : 'Yorum gönder')}
                 </button>
                 {commentFeedback.text && (
                   <p className={`feedback-msg ${commentFeedback.type}`}>

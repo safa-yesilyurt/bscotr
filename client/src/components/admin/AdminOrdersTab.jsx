@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { getAdminPurchases, updatePurchaseStatus } from '../../api/admin';
 import { formatCurrency, formatDate, getPaymentMethodLabel, getStatusLabel } from '../../utils/format';
 
 const STATUS_OPTIONS = ['WAITING_PAYMENT', 'NEW', 'PREPARING', 'SHIPPED', 'COMPLETED'];
 
 export default function AdminOrdersTab({ onDataChanged, isActive }) {
+  const [searchParams] = useSearchParams();
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -32,6 +34,22 @@ export default function AdminOrdersTab({ onDataChanged, isActive }) {
     if (!isActive) return;
     loadOrders();
   }, [isActive, loadOrders]);
+
+  useEffect(() => {
+    const orderId = searchParams.get('orderId');
+    if (!isActive || !orderId || loading) return;
+    window.requestAnimationFrame(() => {
+      const target = document.getElementById(`admin-order-${orderId}`);
+      if (!target) return;
+      target.scrollIntoView({
+        behavior: 'smooth',
+        block: 'center',
+      });
+      target.classList.remove('notification-target-enter');
+      void target.offsetWidth;
+      target.classList.add('notification-target-enter');
+    });
+  }, [isActive, loading, orders, searchParams]);
 
   async function persistStatusChange(orderId, newStatus) {
     setUpdatingId(orderId);

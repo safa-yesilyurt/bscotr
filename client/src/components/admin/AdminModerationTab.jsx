@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import {
   deleteAdminComment,
   deleteAdminMessage,
@@ -13,6 +14,7 @@ export default function AdminModerationTab({
   onDataChanged,
   focusSection,
 }) {
+  const [searchParams] = useSearchParams();
   const [comments, setComments] = useState([]);
   const [messages, setMessages] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -48,6 +50,23 @@ export default function AdminModerationTab({
       setActiveSection(focusSection);
     }
   }, [focusSection]);
+
+  useEffect(() => {
+    const messageId = searchParams.get('messageId');
+    const reviewId = searchParams.get('reviewId');
+    const targetId = activeSection === 'messages' ? messageId : reviewId;
+    if (loading || !targetId) return;
+    window.requestAnimationFrame(() => {
+      const target = document.getElementById(
+        `${activeSection === 'messages' ? 'admin-message' : 'admin-review'}-${targetId}`
+      );
+      if (!target) return;
+      target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      target.classList.remove('notification-target-enter');
+      void target.offsetWidth;
+      target.classList.add('notification-target-enter');
+    });
+  }, [activeSection, comments, loading, messages, searchParams]);
 
   async function handleDeleteComment(comment) {
     if (!window.confirm(`${comment.author} adlı kullanıcının yorumunu silmek istediğinize emin misiniz?`)) {
