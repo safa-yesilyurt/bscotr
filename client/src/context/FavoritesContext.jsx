@@ -36,12 +36,32 @@ export function FavoritesProvider({ children }) {
   );
 
   const toggleFavorite = useCallback(
-    async (productId) => {
-      const result = await toggleFavoriteApi(productId);
-      await refreshFavorites();
-      return Boolean(result?.favorited ?? result?.favorite);
+    async (productId, product) => {
+      const previousFavorites = favorites;
+      const wasFavorite = previousFavorites.some((item) => item.id === productId);
+      setFavorites(wasFavorite
+        ? previousFavorites.filter((item) => item.id !== productId)
+        : product
+          ? [...previousFavorites, product]
+          : previousFavorites);
+
+      try {
+        const result = await toggleFavoriteApi(productId);
+        const isFavoriteNow = Boolean(result?.favorited ?? result?.favorite ?? !wasFavorite);
+        if (isFavoriteNow !== !wasFavorite) {
+          setFavorites((current) => isFavoriteNow
+            ? product && !current.some((item) => item.id === productId)
+              ? [...current, product]
+              : current
+            : current.filter((item) => item.id !== productId));
+        }
+        return isFavoriteNow;
+      } catch (error) {
+        setFavorites(previousFavorites);
+        throw error;
+      }
     },
-    [refreshFavorites]
+    [favorites]
   );
 
   const value = useMemo(

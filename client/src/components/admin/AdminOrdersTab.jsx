@@ -1,23 +1,26 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { getAdminPurchases, updatePurchaseStatus } from '../../api/admin';
 import { formatCurrency, formatDate, getPaymentMethodLabel, getStatusLabel } from '../../utils/format';
 
 const STATUS_OPTIONS = ['WAITING_PAYMENT', 'NEW', 'PREPARING', 'SHIPPED', 'COMPLETED'];
 
-export default function AdminOrdersTab({ onDataChanged }) {
+export default function AdminOrdersTab({ onDataChanged, isActive }) {
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [updatingId, setUpdatingId] = useState(null);
   const [shippingEdit, setShippingEdit] = useState(null);
+  const [completionConfirmation, setCompletionConfirmation] = useState(null);
   const [feedback, setFeedback] = useState({ type: '', text: '' });
+  const ordersLoaded = useRef(false);
 
   const loadOrders = useCallback(async () => {
-    setLoading(true);
+    if (!ordersLoaded.current) setLoading(true);
     setError('');
     try {
       const data = await getAdminPurchases();
       setOrders(Array.isArray(data) ? data : []);
+      ordersLoaded.current = true;
     } catch (err) {
       setError(err.message);
     } finally {
@@ -26,8 +29,29 @@ export default function AdminOrdersTab({ onDataChanged }) {
   }, []);
 
   useEffect(() => {
+    if (!isActive) return;
     loadOrders();
-  }, [loadOrders]);
+  }, [isActive, loadOrders]);
+
+  async function persistStatusChange(orderId, newStatus) {
+    setUpdatingId(orderId);
+    setFeedback({ type: '', text: '' });
+    try {
+      const updated = await updatePurchaseStatus(orderId, newStatus);
+      setOrders((prev) => prev.map((order) => (order.id === orderId ? updated : order)));
+      setFeedback({
+        type: 'success',
+        text: newStatus === 'COMPLETED'
+          ? 'Sipariş tamamlandı. Müşteriye bildirim gönderildi ve ürün için değerlendirme yapabilir.'
+          : `Sipariş #${String(orderId).slice(0, 8)} durumu güncellendi.`,
+      });
+      if (onDataChanged) onDataChanged();
+    } catch (err) {
+      setFeedback({ type: 'error', text: err.message });
+    } finally {
+      setUpdatingId(null);
+    }
+  }
 
   async function handleStatusChange(orderId, newStatus) {
     if (newStatus === 'SHIPPED') {
@@ -35,18 +59,18 @@ export default function AdminOrdersTab({ onDataChanged }) {
       setFeedback({ type: '', text: '' });
       return;
     }
-    setUpdatingId(orderId);
-    setFeedback({ type: '', text: '' });
-    try {
-      const updated = await updatePurchaseStatus(orderId, newStatus);
-      setOrders((prev) => prev.map((o) => (o.id === orderId ? updated : o)));
-      setFeedback({ type: 'success', text: `Sipariş #${String(orderId).slice(0, 8)} durumu güncellendi.` });
-      if (onDataChanged) onDataChanged();
-    } catch (err) {
-      setFeedback({ type: 'error', text: err.message });
-    } finally {
-      setUpdatingId(null);
+    if (newStatus === 'COMPLETED') {
+      setCompletionConfirmation(orderId);
+      return;
     }
+    await persistStatusChange(orderId, newStatus);
+  }
+
+  async function confirmCompletion() {
+    if (!completionConfirmation) return;
+    const orderId = completionConfirmation;
+    setCompletionConfirmation(null);
+    await persistStatusChange(orderId, 'COMPLETED');
   }
 
   async function saveShipping(orderId) {
@@ -71,7 +95,7 @@ export default function AdminOrdersTab({ onDataChanged }) {
   }
 
   return (
-    <section className="dashboard-section">
+    <section className="dashboard-section" hidden={!isActive}>
       {feedback.text && (
         <p className={`feedback-banner ${feedback.type}`}>{feedback.text}</p>
       )}
@@ -104,9 +128,6 @@ export default function AdminOrdersTab({ onDataChanged }) {
                     {Number(order.discountAmount) > 0
                       ? ` · Havale indirimi: ${formatCurrency(order.discountAmount)}`
                       : ''}
-                    {Number(order.deliveryFeeAmount) > 0
-                      ? ` · Kapıda ödeme ücreti: ${formatCurrency(order.deliveryFeeAmount)}`
-                      : ''}
                   </p>
                 </div>
                 <div className="order-card-right">
@@ -117,7 +138,7 @@ export default function AdminOrdersTab({ onDataChanged }) {
                     >
                       {getStatusLabel(order.status)}
                     </span>
-                    <select
+                    {order.status !== 'CANCELLED' && <select
                       className="admin-select"
                       aria-label={`Sipariş #${String(order.id).slice(0, 8)} durumu`}
                       value={order.status}
@@ -129,14 +150,13 @@ export default function AdminOrdersTab({ onDataChanged }) {
                           {getStatusLabel(st)}
                         </option>
                       ))}
-                    </select>
+                    </select>}
                   </div>
                 </div>
               </div>
               {order.status === 'SHIPPED' && (
                 <div className="admin-shipping-card">
                   <div className="admin-shipping-current">
-                    <span className="admin-shipping-icon" aria-hidden="true">↗</span>
                     <div>
                       <span className="admin-shipping-label">Kargo takip kodu</span>
                       <strong>{order.trackingCode || 'Kod girilmemiş'}</strong>
@@ -204,6 +224,46 @@ export default function AdminOrdersTab({ onDataChanged }) {
               </div>
             </article>
           ))}
+        </div>
+      )}
+      {completionConfirmation && (
+        <div
+          className="order-confirm-overlay"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) setCompletionConfirmation(null);
+          }}
+        >
+          <div
+            className="order-confirm-dialog"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="order-completion-title"
+            aria-describedby="order-completion-description"
+          >
+            <span className="order-confirm-icon" aria-hidden="true">✓</span>
+            <p className="eyebrow">Sipariş durumu</p>
+            <h2 id="order-completion-title">Siparişi tamamlandı olarak işaretle?</h2>
+            <p id="order-completion-description">
+              Müşteriye siparişinin tamamlandığı bildirilecek ve ürüne değerlendirme bırakabilecektir.
+            </p>
+            <div className="order-confirm-actions">
+              <button
+                type="button"
+                className="button button-outline"
+                onClick={() => setCompletionConfirmation(null)}
+              >
+                Vazgeç
+              </button>
+              <button
+                type="button"
+                className="button button-dark"
+                disabled={updatingId === completionConfirmation}
+                onClick={confirmCompletion}
+              >
+                {updatingId === completionConfirmation ? 'Kaydediliyor...' : 'Evet, tamamla'}
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </section>

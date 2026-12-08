@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { addProductComment, getProductComments, getPurchases } from '../api/customer';
 import { useAuth } from '../context/AuthContext';
@@ -25,6 +25,8 @@ export default function ProductModal({ product, onClose }) {
   const [commentSubmitting, setCommentSubmitting] = useState(false);
   const [commentFeedback, setCommentFeedback] = useState({ type: '', text: '' });
   const [favBusy, setFavBusy] = useState(false);
+  const [showAllComments, setShowAllComments] = useState(false);
+  const commentsListRef = useRef(null);
 
   const { isAuthenticated } = useAuth();
   const { addToCart, openCart } = useCart();
@@ -36,6 +38,7 @@ export default function ProductModal({ product, onClose }) {
     setStatusMessage('');
     setCommentText('');
     setRating(5);
+    setShowAllComments(false);
     setCommentFeedback({ type: '', text: '' });
     setReviewEligibility(isAuthenticated ? 'loading' : 'unauthenticated');
 
@@ -97,6 +100,7 @@ export default function ProductModal({ product, onClose }) {
           comments.length
         ).toFixed(1)
       : null;
+  const visibleComments = showAllComments ? comments : comments.slice(0, 3);
 
   function handleAddToBag() {
     const ok = addToCart(product, selectedSize, { showNotification: false });
@@ -112,8 +116,8 @@ export default function ProductModal({ product, onClose }) {
     if (!isAuthenticated || favBusy) return;
     setFavBusy(true);
     try {
-      const added = await toggleFavorite(product.id);
-      setStatusMessage(added ? 'Favorilerinize eklendi.' : 'Favorilerinizden çıkarıldı.');
+      await toggleFavorite(product.id, product);
+      setStatusMessage('');
     } catch (err) {
       setStatusMessage(err.message);
     } finally {
@@ -132,6 +136,7 @@ export default function ProductModal({ product, onClose }) {
         rating: Number(rating),
       });
       setComments((prev) => [created, ...prev]);
+      setShowAllComments(false);
       setCommentText('');
       setRating(5);
       setCommentFeedback({ type: 'success', text: 'Yorumunuz ve puanınız kaydedildi.' });
@@ -173,21 +178,23 @@ export default function ProductModal({ product, onClose }) {
         </div>
 
         <div className="product-modal-info">
-          <div className="modal-top-row">
-            <p className="eyebrow modal-category">BS Collection</p>
+          <p className="eyebrow modal-category">BS Collection</p>
+          <div className="modal-name-row">
+            <h2 className="modal-name">{product.name}</h2>
             {isAuthenticated && (
               <button
                 type="button"
                 className={`modal-fav-btn${favorite ? ' is-favorite' : ''}`}
                 disabled={favBusy}
                 onClick={handleToggleFavorite}
+                aria-label={favorite ? 'Favorilerden çıkar' : 'Favorilere ekle'}
+                aria-pressed={favorite}
               >
-                {favorite ? '♥ Favorilerde' : '♡ Favorile'}
+                {favorite ? '♥' : '♡'}
               </button>
             )}
           </div>
 
-          <h2 className="modal-name">{product.name}</h2>
           <p className="modal-detail">
             {product.description || 'Özel tasarım gece elbisesi'}
           </p>
@@ -228,7 +235,7 @@ export default function ProductModal({ product, onClose }) {
             disabled={stockForSelected <= 0}
             onClick={handleAddToBag}
           >
-            {stockForSelected <= 0 ? 'Stokta yok' : 'Sepete ekle'} <span>↗</span>
+            {stockForSelected <= 0 ? 'Stokta yok' : 'Sepete ekle'}
           </button>
 
           {statusMessage && (
@@ -250,8 +257,11 @@ export default function ProductModal({ product, onClose }) {
             ) : comments.length === 0 ? (
               <p className="muted-copy">Bu tasarım için henüz yorum yapılmamış.</p>
             ) : (
-              <ul className="comments-list">
-                {comments.map((c) => (
+              <ul
+                ref={commentsListRef}
+                className={`comments-list${showAllComments ? ' is-expanded' : ''}`}
+              >
+                {visibleComments.map((c) => (
                   <li key={c.id} className="comment-item">
                     <div className="comment-head">
                       <strong>{c.author}</strong>
@@ -265,6 +275,22 @@ export default function ProductModal({ product, onClose }) {
                   </li>
                 ))}
               </ul>
+            )}
+
+            {!commentsLoading && comments.length > 3 && (
+              <button
+                type="button"
+                className="comments-expand"
+                aria-expanded={showAllComments}
+                onClick={() => {
+                  setShowAllComments((expanded) => !expanded);
+                  if (showAllComments) {
+                    commentsListRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
+                  }
+                }}
+              >
+                {showAllComments ? 'İlk üç değerlendirmeye dön' : `Tüm değerlendirmeleri görüntüle (${comments.length})`}
+              </button>
             )}
 
             {reviewEligibility === 'eligible' ? (
@@ -298,7 +324,7 @@ export default function ProductModal({ product, onClose }) {
                   type="submit"
                   disabled={commentSubmitting}
                 >
-                  {commentSubmitting ? 'Gönderiliyor...' : 'Yorum gönder'} <span>↗</span>
+                  {commentSubmitting ? 'Gönderiliyor...' : 'Yorum gönder'}
                 </button>
                 {commentFeedback.text && (
                   <p className={`feedback-msg ${commentFeedback.type}`}>

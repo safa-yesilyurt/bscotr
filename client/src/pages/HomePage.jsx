@@ -23,7 +23,6 @@ export default function HomePage() {
 
   useEffect(() => {
     let cancelled = false;
-    setFeaturedLoading(true);
     getProducts()
       .then((data) => {
         if (!cancelled) {
@@ -106,7 +105,7 @@ export default function HomePage() {
                 navigate(target);
               }}
             >
-              {hero.ctaLabel || 'Koleksiyonu gör'} <span>↘</span>
+              {hero.ctaLabel || 'Koleksiyonu gör'}
             </button>
           </div>
         </div>
@@ -125,7 +124,7 @@ export default function HomePage() {
             </h2>
           </div>
           <Link className="text-link" to="/collection">
-            Tüm koleksiyonu gör <span>↗</span>
+            Tüm koleksiyonu gör
           </Link>
         </div>
 

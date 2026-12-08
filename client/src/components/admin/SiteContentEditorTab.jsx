@@ -235,8 +235,8 @@ export default function SiteContentEditorTab() {
               onChange={(e) => updateArrayItem(section, arrayKey, idx, 'href', e.target.value)}
             />
             <div className="cms-row-controls">
-              <button type="button" className="cms-mini-btn" title="Yukarı taşı" disabled={idx === 0} onClick={() => moveArrayItem(section, arrayKey, idx, -1)}>↑</button>
-              <button type="button" className="cms-mini-btn" title="Aşağı taşı" disabled={idx === items.length - 1} onClick={() => moveArrayItem(section, arrayKey, idx, 1)}>↓</button>
+              <button type="button" className="cms-mini-btn" title="Yukarı taşı" aria-label="Yukarı taşı" disabled={idx === 0} onClick={() => moveArrayItem(section, arrayKey, idx, -1)}>Üst</button>
+              <button type="button" className="cms-mini-btn" title="Aşağı taşı" aria-label="Aşağı taşı" disabled={idx === items.length - 1} onClick={() => moveArrayItem(section, arrayKey, idx, 1)}>Alt</button>
               <button type="button" className="cms-mini-btn danger" title="Sil" onClick={() => removeArrayItem(section, arrayKey, idx)}>×</button>
             </div>
           </div>
@@ -279,7 +279,7 @@ export default function SiteContentEditorTab() {
 
         <div className="cms-sidebar-actions">
           <button type="button" className="button button-dark" onClick={handleSave} disabled={saving || !hasChanges}>
-            {saving ? 'Kaydediliyor...' : 'Değişiklikleri Kaydet'} <span>↗</span>
+            {saving ? 'Kaydediliyor...' : 'Değişiklikleri Kaydet'}
           </button>
           <div className="cms-sidebar-secondary">
             {hasChanges && (
@@ -302,7 +302,7 @@ export default function SiteContentEditorTab() {
             <p className="muted-copy">{currentSection.desc}</p>
           </div>
           <Link to="/" className="button button-outline cms-preview-link" target="_blank">
-            Siteyi Gör <span>↗</span>
+            Siteyi Gör
           </Link>
         </header>
 
@@ -559,8 +559,8 @@ export default function SiteContentEditorTab() {
                       />
                     </div>
                     <div className="cms-row-controls">
-                      <button type="button" className="cms-mini-btn" title="Yukarı taşı" aria-label="Soruyu yukarı taşı" disabled={idx === 0} onClick={() => moveArrayItem('faq', 'items', idx, -1)}>↑</button>
-                      <button type="button" className="cms-mini-btn" title="Aşağı taşı" aria-label="Soruyu aşağı taşı" disabled={idx === (draft.faq?.items || []).length - 1} onClick={() => moveArrayItem('faq', 'items', idx, 1)}>↓</button>
+                      <button type="button" className="cms-mini-btn" title="Yukarı taşı" aria-label="Soruyu yukarı taşı" disabled={idx === 0} onClick={() => moveArrayItem('faq', 'items', idx, -1)}>Üst</button>
+                      <button type="button" className="cms-mini-btn" title="Aşağı taşı" aria-label="Soruyu aşağı taşı" disabled={idx === (draft.faq?.items || []).length - 1} onClick={() => moveArrayItem('faq', 'items', idx, 1)}>Alt</button>
                       <button type="button" className="cms-mini-btn danger" title="Sil" aria-label="Soruyu sil" onClick={() => removeArrayItem('faq', 'items', idx)}>×</button>
                     </div>
                   </div>
@@ -606,7 +606,7 @@ export default function SiteContentEditorTab() {
               </button>
             )}
             <button type="submit" className="button button-dark" disabled={saving || !hasChanges}>
-              {saving ? 'Kaydediliyor...' : 'Değişiklikleri Kaydet'} <span>↗</span>
+              {saving ? 'Kaydediliyor...' : 'Değişiklikleri Kaydet'}
             </button>
           </div>
         </footer>

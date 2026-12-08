@@ -23,10 +23,6 @@ export function registerRequest(payload) {
       name: payload.firstName,
       surname: payload.lastName,
       telephoneNumber: payload.phone,
-      address: payload.address,
-      city: payload.city,
-      district: payload.district,
-      postalCode: payload.postalCode,
     },
     auth: false,
   });

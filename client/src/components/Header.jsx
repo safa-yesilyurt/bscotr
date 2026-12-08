@@ -45,7 +45,7 @@ export default function Header({ headerRef }) {
   useEffect(() => {
     function onLiveNotification(event) {
       setToast(event.detail);
-      window.setTimeout(() => setToast(null), 5000);
+      window.setTimeout(() => setToast(null), 1500);
     }
     window.addEventListener('bsco-live-notification', onLiveNotification);
     return () => window.removeEventListener('bsco-live-notification', onLiveNotification);
@@ -128,7 +128,15 @@ export default function Header({ headerRef }) {
 
   return (
     <header className="site-header" id="top" ref={headerRef}>
-      <Link className="brand" to="/" aria-label={`${brandName} ana sayfa`}>
+      <Link
+        className="brand"
+        to="/"
+        aria-label={`${brandName} ana sayfa`}
+        onClick={() => {
+          setMenuOpen(false);
+          handleTopNavigation();
+        }}
+      >
         {brandName}
       </Link>
 
@@ -185,9 +193,9 @@ export default function Header({ headerRef }) {
       {isAuthenticated && (
         <div className="notification-wrap" ref={notificationWrapRef}>
           <button
-            className="notification-trigger"
+            className={`notification-trigger${unreadCount > 0 ? ' has-unread' : ''}`}
             type="button"
-            aria-label="Bildirimleri aç"
+            aria-label={unreadCount > 0 ? 'Okunmamış bildiriminiz var' : 'Bildirimleri aç'}
             aria-expanded={notificationsOpen}
             onClick={() => setNotificationsOpen((open) => !open)}
           >
@@ -195,7 +203,6 @@ export default function Header({ headerRef }) {
               <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9" />
               <path d="M10 21h4" />
             </svg>
-            {unreadCount > 0 && <b className="notification-count">{unreadCount}</b>}
           </button>
           {notificationsOpen && (
             <div className="notification-panel">
@@ -248,7 +255,13 @@ export default function Header({ headerRef }) {
         aria-label="Sepeti aç"
         onClick={toggleCart}
       >
-        Sepet <b className="cart-count">{itemCount}</b>
+        <svg className="cart-trigger-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M3 4h2l2.2 11.2a2 2 0 0 0 2 1.6h8.6a2 2 0 0 0 1.9-1.4L22 8H6" />
+          <circle cx="10" cy="21" r="1" />
+          <circle cx="18" cy="21" r="1" />
+        </svg>
+        <span className="cart-trigger-label">Sepet</span>
+        <b className="cart-count">{itemCount}</b>
       </button>
       </div>
       <button

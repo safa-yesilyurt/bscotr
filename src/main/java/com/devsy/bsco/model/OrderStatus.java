@@ -5,5 +5,6 @@ public enum OrderStatus {
 	NEW,
 	PREPARING,
 	SHIPPED,
-	COMPLETED
+	COMPLETED,
+	CANCELLED
 }

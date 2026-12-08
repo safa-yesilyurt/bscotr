@@ -45,6 +45,47 @@ export function AuthProvider({ children }) {
     }
   }, [token, refreshUser]);
 
+  useEffect(() => {
+    if (!token) return undefined;
+    let expirationTimer;
+    let handled = false;
+
+    function expireSession() {
+      if (handled) return;
+      handled = true;
+      logout();
+      window.dispatchEvent(new CustomEvent('bsco-live-notification', {
+        detail: {
+          title: 'Oturum süreniz doldu',
+          message: 'Devam etmek için yeniden giriş yapın.',
+        },
+      }));
+    }
+
+    function handleUnauthorized() {
+      expireSession();
+    }
+
+    window.addEventListener('bsco-auth-expired', handleUnauthorized);
+    try {
+      const encodedPayload = token.split('.')[1];
+      const payload = JSON.parse(atob(encodedPayload.replace(/-/g, '+').replace(/_/g, '/')));
+      if (Number.isFinite(payload.exp)) {
+        expirationTimer = window.setTimeout(
+          expireSession,
+          Math.max(0, payload.exp * 1000 - Date.now())
+        );
+      }
+    } catch {
+      // The API will still end the session when it rejects an invalid token.
+    }
+
+    return () => {
+      window.removeEventListener('bsco-auth-expired', handleUnauthorized);
+      if (expirationTimer) window.clearTimeout(expirationTimer);
+    };
+  }, [token, logout]);
+
   const login = useCallback(async (email, password) => {
     const result = await loginRequest({ email, password });
     setStoredToken(result.token);

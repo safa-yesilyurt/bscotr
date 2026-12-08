@@ -24,11 +24,12 @@ export default function CollectionPage() {
 
   useEffect(() => {
     let cancelled = false;
-    setLoading(true);
-    setError('');
     getProducts()
       .then((data) => {
-        if (!cancelled) setProducts(Array.isArray(data) ? data : []);
+        if (!cancelled) {
+          setProducts(Array.isArray(data) ? data : []);
+          setError('');
+        }
       })
       .catch((err) => {
         if (!cancelled) setError(err.message);
@@ -134,12 +135,12 @@ export default function CollectionPage() {
           </div>
         </div>
 
-        {loading ? (
+        {loading && products.length === 0 ? (
           <div className="state-box">
             <p className="eyebrow">Koleksiyon yükleniyor</p>
             <p className="muted-copy">Seçkin tasarımlar hazırlanıyor...</p>
           </div>
-        ) : error ? (
+        ) : error && products.length === 0 ? (
           <div className="state-box state-box-error">
             <p className="eyebrow">Bağlantı hatası</p>
             <p>{error}</p>
@@ -154,7 +155,7 @@ export default function CollectionPage() {
             </p>
             {products.length === 0 && isAdmin && (
               <Link to="/admin" className="button button-dark" style={{ marginTop: 18 }}>
-                Admin panelinden ürün ekle <span>↗</span>
+                Admin panelinden ürün ekle
               </Link>
             )}
           </div>
@@ -169,6 +170,11 @@ export default function CollectionPage() {
               />
             ))}
           </div>
+        )}
+        {error && products.length > 0 && (
+          <p className="muted-copy" role="status">
+            Stok bilgisi şu anda güncellenemedi. Mevcut ürün bilgileri gösteriliyor.
+          </p>
         )}
       </section>
 

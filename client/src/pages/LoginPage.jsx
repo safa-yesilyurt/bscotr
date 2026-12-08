@@ -11,7 +11,6 @@ export default function LoginPage() {
   const { login } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
-  const redirectTo = location.state?.from || '/account';
   const registeredMessage = location.state?.registeredMessage || '';
 
   async function handleSubmit(e) {
@@ -19,12 +18,8 @@ export default function LoginPage() {
     setSubmitting(true);
     setError('');
     try {
-      const result = await login(email.trim(), password);
-      if (result.roles?.includes('ADMIN') && redirectTo === '/account') {
-        navigate('/admin', { replace: true });
-      } else {
-        navigate(redirectTo, { replace: true });
-      }
+      await login(email.trim(), password);
+      navigate('/', { replace: true });
     } catch (err) {
       setError(err.message || 'E-posta veya şifre hatalı.');
     } finally {
@@ -48,7 +43,7 @@ export default function LoginPage() {
           <p className="auth-switch">
             Henüz hesabın yok mu?{' '}
             <Link to="/register" className="text-link">
-              Kayıt ol <span>↗</span>
+              Kayıt ol
             </Link>
           </p>
         </div>
@@ -87,7 +82,7 @@ export default function LoginPage() {
           )}
 
           <button className="button button-dark" type="submit" disabled={submitting}>
-            {submitting ? 'Giriş yapılıyor...' : 'Giriş yap'} <span>↗</span>
+            {submitting ? 'Giriş yapılıyor...' : 'Giriş yap'}
           </button>
         </form>
       </div>

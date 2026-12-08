@@ -13,14 +13,18 @@ import com.devsy.bsco.model.Role;
 import com.devsy.bsco.model.User;
 import com.devsy.bsco.repository.CustomerOrderRepository;
 import com.devsy.bsco.repository.ProductRepository;
+import com.devsy.bsco.validation.TurkishAddressValidator;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
@@ -29,19 +33,32 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class OrderService {
 	private static final BigDecimal MAX_ORDER_TOTAL = new BigDecimal("9999999999.99");
-	private static final BigDecimal CASH_ON_DELIVERY_FEE = new BigDecimal("99.00");
+	private static final Duration BANK_TRANSFER_PAYMENT_WINDOW = Duration.ofHours(1);
 
 	private final CustomerOrderRepository orderRepository;
 	private final ProductRepository productRepository;
 	private final NotificationService notificationService;
+	private final TurkishAddressValidator addressValidator;
 
 	public OrderResponse create(User customer, OrderRequest request) {
+		if (request.paymentMethod() != PaymentMethod.BANK_TRANSFER) {
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+					"Selected payment method is not currently supported.");
+		}
+
+		if (customer.getAddress() == null || customer.getAddress().isBlank()
+				|| customer.getCity() == null || customer.getCity().isBlank()
+				|| customer.getDistrict() == null || customer.getDistrict().isBlank()
+				|| customer.getPostalCode() == null || !customer.getPostalCode().matches("\\d{5}")
+				|| !addressValidator.isValid(customer.getCity(), customer.getDistrict())) {
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+					"Complete your delivery address before placing an order.");
+		}
+
 		CustomerOrder order = new CustomerOrder();
 		order.setUser(customer);
 		order.setPaymentMethod(request.paymentMethod());
-		order.setStatus(request.paymentMethod() == PaymentMethod.BANK_TRANSFER
-				? OrderStatus.WAITING_PAYMENT
-				: OrderStatus.NEW);
+		order.setStatus(OrderStatus.WAITING_PAYMENT);
 		BigDecimal total = BigDecimal.ZERO;
 
 		for (OrderItemRequest requestItem : request.items()) {
@@ -73,16 +90,10 @@ public class OrderService {
 			}
 		}
 
-		BigDecimal discount = request.paymentMethod() == PaymentMethod.BANK_TRANSFER
-				? total.multiply(new BigDecimal("0.05")).setScale(2, RoundingMode.HALF_UP)
-				: BigDecimal.ZERO.setScale(2);
-		BigDecimal deliveryFee = request.paymentMethod() == PaymentMethod.CASH_ON_DELIVERY
-				? CASH_ON_DELIVERY_FEE
-				: BigDecimal.ZERO.setScale(2);
+		BigDecimal discount = total.multiply(new BigDecimal("0.05")).setScale(2, RoundingMode.HALF_UP);
 		order.setSubtotalAmount(total);
 		order.setDiscountAmount(discount);
-		order.setDeliveryFeeAmount(deliveryFee);
-		order.setTotalAmount(total.subtract(discount).add(deliveryFee));
+		order.setTotalAmount(total.subtract(discount));
 		CustomerOrder saved = orderRepository.save(order);
 		notificationService.createForAdmin("NEW_ORDER", "Yeni sipariş geldi",
 				"Yeni sipariş oluşturuldu.", "/admin?tab=orders&orderId=" + saved.getId());
@@ -131,8 +142,51 @@ public class OrderService {
 		return com.devsy.bsco.dto.AdminOrderResponse.from(updateStatusInternal(orderId, request));
 	}
 
+	@Scheduled(fixedDelay = 60_000L)
+	public void cancelExpiredBankTransferOrders() {
+		Instant cutoff = Instant.now().minus(BANK_TRANSFER_PAYMENT_WINDOW);
+		List<UUID> expiredOrderIds = orderRepository.findExpiredBankTransferOrderIds(
+				OrderStatus.WAITING_PAYMENT, PaymentMethod.BANK_TRANSFER, cutoff);
+
+		for (UUID orderId : expiredOrderIds) {
+			CustomerOrder order = orderRepository.findWithDetailsByIdForUpdate(orderId).orElse(null);
+			if (order == null || order.getCreatedAt().isAfter(cutoff)) {
+				continue;
+			}
+			if (order.getStatus() != OrderStatus.WAITING_PAYMENT
+					|| order.getPaymentMethod() != PaymentMethod.BANK_TRANSFER) {
+				continue;
+			}
+			for (OrderItem item : order.getItems()) {
+				Product product = productRepository.findByIdForUpdateIncludingInactive(item.getProduct().getId())
+						.orElseThrow(() -> new IllegalStateException(
+								"Cannot restore stock for missing product " + item.getProduct().getId()));
+				String size = item.getSize();
+				Integer stock = product.getSizesAndStocks().get(size);
+				if (stock == null) {
+					throw new IllegalStateException(
+							"Cannot restore stock for missing size " + size + " on product " + product.getId());
+				}
+				product.getSizesAndStocks().put(size, Math.addExact(stock, item.getQuantity()));
+				productRepository.save(product);
+			}
+			order.setStatus(OrderStatus.CANCELLED);
+			orderRepository.save(order);
+			notificationService.createForUser(order.getUser(), "ORDER_STATUS",
+					"Siparişiniz iptal edildi",
+					"Ödeme 1 saat içinde tamamlanmadığı için siparişiniz iptal edildi. Ürünler yeniden stoğa eklendi.",
+					"/hesabim?tab=orders&orderId=" + order.getId());
+		}
+	}
+
 	private CustomerOrder updateStatusInternal(UUID orderId, OrderStatusRequest request) {
-		CustomerOrder order = findOrder(orderId);
+		CustomerOrder order = orderRepository.findWithDetailsByIdForUpdate(orderId)
+				.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Order not found"));
+		if (order.getStatus() == OrderStatus.CANCELLED || request.status() == OrderStatus.CANCELLED) {
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+					"Cancelled orders cannot be changed.");
+		}
+		OrderStatus previousStatus = order.getStatus();
 		if (request.status() == OrderStatus.SHIPPED
 				&& (request.trackingCode() == null || request.trackingCode().isBlank())) {
 			throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
@@ -145,9 +199,13 @@ public class OrderService {
 		}
 		CustomerOrder saved = orderRepository.save(order);
 		String trackingText = saved.getTrackingCode() == null ? "" : " Kargo kodu: " + saved.getTrackingCode();
+		boolean justCompleted = previousStatus != OrderStatus.COMPLETED
+				&& saved.getStatus() == OrderStatus.COMPLETED;
 		notificationService.createForUser(saved.getUser(), "ORDER_STATUS",
-				"Siparişiniz güncellendi",
-				"Sipariş durumu: " + saved.getStatus().name() + "." + trackingText,
+				justCompleted ? "Siparişiniz tamamlandı" : "Siparişiniz güncellendi",
+				justCompleted
+						? "Siparişiniz tamamlandı. Deneyiminizi paylaşmak için ürünlerinize değerlendirme bırakabilirsiniz."
+						: "Sipariş durumu: " + saved.getStatus().name() + "." + trackingText,
 				"/hesabim?tab=orders&orderId=" + saved.getId());
 		return saved;
 	}

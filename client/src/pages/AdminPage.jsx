@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
   activateProduct,
@@ -33,6 +33,8 @@ import {
   TURKISH_CITIES,
 } from '../utils/contact';
 
+const MAX_PRODUCT_IMAGE_SIZE = 5 * 1024 * 1024;
+
 const EMPTY_PRODUCT_FORM = {
   name: '',
   price: '',
@@ -61,6 +63,7 @@ export default function AdminPage() {
   }, [tabParam]);
 
   function switchAdminTab(tab) {
+    if (tab === activeTab) return;
     setActiveTab(tab);
     const nextParams = new URLSearchParams(searchParams);
     nextParams.set('tab', tab);
@@ -70,7 +73,7 @@ export default function AdminPage() {
       nextParams.delete('reviewId');
       nextParams.delete('section');
     }
-    setSearchParams(nextParams);
+    setSearchParams(nextParams, { replace: true });
   }
 
   const [dashboard, setDashboard] = useState(null);
@@ -89,6 +92,7 @@ export default function AdminPage() {
   const [users, setUsers] = useState([]);
   const [usersLoading, setUsersLoading] = useState(false);
   const [usersError, setUsersError] = useState('');
+  const usersLoaded = useRef(false);
   const [editingUser, setEditingUser] = useState(null);
   const [userForm, setUserForm] = useState({
     firstName: '',
@@ -125,11 +129,12 @@ export default function AdminPage() {
   }, []);
 
   const loadUsers = useCallback(async () => {
-    setUsersLoading(true);
+    if (!usersLoaded.current) setUsersLoading(true);
     setUsersError('');
     try {
       const data = await getAllUsers();
       setUsers(Array.isArray(data) ? data : []);
+      usersLoaded.current = true;
     } catch (err) {
       setUsersError(err.message);
     } finally {
@@ -173,6 +178,10 @@ export default function AdminPage() {
 
   async function handleProductImageUpload(file) {
     if (!file) return;
+    if (file.size > MAX_PRODUCT_IMAGE_SIZE) {
+      setProductFeedback({ type: 'error', text: 'Görsel dosyası 5 MB veya daha küçük olmalıdır.' });
+      return;
+    }
     setProductUploading(true);
     setProductFeedback({ type: '', text: '' });
     try {
@@ -515,7 +524,7 @@ export default function AdminPage() {
                       }}
                     />
                   </label>
-                  <span className="muted-copy">JPG, PNG veya WEBP</span>
+                  <span className="muted-copy">JPG, PNG, WEBP veya GIF · En fazla 5 MB</span>
                 </div>
               </div>
             </div>
@@ -557,8 +566,7 @@ export default function AdminPage() {
                 ? 'Kaydediliyor...'
                 : editingProductId
                 ? 'Değişiklikleri Kaydet'
-                : 'Ürün Oluştur'}{' '}
-              <span>↗</span>
+                : 'Ürün Oluştur'}
             </button>
           </form>
 
@@ -659,9 +667,10 @@ export default function AdminPage() {
         </section>
       )}
 
-      {activeTab === 'orders' && (
-        <AdminOrdersTab onDataChanged={loadDashboard} />
-      )}
+      <AdminOrdersTab
+        onDataChanged={loadDashboard}
+        isActive={activeTab === 'orders'}
+      />
 
       {activeTab === 'users' && (
         <section className="dashboard-section">
@@ -784,7 +793,7 @@ export default function AdminPage() {
                 />
               </label>
               <button type="submit" className="button button-dark" disabled={userSaving}>
-                {userSaving ? 'Kaydediliyor...' : 'Kullanıcıyı Güncelle'} <span>↗</span>
+                {userSaving ? 'Kaydediliyor...' : 'Kullanıcıyı Güncelle'}
               </button>
             </form>
           )}
