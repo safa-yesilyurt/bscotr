@@ -7,7 +7,7 @@ import ProductCard from '../components/ProductCard';
 import ProductModal from '../components/ProductModal';
 import { useCart } from '../context/CartContext';
 import { useSiteContent } from '../context/SiteContentContext';
-import { HERO_IMAGE } from '../utils/format';
+import { FALLBACK_IMAGE, HERO_IMAGE } from '../utils/format';
 
 export default function HomePage() {
   const [featuredProducts, setFeaturedProducts] = useState([]);
@@ -20,6 +20,7 @@ export default function HomePage() {
   const navigate = useNavigate();
 
   const hero = content.hero || {};
+  const heroImageUrl = resolveMediaUrl(hero.imageUrl || HERO_IMAGE);
 
   useEffect(() => {
     const productId = new URLSearchParams(location.search).get('productId');
@@ -62,11 +63,21 @@ export default function HomePage() {
   return (
     <main>
       <section className="hero">
+        {hero.imageUrl && (
+          <link rel="preload" as="image" href={heroImageUrl} fetchPriority="high" />
+        )}
         <div className="hero-visual image-frame" aria-label="BSCO koleksiyon görseli">
           <img
-            src={resolveMediaUrl(hero.imageUrl || HERO_IMAGE)}
+            src={heroImageUrl}
             alt={hero.imageAlt || 'BSCO koleksiyon görseli'}
             loading="eager"
+            fetchPriority="high"
+            decoding="async"
+            onError={(event) => {
+              if (event.currentTarget.src !== FALLBACK_IMAGE) {
+                event.currentTarget.src = FALLBACK_IMAGE;
+              }
+            }}
           />
           <div className="hero-image-label">
             <span>

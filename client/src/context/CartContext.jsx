@@ -13,7 +13,7 @@ function loadInitialCart() {
       localStorage.removeItem(CART_STORAGE_KEY);
       return [];
     }
-    return parsed;
+    return parsed.map((item) => ({ ...item, quantity: 1 }));
   } catch {
     return [];
   }
@@ -58,18 +58,8 @@ export function CartProvider({ children }) {
           (item) => item.productId === product.id && item.size === size
         );
         if (index !== -1) {
-          const current = prev[index];
-          if (current.quantity >= availableStock) {
-            added = false;
-            return prev;
-          }
-          const next = [...prev];
-          next[index] = {
-            ...current,
-            quantity: current.quantity + 1,
-            maxStock: availableStock,
-          };
-          return next;
+          added = false;
+          return prev;
         }
         return [
           ...prev,
@@ -81,6 +71,7 @@ export function CartProvider({ children }) {
             size,
             quantity: 1,
             maxStock: availableStock,
+            stock: product.stock || {},
           },
         ];
       });
@@ -89,27 +80,13 @@ export function CartProvider({ children }) {
         if (showNotification) showToast('Sepete eklendi', `${product.name} · Beden ${size}`, true);
       } else {
         if (showNotification) {
-          showToast(`${product.name} · Beden ${size}`, `Maksimum stok (${availableStock} adet) sepetinizde`, true);
+          showToast(`${product.name} · Beden ${size}`, 'Bu ürün sepetinizde zaten var', true);
         }
       }
       return added;
     },
     [showToast]
   );
-
-  const updateQuantity = useCallback((productId, size, delta) => {
-    setItems((prev) =>
-      prev
-        .map((item) => {
-          if (item.productId !== productId || item.size !== size) return item;
-          const nextQty = item.quantity + delta;
-          if (nextQty < 1) return item;
-          if (item.maxStock && nextQty > item.maxStock) return item;
-          return { ...item, quantity: nextQty };
-        })
-        .filter(Boolean)
-    );
-  }, []);
 
   const removeItem = useCallback((productId, size) => {
     setItems((prev) =>
@@ -147,7 +124,6 @@ export function CartProvider({ children }) {
       toast,
       productsVersion,
       addToCart,
-      updateQuantity,
       removeItem,
       clearCart,
       openCart,
@@ -164,7 +140,6 @@ export function CartProvider({ children }) {
       toast,
       productsVersion,
       addToCart,
-      updateQuantity,
       removeItem,
       clearCart,
       openCart,

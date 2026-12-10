@@ -1,6 +1,7 @@
 import {
   API_BASE,
   apiRequest,
+  getApiErrorMessage,
   getStoredToken,
   ApiError,
   resolveMediaUrl,
@@ -61,7 +62,7 @@ export async function uploadMedia(file) {
   }
   if (!response.ok) {
     throw new ApiError(
-      payload?.message || `Görsel yüklenemedi (HTTP ${response.status}).`,
+      getApiErrorMessage(response.status, '/api/admin/media', Boolean(token)),
       response.status,
       payload
     );

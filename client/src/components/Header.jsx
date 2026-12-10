@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
-import { useSiteContent } from '../context/SiteContentContext';
 import { useNotifications } from '../context/NotificationsContext';
 import { formatDate } from '../utils/format';
 
@@ -16,7 +15,6 @@ export default function Header({ headerRef }) {
   const toastTimerRef = useRef(null);
   const { isAuthenticated, isAdmin, user } = useAuth();
   const { itemCount, toggleCart } = useCart();
-  const { content } = useSiteContent();
   const location = useLocation();
   const navigate = useNavigate();
   const {
@@ -25,6 +23,7 @@ export default function Header({ headerRef }) {
     markRead,
     markAllRead,
   } = useNotifications();
+  const unreadNotifications = notifications.filter((item) => !item.read);
 
   useEffect(() => {
     if (!notificationsOpen) setSelectedNotification(null);
@@ -58,8 +57,7 @@ export default function Header({ headerRef }) {
     };
   }, []);
 
-  const headerContent = content.header || {};
-  const brandName = headerContent.brandName || 'BSCO';
+  const brandName = 'BSCO';
   const navLinks = [
     { label: 'BS Collection', href: '/collection' },
     ...(isAuthenticated ? [{ label: 'Hesabım', href: '/account' }] : []),
@@ -256,7 +254,7 @@ export default function Header({ headerRef }) {
             <div className="notification-panel">
               <div className="notification-panel-head">
                 <strong>Bildirimler</strong>
-                {notifications.length > 0 && (
+                {unreadNotifications.length > 0 && (
                   <div className="notification-panel-actions">
                     <button type="button" disabled={unreadCount === 0} onClick={handleMarkAllRead}>
                       Tümünü okundu yap
@@ -282,9 +280,9 @@ export default function Header({ headerRef }) {
                 </div>
               ) : (
                 <div className={`notification-list${isAdmin ? '' : ' is-customer'}`}>
-                  {notifications.length === 0 ? (
+                  {unreadNotifications.length === 0 ? (
                     <p className="muted-copy notification-empty">Yeni bildiriminiz yok.</p>
-                  ) : notifications.map((item) => (
+                  ) : unreadNotifications.map((item) => (
                     <button
                       type="button"
                       key={item.id}

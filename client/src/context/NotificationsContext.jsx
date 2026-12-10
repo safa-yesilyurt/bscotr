@@ -57,8 +57,9 @@ export function NotificationsProvider({ children }) {
 
   async function markRead(id) {
     await markNotificationRead(id);
+    const wasUnread = notifications.some((item) => item.id === id && !item.read);
     setNotifications((items) => items.map((item) => item.id === id ? { ...item, read: true } : item));
-    setUnreadCount((count) => Math.max(0, count - 1));
+    if (wasUnread) setUnreadCount((count) => Math.max(0, count - 1));
   }
 
   async function markAllRead() {

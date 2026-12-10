@@ -30,7 +30,6 @@ export default function CartDrawer() {
     totalAmount,
     isOpen,
     closeCart,
-    updateQuantity,
     removeItem,
     clearCart,
     notifyProductsChanged,
@@ -178,25 +177,7 @@ export default function CartDrawer() {
                   <div className="cart-row-info">
                     <strong>{item.name}</strong>
                     <span>Beden {item.size}</span>
-                    <div className="cart-qty-controls">
-                      <button
-                        type="button"
-                        aria-label="Adet azalt"
-                        disabled={item.quantity <= 1}
-                        onClick={() => updateQuantity(item.productId, item.size, -1)}
-                      >
-                        −
-                      </button>
-                      <span>{item.quantity}</span>
-                      <button
-                        type="button"
-                        aria-label="Adet artır"
-                        disabled={item.maxStock && item.quantity >= item.maxStock}
-                        onClick={() => updateQuantity(item.productId, item.size, 1)}
-                      >
-                        +
-                      </button>
-                    </div>
+                    <span>Adet 1</span>
                   </div>
                   <span className="cart-row-price">
                     {formatCurrency(item.price * item.quantity)}

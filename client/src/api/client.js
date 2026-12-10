@@ -35,23 +35,28 @@ export class ApiError extends Error {
   }
 }
 
-function extractErrorMessage(payload, status) {
-  if (!payload) {
-    if (status === 401) return 'Oturumunuz geçersiz veya süresi dolmuş. Lütfen tekrar giriş yapın.';
-    if (status === 403) return 'Bu işlem için yetkiniz bulunmuyor.';
-    if (status === 404) return 'İstenen kayıt bulunamadı.';
-    return `İşlem başarısız oldu (HTTP ${status}).`;
+export function getApiErrorMessage(status, path, authenticated = false) {
+  const endpoint = path.split('?')[0];
+  if (status === 0) return 'Sunucuya bağlanılamadı. İnternet bağlantınızı kontrol edip tekrar deneyin.';
+  if (status === 400) return 'Gönderilen bilgiler eksik veya geçersiz. Lütfen alanları kontrol edin.';
+  if (status === 401 && endpoint === '/api/auth/login') {
+    return 'E-posta adresinizi veya şifrenizi kontrol edip tekrar deneyin.';
   }
-  if (typeof payload === 'string') return payload;
-  if (payload.message && payload.message !== 'No message available') return payload.message;
-  if (payload.detail) return payload.detail;
-  if (Array.isArray(payload.errors) && payload.errors.length > 0) {
-    return payload.errors
-      .map((err) => err.defaultMessage || err.message || String(err))
-      .join(' · ');
+  if (status === 401 && authenticated) {
+    return 'Oturum süreniz doldu veya geçersiz. Devam etmek için yeniden giriş yapın.';
   }
-  if (payload.error) return payload.error;
-  return `İşlem başarısız oldu (HTTP ${status}).`;
+  if (status === 401) return 'Bu işlem için kimlik doğrulaması başarısız oldu.';
+  if (status === 403) return 'Bu işlem için yetkiniz bulunmuyor.';
+  if (status === 404) return 'İstenen kayıt bulunamadı veya artık mevcut değil.';
+  if (status === 409 && endpoint === '/api/auth/register') {
+    return 'Bu e-posta adresiyle daha önce hesap oluşturulmuş. Giriş yapabilirsiniz.';
+  }
+  if (status === 409) return 'İşlem mevcut bilgilerle tamamlanamıyor. Bilgileri kontrol edip tekrar deneyin.';
+  if (status === 413) return 'Gönderdiğiniz dosya veya içerik izin verilen boyutu aşıyor.';
+  if (status === 422) return 'Gönderilen bilgiler işlenemedi. Lütfen kontrol edip tekrar deneyin.';
+  if (status === 429) return 'Çok sık istek gönderildi. Lütfen kısa bir süre bekleyip tekrar deneyin.';
+  if (status >= 500) return 'Sunucuda geçici bir sorun oluştu. Lütfen daha sonra tekrar deneyin.';
+  return 'İşlem gerçekleştirilemedi. Lütfen tekrar deneyin.';
 }
 
 export async function apiRequest(path, options = {}) {
@@ -101,10 +106,15 @@ export async function apiRequest(path, options = {}) {
   }
 
   if (!response.ok) {
-    if (response.status === 401 && auth && getStoredToken()) {
+    const hasAuthToken = auth && Boolean(getStoredToken());
+    if (response.status === 401 && hasAuthToken) {
       window.dispatchEvent(new Event('bsco-auth-expired'));
     }
-    throw new ApiError(extractErrorMessage(payload, response.status), response.status, payload);
+    throw new ApiError(
+      getApiErrorMessage(response.status, path, hasAuthToken),
+      response.status,
+      payload
+    );
   }
 
   return payload;

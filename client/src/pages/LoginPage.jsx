@@ -21,7 +21,9 @@ export default function LoginPage() {
       await login(email.trim(), password);
       navigate('/', { replace: true });
     } catch (err) {
-      setError(err.message || 'E-posta veya şifre hatalı.');
+      setError(err.status === 401
+        ? 'E-posta adresinizi veya şifrenizi kontrol edip tekrar deneyin.'
+        : (err.message || 'Giriş şu anda gerçekleştirilemiyor.'));
     } finally {
       setSubmitting(false);
     }
