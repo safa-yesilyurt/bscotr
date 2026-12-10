@@ -38,6 +38,12 @@ export default function ProductModal({ product, onClose }) {
   const [expandedCommentIds, setExpandedCommentIds] = useState(() => new Set());
   const commentsListRef = useRef(null);
   const commentFormRef = useRef(null);
+  const onCloseRef = useRef(onClose);
+  const productId = product?.id;
+
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
 
   const { isAuthenticated } = useAuth();
   const { addToCart, openCart } = useCart();
@@ -58,7 +64,7 @@ export default function ProductModal({ product, onClose }) {
 
     let cancelled = false;
     setCommentsLoading(true);
-    getProductComments(product.id)
+    getProductComments(productId)
       .then((data) => {
         if (!cancelled) setComments(Array.isArray(data) ? data : []);
       })
@@ -70,14 +76,14 @@ export default function ProductModal({ product, onClose }) {
       });
 
     if (isAuthenticated) {
-      Promise.all([getPurchases(), getMyProductComment(product.id)])
+      Promise.all([getPurchases(), getMyProductComment(productId)])
         .then(([orders, existingComment]) => {
           if (cancelled) return;
           const eligible = Array.isArray(orders) && orders.some(
             (order) =>
               order.status === 'COMPLETED' &&
               (order.items || []).some(
-                (item) => item.productId === product.id || item.product?.id === product.id
+                (item) => item.productId === productId || item.product?.id === productId
               )
           );
           setMyComment(existingComment);
@@ -100,7 +106,7 @@ export default function ProductModal({ product, onClose }) {
 
     document.body.classList.add('modal-open');
     const onKeyDown = (e) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') onCloseRef.current();
     };
     window.addEventListener('keydown', onKeyDown);
 
@@ -109,7 +115,7 @@ export default function ProductModal({ product, onClose }) {
       document.body.classList.remove('modal-open');
       window.removeEventListener('keydown', onKeyDown);
     };
-  }, [product, onClose, isAuthenticated]);
+  }, [productId, isAuthenticated]);
 
   if (!product) return null;
 
@@ -135,7 +141,7 @@ export default function ProductModal({ product, onClose }) {
       onClose();
       openCart();
     } else {
-      setStatusMessage(`Beden ${selectedSize} için sepetteki stok sınırına ulaşıldı.`);
+      setStatusMessage(`Beden ${selectedSize} bu ürün zaten sepetinizde.`);
     }
   }
 

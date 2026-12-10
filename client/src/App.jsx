@@ -23,6 +23,7 @@ function AppShell() {
   const location = useLocation();
   const announcementRef = useRef(null);
   const headerRef = useRef(null);
+  const previousPathRef = useRef(location.pathname);
 
   useEffect(() => {
     function syncOffsets() {
@@ -60,6 +61,19 @@ function AppShell() {
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'auto' });
+
+    const pathChanged = previousPathRef.current !== location.pathname;
+    previousPathRef.current = location.pathname;
+    if (!pathChanged || !window.matchMedia('(max-width: 768px)').matches) return undefined;
+
+    const viewport = document.querySelector('meta[name="viewport"]');
+    if (!viewport) return undefined;
+    const originalContent = viewport.content;
+    viewport.content = 'width=device-width, initial-scale=1.0, maximum-scale=1.0';
+    const timer = window.setTimeout(() => {
+      viewport.content = originalContent;
+    }, 50);
+    return () => window.clearTimeout(timer);
   }, [location.pathname]);
 
   useLayoutEffect(() => {

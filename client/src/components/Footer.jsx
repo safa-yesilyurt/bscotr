@@ -10,7 +10,7 @@ export default function Footer() {
     <footer className="site-footer">
       <div className="site-footer-content">
         <Link className="brand" to="/">
-          {footer.brandName || 'BSCO'}
+          BSCO
         </Link>
         <p>{footer.tagline}</p>
         <div className="footer-links">
