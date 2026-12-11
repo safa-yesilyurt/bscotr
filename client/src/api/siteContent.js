@@ -8,10 +8,37 @@ import {
 } from './client';
 
 export function getSiteContent() {
-  return apiRequest('/api/site-content', { auth: false });
+  const cacheKey = 'bsco_site_content_cache';
+  const cacheMaxAge = 5 * 60 * 1000;
+  try {
+    const cached = JSON.parse(localStorage.getItem(cacheKey) || 'null');
+    if (cached?.data && Date.now() - Number(cached.timestamp) < cacheMaxAge) {
+      return Promise.resolve(cached.data);
+    }
+    if (cached && !cached.data) {
+      return Promise.resolve(cached);
+    }
+  } catch {
+    // Ignore malformed cache data.
+  }
+  return apiRequest('/api/site-content', { auth: false }).then((content) => {
+    if (content) {
+      try {
+        localStorage.setItem(cacheKey, JSON.stringify({ timestamp: Date.now(), data: content }));
+      } catch {
+        // Ignore storage quota errors.
+      }
+    }
+    return content;
+  });
 }
 
 export function updateSiteContent(content) {
+  try {
+    localStorage.removeItem('bsco_site_content_cache');
+  } catch {
+    // Ignore storage errors.
+  }
   return apiRequest('/api/admin/site-content', {
     method: 'PUT',
     body: content,

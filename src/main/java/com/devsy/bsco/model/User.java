@@ -18,6 +18,7 @@ import org.springframework.security.core.userdetails.UserDetails;
 import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
+import java.time.Instant;
 
 @Entity
 @Table(name = "users")
@@ -59,6 +60,15 @@ public class User implements UserDetails {
 
 	@Column(nullable = false, length = 100)
 	private String passwordHash;
+
+	@Column(nullable = false, columnDefinition = "boolean default false")
+	private boolean marketingEmailsAllowed;
+
+	@Column(unique = true, length = 36)
+	private String marketingUnsubscribeToken;
+
+	@Column
+	private Instant marketingConsentAt;
 
 	@Override
 	public Collection<? extends GrantedAuthority> getAuthorities() {

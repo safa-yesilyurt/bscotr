@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { resolveMediaUrl } from '../api/client';
 import { submitContactMessage } from '../api/siteContent';
 import { useAuth } from '../context/AuthContext';
@@ -15,6 +15,7 @@ export default function EditorialSections({
   const [contactError, setContactError] = useState('');
   const [contactSending, setContactSending] = useState(false);
   const [contactEmail, setContactEmail] = useState('');
+  const location = useLocation();
   const { isAuthenticated, user } = useAuth();
   const { content } = useSiteContent();
 
@@ -26,8 +27,8 @@ export default function EditorialSections({
   const verticalLetters = (atelier.verticalLetters || 'BSCO').split('');
 
   useEffect(() => {
-    setContactEmail(isAuthenticated ? user?.email || '' : '');
-  }, [isAuthenticated, user?.email]);
+    setContactEmail(location.state?.contactEmail || (isAuthenticated ? user?.email || '' : ''));
+  }, [isAuthenticated, user?.email, location.state?.contactEmail]);
 
   async function handleContactSubmit(e) {
     e.preventDefault();

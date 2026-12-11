@@ -47,6 +47,15 @@ public class CustomerOrder {
 	@Column(nullable = false, precision = 12, scale = 2)
 	private BigDecimal discountAmount = BigDecimal.ZERO;
 
+	@Column(precision = 12, scale = 2)
+	private BigDecimal bankTransferDiscountAmount = BigDecimal.ZERO;
+
+	@Column(precision = 12, scale = 2)
+	private BigDecimal couponDiscountAmount = BigDecimal.ZERO;
+
+	@Column(length = 40)
+	private String couponCode;
+
 	@Column(nullable = false, precision = 12, scale = 2)
 	private BigDecimal deliveryFeeAmount = BigDecimal.ZERO;
 

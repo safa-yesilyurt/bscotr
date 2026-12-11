@@ -16,6 +16,7 @@ public record ProductRequest(
 		@NotBlank @Size(max = 200) String name,
 		@NotBlank String description,
 		@NotNull @Positive @Digits(integer = 10, fraction = 2) BigDecimal price,
+		@Positive @Digits(integer = 10, fraction = 2) BigDecimal discountPrice,
 		@NotEmpty List<@NotBlank @Size(max = 2048) String> images,
 		@NotEmpty Map<@NotBlank @Size(max = 30) String, @NotNull @PositiveOrZero Integer> sizesAndStocks) {
 }

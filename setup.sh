@@ -21,6 +21,13 @@ if (( ${#admin_password} < 8 || ${#admin_password} > 72 )); then
   exit 1
 fi
 
+read -r -s -p "Resend API anahtarı: " resend_api_key
+printf '\n'
+if [[ -z "$resend_api_key" ]]; then
+  printf '%s\n' "Resend API anahtarı boş bırakılamaz." >&2
+  exit 1
+fi
+
 tmp_file="$(mktemp .env.XXXXXX)"
 trap 'rm -f "$tmp_file"' EXIT
 
@@ -33,7 +40,7 @@ quote_env_value() {
 }
 
 if [[ -f .env ]]; then
-  grep -v -E '^(ADMIN_EMAIL|ADMIN_PASSWORD)=' .env > "$tmp_file" || true
+  grep -v -E '^(ADMIN_EMAIL|ADMIN_PASSWORD|RESEND_API_KEY)=' .env > "$tmp_file" || true
 else
   : > "$tmp_file"
 fi
@@ -50,15 +57,15 @@ fi
 if [[ ! -f .env ]] || ! grep -q '^JWT_SECRET=' .env; then
   printf 'JWT_SECRET=bscotr0206%s\n' "$(openssl rand -hex 32)" >> "$tmp_file"
 fi
-
 umask 077
 {
   printf 'ADMIN_EMAIL=%s\n' "$(quote_env_value "$admin_email")"
   printf 'ADMIN_PASSWORD=%s\n' "$(quote_env_value "$admin_password")"
+  printf 'RESEND_API_KEY=%s\n' "$(quote_env_value "$resend_api_key")"
 } >> "$tmp_file"
 chmod 600 "$tmp_file"
 mv "$tmp_file" .env
 trap - EXIT
-unset admin_password
+unset admin_password resend_api_key
 
 printf '%s\n' ".env updated. Start the deployment with: docker compose up -d --build"

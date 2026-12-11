@@ -66,7 +66,7 @@ export function CartProvider({ children }) {
           {
             productId: product.id,
             name: product.name,
-            price: Number(product.price),
+            price: Number(product.discountPrice || product.price),
             imageUrl: product.imageUrl || '',
             size,
             quantity: 1,
@@ -99,6 +99,11 @@ export function CartProvider({ children }) {
   }, []);
 
   const notifyProductsChanged = useCallback(() => {
+    try {
+      localStorage.removeItem('bsco_products_cache');
+    } catch {
+      // Ignore storage errors.
+    }
     setProductsVersion((v) => v + 1);
   }, []);
 

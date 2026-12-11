@@ -12,5 +12,6 @@ public record RegisterRequest(
 		@NotBlank @Size(max = 100) String name,
 		@NotBlank @Size(max = 100) String surname,
 		@NotBlank @Pattern(regexp = "^\\+[1-9][0-9]{7,14}$")
-		String telephoneNumber) {
+		String telephoneNumber,
+		boolean marketingEmailsAllowed) {
 }

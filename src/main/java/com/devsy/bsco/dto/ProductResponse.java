@@ -12,6 +12,8 @@ public record ProductResponse(
 		String name,
 		String description,
 		BigDecimal price,
+		BigDecimal discountPrice,
+		Integer discountPercent,
 		List<String> images,
 		Map<String, Integer> sizesAndStocks,
 		double averageRating,
@@ -24,10 +26,24 @@ public record ProductResponse(
 				product.getName(),
 				product.getDescription(),
 				product.getPrice(),
+				product.getDiscountPrice(),
+				calculateDiscountPercent(product),
 				List.copyOf(product.getImages()),
 				Map.copyOf(product.getSizesAndStocks()),
 				rating.averageRating(),
 				rating.reviewCount(),
 				product.isActive());
+	}
+
+	private static Integer calculateDiscountPercent(Product product) {
+		if (product.getDiscountPrice() == null
+				|| product.getDiscountPrice().compareTo(BigDecimal.ZERO) <= 0
+				|| product.getDiscountPrice().compareTo(product.getPrice()) >= 0) {
+			return null;
+		}
+		return product.getPrice().subtract(product.getDiscountPrice())
+				.multiply(BigDecimal.valueOf(100))
+				.divide(product.getPrice(), 0, java.math.RoundingMode.HALF_UP)
+				.intValue();
 	}
 }

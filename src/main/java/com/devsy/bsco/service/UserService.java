@@ -19,6 +19,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
+import java.time.Instant;
 
 @Service
 @Transactional
@@ -83,6 +84,21 @@ public class UserService {
 		}
 		userRepository.save(user);
 		return user;
+	}
+
+	public User updateMarketingPreference(UUID id, boolean allowed) {
+		User user = findById(id);
+		user.setMarketingEmailsAllowed(allowed);
+		if (allowed) {
+			if (user.getMarketingUnsubscribeToken() == null) {
+				user.setMarketingUnsubscribeToken(UUID.randomUUID().toString());
+			}
+			user.setMarketingConsentAt(Instant.now());
+		} else {
+			user.setMarketingUnsubscribeToken(null);
+			user.setMarketingConsentAt(null);
+		}
+		return userRepository.save(user);
 	}
 
 	public void delete(UUID id) {

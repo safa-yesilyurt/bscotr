@@ -10,5 +10,9 @@ import java.util.List;
 
 public record OrderRequest(
 		@NotEmpty @Size(max = 50) List<@Valid OrderItemRequest> items,
-		@NotNull PaymentMethod paymentMethod) {
+		@NotNull PaymentMethod paymentMethod,
+		@Size(max = 40) String discountCode) {
+	public OrderRequest(List<@Valid OrderItemRequest> items, PaymentMethod paymentMethod) {
+		this(items, paymentMethod, null);
+	}
 }

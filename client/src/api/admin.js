@@ -52,6 +52,45 @@ export function getAdminMessages() {
   return apiRequest('/api/admin/messages');
 }
 
+export function getAdminCoupons() {
+  return apiRequest('/api/admin/coupons');
+}
+
+export function createAdminCoupon(payload) {
+  return apiRequest('/api/admin/coupons', {
+    method: 'POST',
+    body: payload,
+  });
+}
+
+export function updateAdminCoupon(id, payload) {
+  return apiRequest(`/api/admin/coupons/${id}`, {
+    method: 'PUT',
+    body: payload,
+  });
+}
+
+export function deleteAdminCoupon(id) {
+  return apiRequest(`/api/admin/coupons/${id}`, {
+    method: 'DELETE',
+  });
+}
+
+export function getAdminCampaignTemplate() {
+  return apiRequest('/api/admin/campaign');
+}
+
+export function saveAdminCampaignTemplate(template) {
+  return apiRequest('/api/admin/campaign', {
+    method: 'PUT',
+    body: template,
+  });
+}
+
+export function sendAdminCampaign() {
+  return apiRequest('/api/admin/campaign/send', { method: 'POST' });
+}
+
 export function setAdminMessageRead(id, read) {
   return apiRequest(`/api/admin/messages/${id}/read?read=${Boolean(read)}`, { method: 'PUT' });
 }

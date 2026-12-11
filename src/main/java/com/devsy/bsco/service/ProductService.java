@@ -4,6 +4,8 @@ import com.devsy.bsco.dto.ProductRequest;
 import com.devsy.bsco.model.Product;
 import com.devsy.bsco.repository.FavoriteRepository;
 import com.devsy.bsco.repository.ProductRepository;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -21,6 +23,7 @@ public class ProductService {
 	private final FavoriteRepository favoriteRepository;
 	private final MediaStorageService mediaStorageService;
 	private final NotificationService notificationService;
+	private final EmailService emailService;
 
 	@Transactional(readOnly = true)
 	public List<Product> findAll() {
@@ -45,27 +48,40 @@ public class ProductService {
 	public Product update(UUID id, ProductRequest request) {
 		Product product = productRepository.findById(id)
 				.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Product not found"));
-		java.math.BigDecimal oldPrice = product.getPrice();
+		java.math.BigDecimal oldPrice = product.getEffectivePrice();
 		java.util.Map<String, Integer> oldStocks = new java.util.HashMap<>(product.getSizesAndStocks());
 		boolean wasActive = product.isActive();
 		Product saved = productRepository.save(apply(product, request));
 		List<com.devsy.bsco.model.Favorite> favorites = favoriteRepository.findByProductId(id);
 		String productLink = "/collection?productId=" + saved.getId();
 		for (com.devsy.bsco.model.Favorite favorite : favorites) {
-			if (oldPrice.compareTo(saved.getPrice()) != 0) {
-				notificationService.createForUser(favorite.getUser(), "PRICE_CHANGED",
+			boolean priceChanged = oldPrice.compareTo(saved.getEffectivePrice()) != 0;
+			if (priceChanged) {
+				notificationService.createForUserInApp(favorite.getUser(), "PRICE_CHANGED",
 						"Favori ürünün fiyatı değişti",
-						saved.getName() + " ürününün yeni fiyatı " + saved.getPrice() + " TL.",
+						saved.getName() + " ürününün yeni fiyatı " + saved.getEffectivePrice() + " TL.",
 						productLink);
+				if (oldPrice.compareTo(saved.getEffectivePrice()) > 0) {
+					String email = favorite.getUser().getEmail();
+					String name = favorite.getUser().getName();
+					String productName = saved.getName();
+					afterCommit(() -> emailService.sendFavoritePriceDropAsync(
+							email, name, productName, productLink));
+				}
 			}
 			boolean newSize = saved.getSizesAndStocks().entrySet().stream()
 					.anyMatch(entry -> entry.getValue() != null && entry.getValue() > 0
 							&& oldStocks.getOrDefault(entry.getKey(), 0) <= 0);
 			if (newSize) {
-				notificationService.createForUser(favorite.getUser(), "STOCK_CHANGED",
+				notificationService.createForUserInApp(favorite.getUser(), "STOCK_CHANGED",
 						"Favori ürününe yeni stok geldi",
 						saved.getName() + " için yeni beden stokları aktif.",
 						productLink);
+				String email = favorite.getUser().getEmail();
+				String name = favorite.getUser().getName();
+				String productName = saved.getName();
+				afterCommit(() -> emailService.sendFavoriteRestockAsync(
+						email, name, productName, productLink));
 			}
 			if (wasActive && !saved.isActive()) {
 				notificationService.createForUser(favorite.getUser(), "PRODUCT_STATUS",
@@ -100,10 +116,18 @@ public class ProductService {
 		product.setActive(true);
 		Product saved = productRepository.save(product);
 		for (com.devsy.bsco.model.Favorite favorite : favoriteRepository.findByProductId(id)) {
-			notificationService.createForUser(favorite.getUser(), "PRODUCT_STATUS",
+			notificationService.createForUserInApp(favorite.getUser(), "PRODUCT_STATUS",
 					"Favori ürünün durumu değişti",
 					product.getName() + " ürünü tekrar satışta.",
 					"/collection?productId=" + product.getId());
+			if (saved.getSizesAndStocks().values().stream().anyMatch(stock -> stock != null && stock > 0)) {
+				String email = favorite.getUser().getEmail();
+				String name = favorite.getUser().getName();
+				String productName = saved.getName();
+				String productLink = "/collection?productId=" + saved.getId();
+				afterCommit(() -> emailService.sendFavoriteRestockAsync(
+						email, name, productName, productLink));
+			}
 		}
 		return saved;
 	}
@@ -116,8 +140,26 @@ public class ProductService {
 		product.setName(request.name().trim());
 		product.setDescription(request.description().trim());
 		product.setPrice(request.price());
+		if (request.discountPrice() != null && request.discountPrice().compareTo(request.price()) >= 0) {
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+					"İndirimli fiyat, normal fiyattan düşük olmalıdır.");
+		}
+		product.setDiscountPrice(request.discountPrice());
 		product.setImages(request.images().stream().map(String::trim).toList());
 		product.setSizesAndStocks(request.sizesAndStocks());
 		return product;
+	}
+
+	private void afterCommit(Runnable callback) {
+		if (!TransactionSynchronizationManager.isSynchronizationActive()) {
+			callback.run();
+			return;
+		}
+		TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+			@Override
+			public void afterCommit() {
+				callback.run();
+			}
+		});
 	}
 }

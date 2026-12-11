@@ -48,6 +48,13 @@ export async function updateCurrentUser(payload) {
   }));
 }
 
+export async function updateMarketingPreference(allowed) {
+  return normalizeUser(await apiRequest('/api/users/me/marketing-preference', {
+    method: 'PATCH',
+    body: { allowed },
+  }));
+}
+
 export function deleteUser(id) {
   return apiRequest(`/api/users/${id}`, {
     method: 'DELETE',

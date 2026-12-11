@@ -12,6 +12,7 @@ export default function SearchableSelect({
   disabled = false,
   required = false,
   hideLabel = false,
+  openOnFocus = true,
   onChange,
 }) {
   const [open, setOpen] = useState(false);
@@ -84,7 +85,7 @@ export default function SearchableSelect({
           required={required}
           placeholder={placeholder}
           value={open ? query : value || ''}
-          onFocus={openOptions}
+          onFocus={openOnFocus ? openOptions : undefined}
           onChange={(event) => {
             setQuery(event.target.value);
             setActiveIndex(0);

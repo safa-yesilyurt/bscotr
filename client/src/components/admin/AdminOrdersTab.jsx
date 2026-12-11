@@ -146,8 +146,11 @@ export default function AdminOrdersTab({ onDataChanged, isActive }) {
                   <strong>{order.customerEmail}</strong>
                   <p className="muted-copy">
                     Ödeme: {getPaymentMethodLabel(order.paymentMethod)}
-                    {Number(order.discountAmount) > 0
-                      ? ` · Havale indirimi: ${formatCurrency(order.discountAmount)}`
+                    {Number(order.bankTransferDiscountAmount ?? (order.couponCode ? 0 : order.discountAmount)) > 0
+                      ? ` · Havale indirimi: ${formatCurrency(order.bankTransferDiscountAmount ?? order.discountAmount)}`
+                      : ''}
+                    {Number(order.couponDiscountAmount) > 0
+                      ? ` · Kupon${order.couponCode ? ` (${order.couponCode})` : ''}: ${formatCurrency(order.couponDiscountAmount)}`
                       : ''}
                   </p>
                 </div>

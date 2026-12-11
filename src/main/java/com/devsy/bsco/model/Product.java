@@ -42,6 +42,9 @@ public class Product {
 	@Column(nullable = false, precision = 12, scale = 2)
 	private BigDecimal price;
 
+	@Column(precision = 12, scale = 2)
+	private BigDecimal discountPrice;
+
 	@Column(nullable = false, columnDefinition = "boolean default true")
 	private boolean active = true;
 
@@ -56,4 +59,10 @@ public class Product {
 	@MapKeyColumn(name = "product_size", nullable = false, length = 30)
 	@Column(name = "stock", nullable = false)
 	private Map<String, Integer> sizesAndStocks = new HashMap<>();
+
+	public BigDecimal getEffectivePrice() {
+		return discountPrice != null && discountPrice.compareTo(price) < 0
+				? discountPrice
+				: price;
+	}
 }

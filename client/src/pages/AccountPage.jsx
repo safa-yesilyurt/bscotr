@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { getPurchases } from '../api/customer';
-import { deleteCurrentUser, updateCurrentUser } from '../api/users';
+import { deleteCurrentUser, updateCurrentUser, updateMarketingPreference } from '../api/users';
 import { getProduct } from '../api/products';
 import ProductCard from '../components/ProductCard';
 import ProductModal from '../components/ProductModal';
@@ -48,6 +48,8 @@ export default function AccountPage() {
   const [newPassword, setNewPassword] = useState('');
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [marketingSaving, setMarketingSaving] = useState(false);
+  const [marketingFeedback, setMarketingFeedback] = useState('');
 
   const [purchases, setPurchases] = useState([]);
   const [ordersLoading, setOrdersLoading] = useState(false);
@@ -268,6 +270,22 @@ export default function AccountPage() {
       setProfileFeedback({ type: 'error', text: err.message });
       setDeleting(false);
       setConfirmDelete(false);
+    }
+  }
+
+  async function handleMarketingPreferenceChange(allowed) {
+    setMarketingSaving(true);
+    setMarketingFeedback('');
+    try {
+      const updated = await updateMarketingPreference(allowed);
+      setUser(updated);
+      setMarketingFeedback(allowed
+        ? 'Kampanya e-postaları tercihiniz kaydedildi.'
+        : 'Kampanya e-postaları kapatıldı.');
+    } catch (err) {
+      setMarketingFeedback(err.message || 'Tercihiniz kaydedilemedi.');
+    } finally {
+      setMarketingSaving(false);
     }
   }
 
@@ -520,6 +538,22 @@ export default function AccountPage() {
               </div>
 
               {!isAdmin && (
+                <div className="marketing-preference">
+                  <p className="eyebrow">E-posta Tercihleri</p>
+                  <label>
+                    <input
+                      type="checkbox"
+                      checked={Boolean(user?.marketingEmailsAllowed)}
+                      disabled={marketingSaving}
+                      onChange={(event) => handleMarketingPreferenceChange(event.target.checked)}
+                    />
+                    <span>BSCO kampanya, indirim ve yeni ürün e-postalarını almak istiyorum.</span>
+                  </label>
+                  {marketingFeedback && <p className="muted-copy" role="status">{marketingFeedback}</p>}
+                </div>
+              )}
+
+              {!isAdmin && (
                 <div className="danger-zone">
                   <p className="eyebrow">Hesap İşlemleri</p>
                   <p className="muted-copy">
@@ -676,8 +710,11 @@ export default function AccountPage() {
                       <small className="muted-copy">{formatDate(order.createdAt)}</small>
                       <p className="muted-copy">
                         Ödeme: {getPaymentMethodLabel(order.paymentMethod)}
-                        {Number(order.discountAmount) > 0
-                          ? ` · Havale indirimi: ${formatCurrency(order.discountAmount)}`
+                        {Number(order.bankTransferDiscountAmount ?? (order.couponCode ? 0 : order.discountAmount)) > 0
+                          ? ` · Havale indirimi: ${formatCurrency(order.bankTransferDiscountAmount ?? order.discountAmount)}`
+                          : ''}
+                        {Number(order.couponDiscountAmount) > 0
+                          ? ` · Kupon${order.couponCode ? ` (${order.couponCode})` : ''}: ${formatCurrency(order.couponDiscountAmount)}`
                           : ''}
                       </p>
                     </div>

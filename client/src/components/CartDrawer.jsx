@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { createPurchase } from '../api/customer';
+import { createPurchase, validateDiscountCoupon } from '../api/customer';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 import {
@@ -40,7 +40,20 @@ export default function CartDrawer() {
   const [error, setError] = useState('');
   const [orderResult, setOrderResult] = useState(null);
   const [paymentMethod, setPaymentMethod] = useState('BANK_TRANSFER');
+  const [discountCode, setDiscountCode] = useState('');
+  const [appliedCoupon, setAppliedCoupon] = useState(null);
+  const [couponBusy, setCouponBusy] = useState(false);
+  const [couponMessage, setCouponMessage] = useState(null);
   const deliveryAddressComplete = hasCompleteDeliveryAddress(user);
+  const bankTransferDiscount = paymentMethod === 'BANK_TRANSFER'
+    ? Number((totalAmount * 0.05).toFixed(2))
+    : 0;
+  const couponDiscount = appliedCoupon
+    ? Math.min(
+      Number((totalAmount * appliedCoupon.percent / 100).toFixed(2)),
+      Math.max(0, Number((totalAmount - bankTransferDiscount).toFixed(2))),
+    )
+    : 0;
   const isBankTransferOrder =
     (orderResult?.paymentMethod || paymentMethod) === 'BANK_TRANSFER';
   const panelRef = useRef(null);
@@ -51,8 +64,31 @@ export default function CartDrawer() {
       setScrolled(false);
       setError('');
       setOrderResult(null);
+      setDiscountCode('');
+      setAppliedCoupon(null);
+      setCouponMessage(null);
     }
   }, [isOpen]);
+
+  async function handleApplyCoupon() {
+    const code = discountCode.trim().toUpperCase();
+    if (!code || couponBusy) return;
+    setCouponBusy(true);
+    setAppliedCoupon(null);
+    setCouponMessage(null);
+    try {
+      const validated = await validateDiscountCoupon(code);
+      setAppliedCoupon({ code: validated.code || code, percent: Number(validated.percent) });
+      setCouponMessage({
+        type: 'success',
+        text: `${validated.code || code} kodu eklendi · %${validated.percent} indirim`,
+      });
+    } catch (err) {
+      setCouponMessage({ type: 'error', text: err.message });
+    } finally {
+      setCouponBusy(false);
+    }
+  }
 
   async function handleCheckout(e) {
     e.preventDefault();
@@ -73,6 +109,7 @@ export default function CartDrawer() {
     try {
       const payload = {
         paymentMethod,
+        discountCode: appliedCoupon?.code || '',
         items: items.map((item) => ({
           productId: item.productId,
           size: item.size,
@@ -84,12 +121,16 @@ export default function CartDrawer() {
       const discountAmount = paymentMethod === 'BANK_TRANSFER'
         ? Number((subtotalAmount * 0.05).toFixed(2))
         : 0;
+      const savedBankDiscount = saved.bankTransferDiscountAmount ?? discountAmount;
+      const savedCouponDiscount = saved.couponDiscountAmount ?? couponDiscount;
       setOrderResult({
         ...saved,
         paymentMethod: saved.paymentMethod || paymentMethod,
         subtotalAmount: saved.subtotalAmount ?? subtotalAmount,
-        discountAmount: saved.discountAmount ?? discountAmount,
-        total: saved.total ?? saved.totalAmount ?? subtotalAmount - discountAmount,
+        bankTransferDiscountAmount: savedBankDiscount,
+        couponDiscountAmount: savedCouponDiscount,
+        discountAmount: saved.discountAmount ?? savedBankDiscount + savedCouponDiscount,
+        total: saved.total ?? saved.totalAmount ?? subtotalAmount - savedBankDiscount - savedCouponDiscount,
       });
       clearCart();
       notifyProductsChanged();
@@ -132,8 +173,11 @@ export default function CartDrawer() {
               <h3>Sipariş #{String(orderResult.id).slice(0, 8)}</h3>
               <p>
                 Ara toplam: <strong>{formatCurrency(orderResult.subtotalAmount)}</strong>
-                {Number(orderResult.discountAmount) > 0 && (
-                  <> · Havale indirimi: <strong>−{formatCurrency(orderResult.discountAmount)}</strong></>
+                {Number(orderResult.bankTransferDiscountAmount) > 0 && (
+                  <> · Havale indirimi: <strong>−{formatCurrency(orderResult.bankTransferDiscountAmount)}</strong></>
+                )}
+                {Number(orderResult.couponDiscountAmount) > 0 && (
+                  <> · Kupon {orderResult.couponCode ? `(${orderResult.couponCode})` : ''}: <strong>−{formatCurrency(orderResult.couponDiscountAmount)}</strong></>
                 )}
               </p>
               <p>
@@ -214,21 +258,21 @@ export default function CartDrawer() {
               <span>Ara toplam</span>
               <strong className="cart-total">{formatCurrency(totalAmount)}</strong>
             </div>
-            {paymentMethod === 'BANK_TRANSFER' && (
+            {bankTransferDiscount > 0 && (
               <div className="cart-discount-row">
                 <span>Havale indirimi (%5)</span>
-                <strong>−{formatCurrency(totalAmount * 0.05)}</strong>
+                <strong>−{formatCurrency(bankTransferDiscount)}</strong>
+              </div>
+            )}
+            {appliedCoupon && couponDiscount > 0 && (
+              <div className="cart-discount-row cart-coupon-discount">
+                <span>Kupon indirimi · %{appliedCoupon.percent}</span>
+                <strong>−{formatCurrency(couponDiscount)}</strong>
               </div>
             )}
             <div className="cart-payable-row">
               <span>Ödenecek tutar</span>
-              <strong>
-                {formatCurrency(
-                  paymentMethod === 'BANK_TRANSFER'
-                    ? totalAmount * 0.95
-                    : totalAmount
-                )}
-              </strong>
+              <strong>{formatCurrency(totalAmount - bankTransferDiscount - couponDiscount)}</strong>
             </div>
             <p>
               Ödeme ve teslimat bilgilerinizi gözden geçirin; siparişinizi güvenle tamamlayın.
@@ -312,6 +356,45 @@ export default function CartDrawer() {
                     </span>
                   </Link>
                 )}
+
+                <div className="checkout-coupon">
+                  <div className="checkout-coupon-heading">
+                    <span className="checkout-coupon-icon" aria-hidden="true">%</span>
+                    <div>
+                      <strong>İndirim kodun var mı?</strong>
+                      <small>Kuponunu ekle, indirimini hemen gör.</small>
+                    </div>
+                  </div>
+                  <div className="checkout-coupon-entry">
+                    <div className={`checkout-coupon-input${appliedCoupon ? ' is-applied' : ''}`}>
+                      <input
+                        type="text"
+                        maxLength={40}
+                        placeholder="İndirim kodunu yaz"
+                        aria-label="İndirim kodu"
+                        value={discountCode}
+                        onChange={(event) => {
+                          setDiscountCode(event.target.value.toUpperCase());
+                          setAppliedCoupon(null);
+                          setCouponMessage(null);
+                        }}
+                      />
+                    </div>
+                    <button
+                      type="button"
+                      className="button button-dark"
+                      disabled={couponBusy || !discountCode.trim()}
+                      onClick={handleApplyCoupon}
+                    >
+                      {couponBusy ? 'Kontrol ediliyor…' : appliedCoupon ? 'Eklendi ✓' : 'Kuponu ekle'}
+                    </button>
+                  </div>
+                  {couponMessage && (
+                    <p className={`checkout-coupon-message is-${couponMessage.type}`} role="status">
+                      {couponMessage.text}
+                    </p>
+                  )}
+                </div>
 
                 <button
                   className="button button-dark"

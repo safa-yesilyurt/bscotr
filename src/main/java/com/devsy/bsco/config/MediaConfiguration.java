@@ -19,6 +19,7 @@ public class MediaConfiguration implements WebMvcConfigurer {
 	@Override
 	public void addResourceHandlers(ResourceHandlerRegistry registry) {
 		registry.addResourceHandler("/media/**")
-				.addResourceLocations(mediaLocation);
+				.addResourceLocations(mediaLocation)
+				.setCachePeriod(604800);
 	}
 }
