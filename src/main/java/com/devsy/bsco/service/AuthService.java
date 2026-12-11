@@ -2,11 +2,15 @@ package com.devsy.bsco.service;
 
 import com.devsy.bsco.dto.AuthResponse;
 import com.devsy.bsco.dto.LoginRequest;
+import com.devsy.bsco.dto.PasswordResetConfirmRequest;
+import com.devsy.bsco.dto.PasswordResetRequest;
 import com.devsy.bsco.dto.RegisterRequest;
 import com.devsy.bsco.dto.UserResponse;
 import com.devsy.bsco.validation.PhoneNumbers;
+import com.devsy.bsco.model.PasswordResetToken;
 import com.devsy.bsco.model.Role;
 import com.devsy.bsco.model.User;
+import com.devsy.bsco.repository.PasswordResetTokenRepository;
 import com.devsy.bsco.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
@@ -22,24 +26,38 @@ import org.springframework.security.oauth2.jwt.JwsHeader;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Instant;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.security.SecureRandom;
+import java.util.Base64;
 import java.util.Locale;
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
 public class AuthService {
 	private static final long TOKEN_LIFETIME_SECONDS = 3600;
+	private static final long RESET_TOKEN_LIFETIME_SECONDS = 30 * 60;
+	private static final long RESET_REQUEST_COOLDOWN_SECONDS = 60;
+	private static final SecureRandom SECURE_RANDOM = new SecureRandom();
 
 	private final AuthenticationManager authenticationManager;
 	private final UserRepository userRepository;
+	private final PasswordResetTokenRepository passwordResetTokenRepository;
 	private final PasswordEncoder passwordEncoder;
 	private final JwtEncoder jwtEncoder;
 	private final EmailService emailService;
 
 	@Value("${app.security.jwt-issuer:bsco}")
 	private String jwtIssuer;
+
+	@Value("${app.mail.base-url:https://bsco.tr}")
+	private String appBaseUrl;
 
 	@Transactional
 	public User register(RegisterRequest request) {
@@ -60,9 +78,73 @@ public class AuthService {
 		user.setSurname(request.surname().trim());
 		user.setTelephoneNumber(request.telephoneNumber().trim());
 		user.setAddress("");
+		user.setMarketingEmailsAllowed(request.marketingEmailsAllowed());
+		if (request.marketingEmailsAllowed()) {
+			user.setMarketingUnsubscribeToken(UUID.randomUUID().toString());
+			user.setMarketingConsentAt(Instant.now());
+		}
 		User saved = userRepository.save(user);
-		emailService.sendWelcome(saved.getEmail(), saved.getName());
 		return saved;
+	}
+
+	@Transactional
+	public void requestPasswordReset(PasswordResetRequest request) {
+		String email = normalizeEmail(request.email());
+		User user = userRepository.findByEmail(email).orElse(null);
+		if (user == null) {
+			return;
+		}
+
+		Instant now = Instant.now();
+		var latestToken = passwordResetTokenRepository
+				.findFirstByUser_IdOrderByCreatedAtDesc(user.getId());
+		if (latestToken.filter(token -> token.getCreatedAt()
+				.isAfter(now.minusSeconds(RESET_REQUEST_COOLDOWN_SECONDS))).isPresent()) {
+			return;
+		}
+
+		passwordResetTokenRepository.deleteByUser_Id(user.getId());
+		byte[] tokenBytes = new byte[32];
+		SECURE_RANDOM.nextBytes(tokenBytes);
+		String rawToken = Base64.getUrlEncoder().withoutPadding().encodeToString(tokenBytes);
+
+		PasswordResetToken resetToken = new PasswordResetToken();
+		resetToken.setUser(user);
+		resetToken.setTokenHash(hashResetToken(rawToken));
+		resetToken.setCreatedAt(now);
+		resetToken.setExpiresAt(now.plusSeconds(RESET_TOKEN_LIFETIME_SECONDS));
+		passwordResetTokenRepository.save(resetToken);
+
+		String baseUrl = appBaseUrl.endsWith("/")
+				? appBaseUrl.substring(0, appBaseUrl.length() - 1)
+				: appBaseUrl;
+		String resetLink = baseUrl + "/login?mode=reset&token=" + rawToken;
+		String recipient = user.getEmail();
+		String name = user.getName();
+		TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+			@Override
+			public void afterCommit() {
+				emailService.sendPasswordResetAsync(recipient, name, resetLink);
+			}
+		});
+	}
+
+	@Transactional
+	public void resetPassword(PasswordResetConfirmRequest request) {
+		String tokenHash = hashResetToken(request.token());
+		PasswordResetToken resetToken = passwordResetTokenRepository.findByTokenHash(tokenHash)
+				.orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST,
+						"Şifre yenileme bağlantısı geçersiz veya süresi dolmuş."));
+		if (!resetToken.getExpiresAt().isAfter(Instant.now())) {
+			passwordResetTokenRepository.delete(resetToken);
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+					"Şifre yenileme bağlantısının süresi dolmuş. Yeni bağlantı isteyin.");
+		}
+
+		User user = resetToken.getUser();
+		user.setPasswordHash(passwordEncoder.encode(request.newPassword()));
+		userRepository.save(user);
+		passwordResetTokenRepository.deleteByUser_Id(user.getId());
 	}
 
 	@Transactional(readOnly = true)
@@ -88,5 +170,15 @@ public class AuthService {
 
 	private String normalizeEmail(String email) {
 		return email.trim().toLowerCase(Locale.ROOT);
+	}
+
+	private String hashResetToken(String token) {
+		try {
+			byte[] digest = MessageDigest.getInstance("SHA-256")
+					.digest(token.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+			return java.util.HexFormat.of().formatHex(digest);
+		} catch (NoSuchAlgorithmException exception) {
+			throw new IllegalStateException("SHA-256 is not available.", exception);
+		}
 	}
 }

@@ -10,6 +10,7 @@ export default function RegisterPage() {
     phone: '',
     email: '',
     password: '',
+    marketingEmailsAllowed: false,
   });
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
@@ -47,6 +48,7 @@ export default function RegisterPage() {
 
   async function handleSubmit(e) {
     e.preventDefault();
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
     setError('');
     if (!validateForm()) return;
     setSubmitting(true);
@@ -57,6 +59,7 @@ export default function RegisterPage() {
         phone: form.phone,
         email: form.email.trim(),
         password: form.password,
+        marketingEmailsAllowed: form.marketingEmailsAllowed,
       });
       navigate('/', { replace: true });
     } catch (err) {
@@ -149,6 +152,15 @@ export default function RegisterPage() {
               onChange={(e) => updateField('password', e.target.value)}
             />
             {fieldErrors.password && <small className="field-error">{fieldErrors.password}</small>}
+          </label>
+
+          <label className="consent-checkbox">
+            <input
+              type="checkbox"
+              checked={form.marketingEmailsAllowed}
+              onChange={(e) => updateField('marketingEmailsAllowed', e.target.checked)}
+            />
+            <span>BSCO kampanya, indirim ve yeni ürün e-postalarını almak istiyorum.</span>
           </label>
 
           {error && (

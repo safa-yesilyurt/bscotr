@@ -77,6 +77,7 @@ export default function PhoneInput({ value, onChange, disabled = false }) {
             placeholder="Ülke seçin..."
             disabled={disabled}
             hideLabel
+            openOnFocus={false}
             onChange={updateCountry}
           />
         </div>

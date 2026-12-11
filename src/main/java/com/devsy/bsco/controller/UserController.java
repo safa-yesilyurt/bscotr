@@ -2,6 +2,7 @@ package com.devsy.bsco.controller;
 
 import com.devsy.bsco.dto.UserRequest;
 import com.devsy.bsco.dto.UserResponse;
+import com.devsy.bsco.dto.MarketingPreferenceRequest;
 import com.devsy.bsco.service.UserService;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import jakarta.validation.Valid;
@@ -14,6 +15,7 @@ import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
@@ -62,6 +64,14 @@ public class UserController {
 	@PutMapping("/me")
 	public UserResponse updateMe(@AuthenticationPrincipal Jwt principal, @Valid @RequestBody UserRequest request) {
 		return UserResponse.from(userService.update(userService.findByEmail(principal.getSubject()).getId(), request));
+	}
+
+	@PatchMapping("/me/marketing-preference")
+	public UserResponse updateMarketingPreference(
+			@AuthenticationPrincipal Jwt principal,
+			@Valid @RequestBody MarketingPreferenceRequest request) {
+		return UserResponse.from(userService.updateMarketingPreference(
+				userService.findByEmail(principal.getSubject()).getId(), request.allowed()));
 	}
 
 	@DeleteMapping("/me")

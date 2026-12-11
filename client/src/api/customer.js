@@ -65,6 +65,13 @@ export function createPurchase(payload) {
   }).then(normalizeOrder);
 }
 
+export function validateDiscountCoupon(code) {
+  return apiRequest('/api/coupons/validate', {
+    method: 'POST',
+    body: { code },
+  });
+}
+
 export async function getPurchases() {
   const orders = await apiRequest('/api/orders');
   return Array.isArray(orders) ? orders.map(normalizeOrder) : orders;

@@ -110,8 +110,21 @@ export async function apiRequest(path, options = {}) {
     if (response.status === 401 && hasAuthToken) {
       window.dispatchEvent(new Event('bsco-auth-expired'));
     }
+    const endpoint = path.split('?')[0];
+    const couponValidation = endpoint === '/api/coupons/validate';
+    const passwordResetConfirmation = endpoint === '/api/auth/password-reset/confirm';
+    const message = (couponValidation || passwordResetConfirmation) && response.status === 400
+      ? (
+          payload?.detail
+          || payload?.message
+          || payload?.title
+          || (couponValidation
+            ? 'İndirim kodu geçerli değil. Kodu ve kullanım durumunu kontrol edin.'
+            : 'Şifre yenileme bağlantısı geçersiz veya süresi dolmuş. Yeni bağlantı isteyin.')
+        )
+      : getApiErrorMessage(response.status, path, hasAuthToken);
     throw new ApiError(
-      getApiErrorMessage(response.status, path, hasAuthToken),
+      message,
       response.status,
       payload
     );

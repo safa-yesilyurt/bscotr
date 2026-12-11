@@ -13,12 +13,14 @@ import com.devsy.bsco.model.Role;
 import com.devsy.bsco.model.User;
 import com.devsy.bsco.repository.CustomerOrderRepository;
 import com.devsy.bsco.repository.ProductRepository;
+import org.springframework.beans.factory.annotation.Autowired;
 import com.devsy.bsco.validation.TurkishAddressValidator;
-import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
@@ -30,7 +32,6 @@ import java.util.UUID;
 
 @Service
 @Transactional
-@RequiredArgsConstructor
 public class OrderService {
 	private static final BigDecimal MAX_ORDER_TOTAL = new BigDecimal("9999999999.99");
 	private static final Duration BANK_TRANSFER_PAYMENT_WINDOW = Duration.ofHours(1);
@@ -39,6 +40,39 @@ public class OrderService {
 	private final ProductRepository productRepository;
 	private final NotificationService notificationService;
 	private final TurkishAddressValidator addressValidator;
+	private final DiscountCouponService discountCouponService;
+	private final EmailService emailService;
+
+	public OrderService(CustomerOrderRepository orderRepository,
+			ProductRepository productRepository,
+			NotificationService notificationService,
+			TurkishAddressValidator addressValidator) {
+		this(orderRepository, productRepository, notificationService, addressValidator, null, null);
+	}
+
+	public OrderService(CustomerOrderRepository orderRepository,
+			ProductRepository productRepository,
+			NotificationService notificationService,
+			TurkishAddressValidator addressValidator,
+			DiscountCouponService discountCouponService) {
+		this(orderRepository, productRepository, notificationService, addressValidator,
+				discountCouponService, null);
+	}
+
+	@Autowired
+	public OrderService(CustomerOrderRepository orderRepository,
+			ProductRepository productRepository,
+			NotificationService notificationService,
+			TurkishAddressValidator addressValidator,
+			DiscountCouponService discountCouponService,
+			EmailService emailService) {
+		this.orderRepository = orderRepository;
+		this.productRepository = productRepository;
+		this.notificationService = notificationService;
+		this.addressValidator = addressValidator;
+		this.discountCouponService = discountCouponService;
+		this.emailService = emailService;
+	}
 
 	public OrderResponse create(User customer, OrderRequest request) {
 		if (request.paymentMethod() != PaymentMethod.BANK_TRANSFER) {
@@ -82,17 +116,33 @@ public class OrderService {
 			item.setProductName(product.getName());
 			item.setSize(size);
 			item.setQuantity(requestItem.quantity());
-			item.setUnitPrice(product.getPrice());
+			item.setUnitPrice(product.getEffectivePrice());
 			order.addItem(item);
-			total = total.add(product.getPrice().multiply(BigDecimal.valueOf(requestItem.quantity())));
+			total = total.add(product.getEffectivePrice().multiply(BigDecimal.valueOf(requestItem.quantity())));
 			if (total.compareTo(MAX_ORDER_TOTAL) > 0) {
 				throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Order total exceeds the supported limit");
 			}
 		}
 
-		BigDecimal discount = total.multiply(new BigDecimal("0.05")).setScale(2, RoundingMode.HALF_UP);
+		BigDecimal bankTransferDiscount = total.multiply(new BigDecimal("0.05"))
+				.setScale(2, RoundingMode.HALF_UP);
+		int couponPercent = discountCouponService != null && request.discountCode() != null
+				&& !request.discountCode().isBlank()
+				? discountCouponService.getValidPercent(request.discountCode())
+				: 0;
+		BigDecimal couponDiscount = BigDecimal.ZERO;
+		if (couponPercent > 0) {
+			couponDiscount = total.multiply(BigDecimal.valueOf(couponPercent))
+					.divide(new BigDecimal("100"), 2, RoundingMode.HALF_UP);
+			couponDiscount = couponDiscount.min(total.subtract(bankTransferDiscount));
+		}
+		BigDecimal discount = bankTransferDiscount.add(couponDiscount).min(total)
+				.setScale(2, RoundingMode.HALF_UP);
 		order.setSubtotalAmount(total);
 		order.setDiscountAmount(discount);
+		order.setBankTransferDiscountAmount(bankTransferDiscount);
+		order.setCouponDiscountAmount(couponDiscount);
+		order.setCouponCode(couponPercent > 0 ? request.discountCode().trim().toUpperCase(java.util.Locale.ROOT) : null);
 		order.setTotalAmount(total.subtract(discount));
 		CustomerOrder saved = orderRepository.save(order);
 		notificationService.createForAdmin("NEW_ORDER", "Yeni sipariş geldi",
@@ -201,12 +251,38 @@ public class OrderService {
 		String trackingText = saved.getTrackingCode() == null ? "" : " Kargo kodu: " + saved.getTrackingCode();
 		boolean justCompleted = previousStatus != OrderStatus.COMPLETED
 				&& saved.getStatus() == OrderStatus.COMPLETED;
-		notificationService.createForUser(saved.getUser(), "ORDER_STATUS",
+		boolean justShipped = previousStatus != OrderStatus.SHIPPED
+				&& saved.getStatus() == OrderStatus.SHIPPED;
+		if (justShipped) {
+			notificationService.createForUserInApp(saved.getUser(), "ORDER_STATUS",
+					"Siparişiniz kargoya verildi",
+					"Siparişiniz kargoya verildi. Kargo takip kodu: " + saved.getTrackingCode(),
+					"/hesabim?tab=orders&orderId=" + saved.getId());
+		} else {
+			notificationService.createForUser(saved.getUser(), "ORDER_STATUS",
 				justCompleted ? "Siparişiniz tamamlandı" : "Siparişiniz güncellendi",
 				justCompleted
 						? "Ürünlerinizi değerlendirerek deneyiminizi paylaşın."
 						: "Sipariş durumu: " + saved.getStatus().name() + "." + trackingText,
 				"/hesabim?tab=orders&orderId=" + saved.getId());
+		}
+		if (justShipped && emailService != null) {
+			String recipient = saved.getUser().getEmail();
+			String name = saved.getUser().getName();
+			String trackingCode = saved.getTrackingCode();
+			Runnable sendEmail = () -> emailService.sendShipmentUpdateAsync(
+					recipient, name, trackingCode);
+			if (TransactionSynchronizationManager.isSynchronizationActive()) {
+				TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+					@Override
+					public void afterCommit() {
+						sendEmail.run();
+					}
+				});
+			} else {
+				sendEmail.run();
+			}
+		}
 		return saved;
 	}
 

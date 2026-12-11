@@ -14,14 +14,36 @@ function toProductRequest(product) {
     name: product.name,
     description: product.description,
     price: product.price,
+    discountPrice: product.discountPrice || null,
     images: product.images || [],
     sizesAndStocks: product.stock || product.sizesAndStocks,
   };
 }
 
 export async function getProducts() {
+  const cacheKey = 'bsco_products_cache';
+  const cacheMaxAge = 5 * 60 * 1000;
+  try {
+    const cached = JSON.parse(localStorage.getItem(cacheKey) || 'null');
+    if (Array.isArray(cached?.data) && Date.now() - Number(cached.timestamp) < cacheMaxAge) {
+      return cached.data.map(normalizeProduct);
+    }
+    if (Array.isArray(cached)) {
+      return cached.map(normalizeProduct);
+    }
+  } catch {
+    // Ignore malformed cache data.
+  }
   const products = await apiRequest('/api/products', { auth: false });
-  return Array.isArray(products) ? products.map(normalizeProduct) : products;
+  const normalized = Array.isArray(products) ? products.map(normalizeProduct) : products;
+  if (Array.isArray(products)) {
+    try {
+      localStorage.setItem(cacheKey, JSON.stringify({ timestamp: Date.now(), data: products }));
+    } catch {
+      // Ignore storage quota errors.
+    }
+  }
+  return normalized;
 }
 
 export async function getProduct(id) {

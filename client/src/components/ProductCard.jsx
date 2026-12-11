@@ -78,6 +78,7 @@ export default function ProductCard({
           src={product.imageUrl || FALLBACK_IMAGE}
           alt={`${product.name} balık abiye`}
           loading="lazy"
+          decoding="async"
           onError={(e) => {
             if (e.currentTarget.src !== FALLBACK_IMAGE) {
               e.currentTarget.src = FALLBACK_IMAGE;
@@ -121,7 +122,15 @@ export default function ProductCard({
           {product.name}
         </h3>
         <p>{product.description || 'Özel tasarım koleksiyon'}</p>
-        <span className="price">{formatCurrency(product.price)}</span>
+        <span className="price">
+          {product.discountPrice && Number(product.discountPrice) < Number(product.price) ? (
+            <>
+              <span className="product-price-original">{formatCurrency(product.price)}</span>
+              <strong className="product-price-discount">{formatCurrency(product.discountPrice)}</strong>
+              <small className="product-discount-badge">%{product.discountPercent} indirim</small>
+            </>
+          ) : formatCurrency(product.price)}
+        </span>
         <div className="size-picker">
           <div className="size-picker-head">
             <span>Beden seçin</span>

@@ -144,7 +144,7 @@ public class SecurityConfiguration {
 				.cors(cors -> {})
 				.sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
 				.authorizeHttpRequests(authorize -> authorize
-						.requestMatchers("/api/auth/**", "/error", "/v3/api-docs/**", "/swagger-ui/**",
+						.requestMatchers("/api/auth/**", "/api/marketing/unsubscribe", "/error", "/v3/api-docs/**", "/swagger-ui/**",
 								"/swagger-ui.html", "/api/site-content", "/api/contact", "/media/**").permitAll()
 						.requestMatchers(org.springframework.http.HttpMethod.GET, "/api/products/**").permitAll()
 						.requestMatchers(org.springframework.http.HttpMethod.GET, "/api/reviews/**").permitAll()

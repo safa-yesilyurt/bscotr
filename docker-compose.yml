@@ -23,6 +23,8 @@ services:
     restart: unless-stopped
     environment:
       SPRING_PROFILES_ACTIVE: prod
+      TZ: Europe/Istanbul
+      JAVA_TOOL_OPTIONS: -Duser.timezone=Europe/Istanbul
       DB_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-bsco}
       DB_USERNAME: ${POSTGRES_USER:-postgres}
       DB_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set}
@@ -39,15 +41,7 @@ services:
       MEDIA_UPLOAD_DIR: /app/uploads
       CORS_ALLOWED_ORIGINS: https://bsco.tr,https://www.bsco.tr
       APP_BASE_URL: https://bsco.tr
-      MAIL_ENABLED: "false"
-      MAIL_FROM: ${MAIL_FROM:-noreply@localhost}
-      MAIL_HOST: ${MAIL_HOST:-}
-      MAIL_PORT: ${MAIL_PORT:-587}
-      MAIL_USERNAME: ${MAIL_USERNAME:-}
-      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
-      MAIL_PROTOCOL: ${MAIL_PROTOCOL:-smtp}
-      MAIL_SMTP_AUTH: ${MAIL_SMTP_AUTH:-true}
-      MAIL_STARTTLS: ${MAIL_STARTTLS:-true}
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
     volumes:
       - media-data:/app/uploads
     depends_on:

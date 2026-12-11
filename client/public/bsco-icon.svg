@@ -1,4 +1,4 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="104" fill="#f1e8da"/>
-  <text x="256" y="300" fill="#3f352f" font-family="Georgia,'Times New Roman',serif" font-size="132" font-weight="400" letter-spacing="18" text-anchor="middle">BSCO</text>
+  <rect width="512" height="512" rx="104" fill="#fbf9f4"/>
+  <text x="256" y="300" fill="#3f352f" font-family="Georgia,'Times New Roman',serif" font-size="132" font-weight="500" letter-spacing="8" text-anchor="middle">BSCO</text>
 </svg>

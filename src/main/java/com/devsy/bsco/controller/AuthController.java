@@ -2,6 +2,8 @@ package com.devsy.bsco.controller;
 
 import com.devsy.bsco.dto.AuthResponse;
 import com.devsy.bsco.dto.LoginRequest;
+import com.devsy.bsco.dto.PasswordResetConfirmRequest;
+import com.devsy.bsco.dto.PasswordResetRequest;
 import com.devsy.bsco.dto.RegisterRequest;
 import com.devsy.bsco.dto.UserResponse;
 import com.devsy.bsco.service.AuthService;
@@ -29,5 +31,19 @@ public class AuthController {
 	@PostMapping("/login")
 	public AuthResponse login(@Valid @RequestBody LoginRequest request) {
 		return authService.login(request);
+	}
+
+	@PostMapping("/password-reset/request")
+	public ResponseEntity<Void> requestPasswordReset(
+			@Valid @RequestBody PasswordResetRequest request) {
+		authService.requestPasswordReset(request);
+		return ResponseEntity.noContent().build();
+	}
+
+	@PostMapping("/password-reset/confirm")
+	public ResponseEntity<Void> confirmPasswordReset(
+			@Valid @RequestBody PasswordResetConfirmRequest request) {
+		authService.resetPassword(request);
+		return ResponseEntity.noContent().build();
 	}
 }

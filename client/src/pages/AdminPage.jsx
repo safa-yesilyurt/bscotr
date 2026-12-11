@@ -5,6 +5,10 @@ import {
   getAdminProducts,
   getAdminDashboard,
   updateAdminUser,
+  getAdminCoupons,
+  createAdminCoupon,
+  updateAdminCoupon,
+  deleteAdminCoupon,
 } from '../api/admin';
 import {
   createProduct,
@@ -15,6 +19,7 @@ import { uploadMedia } from '../api/siteContent';
 import { deleteUser, getAllUsers } from '../api/users';
 import AdminModerationTab from '../components/admin/AdminModerationTab';
 import AdminOrdersTab from '../components/admin/AdminOrdersTab';
+import AdminCampaignTab from '../components/admin/AdminCampaignTab';
 import SiteContentEditorTab from '../components/admin/SiteContentEditorTab';
 import PhoneInput, { isValidPhoneNumber } from '../components/PhoneInput';
 import SearchableSelect from '../components/SearchableSelect';
@@ -24,6 +29,9 @@ import {
   FALLBACK_IMAGE,
   SIZES,
   formatCurrency,
+  formatDate,
+  formatDateTimeLocal,
+  dateTimeLocalToIso,
   getTotalStock,
 } from '../utils/format';
 import {
@@ -38,6 +46,8 @@ const MAX_PRODUCT_IMAGE_SIZE = 5 * 1024 * 1024;
 const EMPTY_PRODUCT_FORM = {
   name: '',
   price: '',
+  discountPrice: '',
+  discountPercent: '',
   description: '',
   imagePath: '',
   imageUrl: '',
@@ -48,7 +58,7 @@ export default function AdminPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const tabParam = searchParams.get('tab');
   const [activeTab, setActiveTab] = useState(
-    ['content', 'products', 'orders', 'users', 'moderation'].includes(tabParam)
+    ['content', 'products', 'coupons', 'campaign', 'orders', 'users', 'moderation'].includes(tabParam)
       ? tabParam
       : 'content'
   );
@@ -57,7 +67,7 @@ export default function AdminPage() {
   const { notifyProductsChanged } = useCart();
 
   useEffect(() => {
-    if (['content', 'products', 'orders', 'users', 'moderation'].includes(tabParam)) {
+    if (['content', 'products', 'coupons', 'campaign', 'orders', 'users', 'moderation'].includes(tabParam)) {
       setActiveTab(tabParam);
     }
   }, [tabParam]);
@@ -87,6 +97,20 @@ export default function AdminPage() {
   const [productSaving, setProductSaving] = useState(false);
   const [productUploading, setProductUploading] = useState(false);
   const [productFeedback, setProductFeedback] = useState({ type: '', text: '' });
+
+  // Coupons state
+  const [coupons, setCoupons] = useState([]);
+  const [couponsLoading, setCouponsLoading] = useState(false);
+  const [couponsError, setCouponsError] = useState('');
+  const [editingCouponId, setEditingCouponId] = useState(null);
+  const [couponForm, setCouponForm] = useState({
+    code: '',
+    percent: '',
+    active: true,
+    expiresAt: '',
+  });
+  const [couponSaving, setCouponSaving] = useState(false);
+  const [couponFeedback, setCouponFeedback] = useState({ type: '', text: '' });
 
   // Users state
   const [users, setUsers] = useState([]);
@@ -128,6 +152,19 @@ export default function AdminPage() {
     }
   }, []);
 
+  const loadCoupons = useCallback(async () => {
+    setCouponsLoading(true);
+    setCouponsError('');
+    try {
+      const data = await getAdminCoupons();
+      setCoupons(Array.isArray(data) ? data : []);
+    } catch (err) {
+      setCouponsError(err.message);
+    } finally {
+      setCouponsLoading(false);
+    }
+  }, []);
+
   const loadUsers = useCallback(async () => {
     if (!usersLoaded.current) setUsersLoading(true);
     setUsersError('');
@@ -151,13 +188,22 @@ export default function AdminPage() {
     if (activeTab === 'users') {
       loadUsers();
     }
-  }, [activeTab, loadUsers]);
+    if (activeTab === 'coupons') {
+      loadCoupons();
+    }
+  }, [activeTab, loadUsers, loadCoupons]);
 
   function startEditProduct(product) {
     setEditingProductId(product.id);
+    const discountPrice = product.discountPrice != null ? String(product.discountPrice) : '';
+    const discountPercent = product.discountPercent != null
+      ? String(product.discountPercent)
+      : '';
     setProductForm({
       name: product.name || '',
       price: String(product.price ?? ''),
+      discountPrice,
+      discountPercent,
       description: product.description || '',
       imagePath: product.images?.[0]?.startsWith('/media/') ? product.images[0] : '',
       imageUrl: product.imageUrl || '',
@@ -203,12 +249,23 @@ export default function AdminPage() {
       setProductFeedback({ type: 'error', text: 'Ürün kaydetmeden önce görsel dosyası yükleyin.' });
       return;
     }
+    const price = Number(productForm.price);
+    const discountPrice = productForm.discountPrice ? Number(productForm.discountPrice) : null;
+    if (!Number.isFinite(price) || price <= 0) {
+      setProductFeedback({ type: 'error', text: 'Geçerli bir normal fiyat girin.' });
+      return;
+    }
+    if (discountPrice != null && (!Number.isFinite(discountPrice) || discountPrice <= 0 || discountPrice >= price)) {
+      setProductFeedback({ type: 'error', text: 'İndirimli fiyat normal fiyattan düşük olmalıdır.' });
+      return;
+    }
     setProductSaving(true);
     setProductFeedback({ type: '', text: '' });
 
     const payload = {
       name: productForm.name.trim(),
-      price: Number(productForm.price),
+      price,
+      discountPrice,
       description: productForm.description.trim(),
       images: productForm.imagePath ? [productForm.imagePath] : [],
       stock: SIZES.reduce(
@@ -236,6 +293,76 @@ export default function AdminPage() {
     } finally {
       setProductSaving(false);
     }
+  }
+
+  function startEditCoupon(coupon) {
+      setEditingCouponId(coupon.id);
+      setCouponForm({
+        code: coupon.code || '',
+        percent: String(coupon.percent ?? ''),
+        active: coupon.active !== false,
+        expiresAt: formatDateTimeLocal(coupon.expiresAt),
+      });
+      setCouponFeedback({ type: '', text: '' });
+    }
+
+    function resetCouponForm() {
+      setEditingCouponId(null);
+      setCouponForm({ code: '', percent: '', active: true, expiresAt: '' });
+      setCouponFeedback({ type: '', text: '' });
+    }
+
+  async function handleCouponSubmit(e) {
+      e.preventDefault();
+      const percent = Number(couponForm.percent);
+      if (!couponForm.code.trim() || !Number.isInteger(percent) || percent < 1 || percent > 90) {
+        setCouponFeedback({ type: 'error', text: 'Kod girin ve indirim oranını 1-90 arasında seçin.' });
+        return;
+      }
+      setCouponSaving(true);
+      setCouponFeedback({ type: '', text: '' });
+      const expiresAt = couponForm.expiresAt
+        ? dateTimeLocalToIso(couponForm.expiresAt)
+        : null;
+      if (couponForm.expiresAt && !expiresAt) {
+        setCouponFeedback({
+          type: 'error',
+          text: 'Geçerli bir son kullanım tarihi ve saati girin (Türkiye saati).',
+        });
+        return;
+      }
+      const payload = {
+        code: couponForm.code.trim(),
+        percent,
+        active: couponForm.active,
+        expiresAt,
+      };
+      try {
+        if (editingCouponId) {
+          await updateAdminCoupon(editingCouponId, payload);
+          setCouponFeedback({ type: 'success', text: 'İndirim kodu güncellendi.' });
+        } else {
+          await createAdminCoupon(payload);
+          setCouponFeedback({ type: 'success', text: 'İndirim kodu oluşturuldu.' });
+        }
+        resetCouponForm();
+        await loadCoupons();
+      } catch (err) {
+        setCouponFeedback({ type: 'error', text: err.message });
+      } finally {
+        setCouponSaving(false);
+      }
+    }
+
+  async function handleDeleteCoupon(coupon) {
+      if (!window.confirm(`"${coupon.code}" indirim kodunu silmek istiyor musunuz?`)) return;
+      try {
+        await deleteAdminCoupon(coupon.id);
+        if (editingCouponId === coupon.id) resetCouponForm();
+        await loadCoupons();
+      } catch (err) {
+        setCouponFeedback({ type: 'error', text: err.message });
+      }
   }
 
   async function handleDeactivateProduct(product) {
@@ -409,6 +536,24 @@ export default function AdminPage() {
         <button
           type="button"
           role="tab"
+          aria-selected={activeTab === 'coupons'}
+          className={`filter-button${activeTab === 'coupons' ? ' active' : ''}`}
+          onClick={() => switchAdminTab('coupons')}
+        >
+          İndirim Kodları <span>{coupons.length}</span>
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'campaign'}
+          className={`filter-button${activeTab === 'campaign' ? ' active' : ''}`}
+          onClick={() => switchAdminTab('campaign')}
+        >
+          Kampanya E-postası
+        </button>
+        <button
+          type="button"
+          role="tab"
           aria-selected={activeTab === 'orders'}
           className={`filter-button${activeTab === 'orders' ? ' active' : ''}`}
           onClick={() => switchAdminTab('orders')}
@@ -438,6 +583,7 @@ export default function AdminPage() {
 
       <div key={activeTab} className="admin-tab-content">
         {activeTab === 'content' && <SiteContentEditorTab />}
+        {activeTab === 'campaign' && <AdminCampaignTab isActive={activeTab === 'campaign'} />}
 
         {activeTab === 'products' && (
           <section className="dashboard-section admin-products-layout">
@@ -465,18 +611,81 @@ export default function AdminPage() {
               />
             </label>
 
-            <label>
-              Fiyat (₺)
-              <input
-                type="number"
-                required
-                min="0"
-                step="0.01"
-                placeholder="Fiyat girin"
-                value={productForm.price}
-                onChange={(e) => setProductForm((p) => ({ ...p, price: e.target.value }))}
-              />
-            </label>
+            <div className="admin-price-grid">
+              <label>
+                Normal Fiyat (₺)
+                <input
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  required
+                  placeholder="Ürünün indirimsiz fiyatı"
+                  value={productForm.price}
+                  onChange={(e) => {
+                    const price = e.target.value;
+                    setProductForm((p) => {
+                      const percent = Number(p.discountPercent);
+                      const discountPrice = price && percent > 0
+                        ? (Number(price) * (100 - percent) / 100).toFixed(2)
+                        : p.discountPrice;
+                      return { ...p, price, discountPrice };
+                    });
+                  }}
+                />
+              </label>
+              <label>
+                İndirimli Fiyat (₺)
+                <input
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  value={productForm.discountPrice}
+                  onChange={(e) => {
+                    const discountPrice = e.target.value;
+                    setProductForm((p) => {
+                      const price = Number(p.price);
+                      const sale = Number(discountPrice);
+                      if (price > 0 && sale > 0 && sale < price) {
+                        const percent = Math.min(
+                          90,
+                          Math.max(1, Math.round((1 - sale / price) * 100)),
+                        );
+                        return { ...p, discountPrice, discountPercent: String(percent) };
+                      }
+                      return {
+                        ...p,
+                        discountPrice,
+                        discountPercent: discountPrice === '' ? '' : p.discountPercent,
+                      };
+                    });
+                  }}
+                />
+              </label>
+              <label>
+                İndirim Oranı (%)
+                <input
+                  type="number"
+                  min="1"
+                  max="90"
+                  step="1"
+                  placeholder="Örn. 30"
+                  value={productForm.discountPercent}
+                  onChange={(e) => {
+                    const rawPercent = e.target.value;
+                    const discountPercent = rawPercent === ''
+                      ? ''
+                      : String(Math.min(90, Math.max(1, Number(rawPercent))));
+                    setProductForm((p) => {
+                      const price = Number(p.price);
+                      const nextDiscountPrice = price > 0 && Number(discountPercent) > 0
+                        ? (price * (100 - Number(discountPercent)) / 100).toFixed(2)
+                        : '';
+                      return { ...p, discountPercent, discountPrice: nextDiscountPrice };
+                    });
+                  }}
+                />
+              </label>
+            </div>
 
             <label>
               Açıklama / Kumaş &amp; Koleksiyon Detayı
@@ -615,7 +824,26 @@ export default function AdminPage() {
                             {product.active === false ? 'Pasif' : 'Aktif'}
                           </span>
                         </div>
-                        <strong>{formatCurrency(product.price)}</strong>
+                        <div>
+                          {product.discountPrice && Number(product.discountPrice) < Number(product.price) && (
+                            <>
+                              <small className="product-price-original admin-original-price">
+                                {formatCurrency(product.price)}
+                              </small>
+                              <strong className="product-price-discount">
+                                {formatCurrency(product.discountPrice)}
+                              </strong>
+                            </>
+                          )}
+                          {(!product.discountPrice || Number(product.discountPrice) >= Number(product.price)) && (
+                            <strong>{formatCurrency(product.price)}</strong>
+                          )}
+                          {product.discountPercent != null && (
+                            <small className="product-discount-badge admin-discount-badge">
+                              %{product.discountPercent} indirim
+                            </small>
+                          )}
+                        </div>
                       </div>
                       <p className="muted-copy">{product.description || '—'}</p>
                       <div className="admin-stock-pills">
@@ -665,6 +893,117 @@ export default function AdminPage() {
               </div>
             )}
           </div>
+          </section>
+        )}
+
+        {activeTab === 'coupons' && (
+          <section className="dashboard-section admin-products-layout">
+            <form className="editorial-form admin-form-card" onSubmit={handleCouponSubmit}>
+              <div className="admin-form-head">
+                <p className="eyebrow">
+                  {editingCouponId ? 'İndirim Kodunu Düzenle' : 'Yeni İndirim Kodu'}
+                </p>
+                {editingCouponId && (
+                  <button type="button" className="text-link-btn" onClick={resetCouponForm}>
+                    Vazgeç
+                  </button>
+                )}
+              </div>
+
+              <label>
+                İndirim Kodu
+                <input
+                  type="text"
+                  required
+                  maxLength={40}
+                  placeholder="Örn. YAZ2026"
+                  value={couponForm.code}
+                  onChange={(e) => setCouponForm((p) => ({ ...p, code: e.target.value.toUpperCase() }))}
+                />
+              </label>
+              <label>
+                İndirim Oranı (%)
+                <input
+                  type="number"
+                  required
+                  min="1"
+                  max="90"
+                  value={couponForm.percent}
+                  onChange={(e) => setCouponForm((p) => ({ ...p, percent: e.target.value }))}
+                />
+              </label>
+              <label className="coupon-expiry-field">
+                <span className="coupon-expiry-title">Son kullanım <span>İSTEĞE BAĞLI</span></span>
+                <span className="coupon-expiry-control">
+                  <input
+                    type="datetime-local"
+                    value={couponForm.expiresAt}
+                    onChange={(e) => setCouponForm((p) => ({ ...p, expiresAt: e.target.value }))}
+                  />
+                </span>
+                <small className="coupon-expiry-hint">Tarih ve saat Türkiye saatine göre uygulanır.</small>
+              </label>
+              <label className="stock-input-box">
+                <span>Kodu Aktifleştir</span>
+                <input
+                  type="checkbox"
+                  checked={couponForm.active}
+                  onChange={(e) => setCouponForm((p) => ({ ...p, active: e.target.checked }))}
+                />
+              </label>
+              {couponFeedback.text && (
+                <p className={`feedback-msg ${couponFeedback.type}`}>{couponFeedback.text}</p>
+              )}
+              <button type="submit" className="button button-dark" disabled={couponSaving}>
+                {couponSaving
+                  ? 'Kaydediliyor...'
+                  : editingCouponId
+                    ? 'Değişiklikleri Kaydet'
+                    : 'İndirim Kodu Oluştur'}
+              </button>
+            </form>
+
+            <div className="admin-list-col">
+              <p className="eyebrow">Tanımlı İndirim Kodları</p>
+              {couponsLoading ? (
+                <div className="state-box"><p className="muted-copy">Kodlar yükleniyor...</p></div>
+              ) : couponsError ? (
+                <div className="state-box state-box-error"><p>{couponsError}</p></div>
+              ) : coupons.length === 0 ? (
+                <div className="state-box"><p className="muted-copy">Henüz indirim kodu tanımlanmamış.</p></div>
+              ) : (
+                <div className="admin-product-list">
+                  {coupons.map((coupon) => (
+                    <article key={coupon.id} className="admin-product-row">
+                      <div className="admin-product-body" style={{ width: '100%' }}>
+                        <div className="admin-product-top">
+                          <div>
+                            <h3>{coupon.code}</h3>
+                            <span className={`status-badge ${coupon.active ? 'status-completed' : 'status-cancelled'}`}>
+                              {coupon.active ? 'Aktif' : 'Pasif'}
+                            </span>
+                          </div>
+                          <strong>%{coupon.percent}</strong>
+                        </div>
+                        <p className="muted-copy">
+                          {coupon.expiresAt
+                            ? `Son kullanım: ${formatDate(coupon.expiresAt)}`
+                            : 'Son kullanım tarihi yok'}
+                        </p>
+                        <div className="admin-row-actions">
+                          <button type="button" className="text-link-btn" onClick={() => startEditCoupon(coupon)}>
+                            Düzenle
+                          </button>
+                          <button type="button" className="text-link-btn danger" onClick={() => handleDeleteCoupon(coupon)}>
+                            Sil
+                          </button>
+                        </div>
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              )}
+            </div>
           </section>
         )}
 

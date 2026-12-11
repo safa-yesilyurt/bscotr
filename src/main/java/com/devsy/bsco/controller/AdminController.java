@@ -4,6 +4,11 @@ import com.devsy.bsco.dto.AdminDashboardResponse;
 import com.devsy.bsco.dto.AdminOrderResponse;
 import com.devsy.bsco.dto.AdminReviewResponse;
 import com.devsy.bsco.dto.ContactMessageResponse;
+import com.devsy.bsco.dto.DiscountCouponRequest;
+import com.devsy.bsco.dto.DiscountCouponResponse;
+import com.devsy.bsco.dto.CampaignSendResponse;
+import com.devsy.bsco.dto.CampaignTemplateRequest;
+import com.devsy.bsco.dto.CampaignTemplateResponse;
 import com.devsy.bsco.dto.OrderStatusRequest;
 import com.devsy.bsco.dto.ProductRating;
 import com.devsy.bsco.dto.ProductResponse;
@@ -18,11 +23,14 @@ import com.devsy.bsco.service.ProductService;
 import com.devsy.bsco.service.ReviewService;
 import com.devsy.bsco.service.SiteContentService;
 import com.devsy.bsco.service.UserService;
+import com.devsy.bsco.service.DiscountCouponService;
+import com.devsy.bsco.service.MarketingService;
 import tools.jackson.databind.JsonNode;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -53,6 +61,8 @@ public class AdminController {
 	private final UserService userService;
 	private final ContactMessageService contactMessageService;
 	private final SiteContentService siteContentService;
+	private final DiscountCouponService discountCouponService;
+	private final MarketingService marketingService;
 
 	@GetMapping("/dashboard")
 	public AdminDashboardResponse dashboard() {
@@ -138,5 +148,45 @@ public class AdminController {
 	@PostMapping("/site-content/reset")
 	public JsonNode resetSiteContent() {
 		return siteContentService.reset();
+	}
+
+	@GetMapping("/coupons")
+	public List<DiscountCouponResponse> coupons() {
+		return discountCouponService.findAll();
+	}
+
+	@PostMapping("/coupons")
+	public ResponseEntity<DiscountCouponResponse> createCoupon(
+			@Valid @RequestBody DiscountCouponRequest request) {
+		return ResponseEntity.status(HttpStatus.CREATED).body(discountCouponService.create(request));
+	}
+
+	@PutMapping("/coupons/{id}")
+	public DiscountCouponResponse updateCoupon(
+			@PathVariable UUID id,
+			@Valid @RequestBody DiscountCouponRequest request) {
+		return discountCouponService.update(id, request);
+	}
+
+	@DeleteMapping("/coupons/{id}")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	public void deleteCoupon(@PathVariable UUID id) {
+		discountCouponService.delete(id);
+	}
+
+	@GetMapping("/campaign")
+	public CampaignTemplateResponse campaignTemplate() {
+		return marketingService.getTemplate();
+	}
+
+	@PutMapping("/campaign")
+	public CampaignTemplateResponse saveCampaignTemplate(
+			@Valid @RequestBody CampaignTemplateRequest request) {
+		return marketingService.saveTemplate(request);
+	}
+
+	@PostMapping("/campaign/send")
+	public CampaignSendResponse sendCampaign() {
+		return marketingService.sendCampaign();
 	}
 }

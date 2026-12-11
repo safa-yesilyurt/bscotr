@@ -99,6 +99,27 @@ class OrderServiceTests {
 	}
 
 	@Test
+	void chargesDiscountedProductPriceAndKeepsNormalPriceAsReference() {
+		UUID productId = UUID.randomUUID();
+		Product product = new Product();
+		product.setId(productId);
+		product.setName("Evening dress");
+		product.setPrice(new BigDecimal("1000.00"));
+		product.setDiscountPrice(new BigDecimal("800.00"));
+		product.setSizesAndStocks(new HashMap<>(Map.of("38", 2)));
+		when(addressValidator.isValid("İstanbul", "Kadıköy")).thenReturn(true);
+		when(productRepository.findByIdForUpdate(productId)).thenReturn(Optional.of(product));
+		when(orderRepository.save(any(CustomerOrder.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+		var response = service.create(completeCustomer(), new OrderRequest(
+				List.of(new OrderItemRequest(productId, "38", 1)), PaymentMethod.BANK_TRANSFER));
+
+		assertThat(response.subtotalAmount()).isEqualByComparingTo("800.00");
+		assertThat(response.discountAmount()).isEqualByComparingTo("40.00");
+		assertThat(response.totalAmount()).isEqualByComparingTo("760.00");
+	}
+
+	@Test
 	void rejectsLegacyUnsupportedPaymentMethod() {
 		var request = new OrderRequest(
 				List.of(new OrderItemRequest(UUID.randomUUID(), "38", 1)), PaymentMethod.CASH_ON_DELIVERY);

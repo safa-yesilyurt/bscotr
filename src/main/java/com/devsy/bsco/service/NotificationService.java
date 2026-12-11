@@ -26,6 +26,16 @@ public class NotificationService {
 	private final EmailService emailService;
 
 	public Notification createForUser(User user, String type, String title, String message, String link) {
+		Notification saved = saveForUser(user, type, title, message, link);
+		emailService.sendNotification(user.getEmail(), title, message, link);
+		return saved;
+	}
+
+	public Notification createForUserInApp(User user, String type, String title, String message, String link) {
+		return saveForUser(user, type, title, message, link);
+	}
+
+	private Notification saveForUser(User user, String type, String title, String message, String link) {
 		Notification notification = new Notification();
 		notification.setUser(user);
 		notification.setAudienceRole(Role.CUSTOMER);
@@ -33,9 +43,7 @@ public class NotificationService {
 		notification.setTitle(title);
 		notification.setMessage(message);
 		notification.setLink(link);
-		Notification saved = notificationRepository.save(notification);
-		emailService.sendNotification(user.getEmail(), title, message, link);
-		return saved;
+		return notificationRepository.save(notification);
 	}
 
 	public Notification createForAdmin(String type, String title, String message, String link) {

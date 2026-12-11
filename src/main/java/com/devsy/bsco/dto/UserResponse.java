@@ -15,7 +15,8 @@ public record UserResponse(
 		String address,
 		String city,
 		String district,
-		String postalCode) {
+		String postalCode,
+		boolean marketingEmailsAllowed) {
 
 	public static UserResponse from(User user) {
 		return new UserResponse(
@@ -28,6 +29,7 @@ public record UserResponse(
 				user.getAddress(),
 				user.getCity(),
 				user.getDistrict(),
-				user.getPostalCode());
+				user.getPostalCode(),
+				user.isMarketingEmailsAllowed());
 	}
 }

@@ -253,7 +253,15 @@ export default function ProductModal({ product, onClose }) {
           <p className="modal-detail">
             {product.description || 'Özel tasarım gece elbisesi'}
           </p>
-          <strong className="modal-price">{formatCurrency(product.price)}</strong>
+          <div className="modal-price">
+            {product.discountPrice && Number(product.discountPrice) < Number(product.price) ? (
+              <>
+                <span className="product-price-original">{formatCurrency(product.price)}</span>
+                <strong className="product-price-discount">{formatCurrency(product.discountPrice)}</strong>
+                <small className="product-discount-badge">%{product.discountPercent} indirim</small>
+              </>
+            ) : <strong>{formatCurrency(product.price)}</strong>}
+          </div>
 
           <div className="modal-size-picker">
             <div className="size-picker-head">

@@ -18,12 +18,12 @@ import HomePage from './pages/HomePage';
 import CollectionPage from './pages/CollectionPage';
 import LoginPage from './pages/LoginPage';
 import RegisterPage from './pages/RegisterPage';
+import UnsubscribePage from './pages/UnsubscribePage';
 
 function AppShell() {
   const location = useLocation();
   const announcementRef = useRef(null);
   const headerRef = useRef(null);
-  const previousPathRef = useRef(location.pathname);
 
   useEffect(() => {
     function syncOffsets() {
@@ -61,11 +61,13 @@ function AppShell() {
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'auto' });
+    if (document.activeElement instanceof HTMLElement) {
+      document.activeElement.blur();
+    }
+  }, [location.pathname]);
 
-    const pathChanged = previousPathRef.current !== location.pathname;
-    previousPathRef.current = location.pathname;
-    if (!pathChanged || !window.matchMedia('(max-width: 768px)').matches) return undefined;
-
+  useEffect(() => {
+    if (!window.matchMedia('(max-width: 768px)').matches) return undefined;
     const viewport = document.querySelector('meta[name="viewport"]');
     if (!viewport) return undefined;
     const originalContent = viewport.content;
@@ -73,8 +75,11 @@ function AppShell() {
     const timer = window.setTimeout(() => {
       viewport.content = originalContent;
     }, 50);
-    return () => window.clearTimeout(timer);
-  }, [location.pathname]);
+    return () => {
+      window.clearTimeout(timer);
+      viewport.content = originalContent;
+    };
+  }, [location.key]);
 
   useLayoutEffect(() => {
     const page = document.querySelector('.app-root > main');
@@ -82,7 +87,7 @@ function AppShell() {
     page.classList.remove('page-navigation-enter');
     void page.offsetWidth;
     page.classList.add('page-navigation-enter');
-  }, [location.pathname]);
+  }, [location.key]);
 
   return (
     <div className="app-root">
@@ -96,6 +101,7 @@ function AppShell() {
         <Route path="/contact" element={<HomePage />} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
+        <Route path="/unsubscribe" element={<UnsubscribePage />} />
         <Route path="/giris" element={<Navigate to="/login" replace />} />
         <Route path="/kayit" element={<Navigate to="/register" replace />} />
         <Route
