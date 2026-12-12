@@ -84,6 +84,7 @@ export default function PhoneInput({ value, onChange, disabled = false, invalid 
         <input
           type="tel"
           aria-label="Telefon numarası"
+          aria-invalid={invalid}
           autoComplete="tel-national"
           inputMode="tel"
           maxLength={14}

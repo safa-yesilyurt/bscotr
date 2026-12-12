@@ -5,6 +5,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.env.Environment;
+import org.springframework.core.env.Profiles;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.ProviderManager;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
@@ -124,9 +126,13 @@ public class SecurityConfiguration {
 
 	@Bean
 	CorsConfigurationSource corsConfigurationSource(
-			@Value("${CORS_ALLOWED_ORIGINS:http://localhost:5173,http://localhost:4173}") String allowedOrigins) {
+			@Value("${CORS_ALLOWED_ORIGINS:http://localhost:5173,http://localhost:4173}") String allowedOrigins,
+			Environment environment) {
 		CorsConfiguration configuration = new CorsConfiguration();
 		configuration.setAllowedOrigins(Arrays.stream(allowedOrigins.split(",")).map(String::trim).toList());
+		if (environment.acceptsProfiles(Profiles.of("local"))) {
+			configuration.setAllowedOriginPatterns(List.of("http://localhost:*", "http://127.0.0.1:*"));
+		}
 		configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
 		configuration.setAllowedHeaders(List.of("Authorization", "Content-Type"));
 		configuration.setExposedHeaders(List.of("Location"));

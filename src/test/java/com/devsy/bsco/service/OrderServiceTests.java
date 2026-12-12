@@ -99,6 +99,33 @@ class OrderServiceTests {
 	}
 
 	@Test
+	void createsGuestBankTransferOrderWithoutAUser() {
+		UUID productId = UUID.randomUUID();
+		Product product = new Product();
+		product.setId(productId);
+		product.setName("Guest evening dress");
+		product.setPrice(new BigDecimal("1000.00"));
+		product.setSizesAndStocks(new HashMap<>(Map.of("38", 2)));
+		when(addressValidator.isValid("İstanbul", "Kadıköy")).thenReturn(true);
+		when(productRepository.findByIdForUpdate(productId)).thenReturn(Optional.of(product));
+		when(orderRepository.save(any(CustomerOrder.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+		var guest = new OrderRequest.GuestOrderDetails(
+				"Ayse", "Yilmaz", "guest@example.com", "5551234567",
+				"Test adresi", "İstanbul", "Kadıköy", "34710");
+		var response = service.create(null, new OrderRequest(
+				List.of(new OrderItemRequest(productId, "38", 1)),
+				PaymentMethod.BANK_TRANSFER,
+				null,
+				guest));
+
+		assertThat(response.paymentMethod()).isEqualTo(PaymentMethod.BANK_TRANSFER);
+		assertThat(response.status()).isEqualTo(OrderStatus.WAITING_PAYMENT);
+		assertThat(response.totalAmount()).isEqualByComparingTo("950.00");
+		verify(orderRepository).save(any(CustomerOrder.class));
+	}
+
+	@Test
 	void chargesDiscountedProductPriceAndKeepsNormalPriceAsReference() {
 		UUID productId = UUID.randomUUID();
 		Product product = new Product();

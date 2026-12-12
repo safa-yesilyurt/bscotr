@@ -298,7 +298,12 @@ blockquote em { color: var(--ink); font-style: italic; }
 .checkout-address-required-title { color: var(--clay); font-size: 11px; font-weight: 600; letter-spacing: .04em; line-height: 1.5; }
 .checkout-address-required-copy { color: #77706a; font-size: 11px; line-height: 1.6; }
 .payment-methods { border: 0; display: grid; gap: 10px; margin: 20px 0; padding: 0; }
-.payment-methods legend { font-size: 10px; letter-spacing: .12em; margin-bottom: 10px; text-transform: uppercase; }
+.payment-methods legend {
+  font-size: 10px;
+  letter-spacing: .12em;
+  margin-bottom: 10px;
+  text-transform: uppercase;
+}
 .payment-option { align-items: center; border: 1px solid var(--line); cursor: pointer; display: flex; gap: 12px; padding: 13px 15px; }
 .payment-option.is-selected { border-color: var(--clay); background: rgba(107,76,59,.06); }
 .payment-option.is-disabled { background: rgba(23,22,21,.025); color: #77706a; cursor: not-allowed; }
@@ -390,7 +395,36 @@ blockquote em { color: var(--ink); font-style: italic; }
 .guest-place-order:hover:not(:disabled), .guest-place-order:focus-visible { background: linear-gradient(110deg, #6b4c3b, #80624f); box-shadow: 0 12px 24px rgba(51,43,36,.2); transform: translateY(-2px); }
 .guest-place-order:disabled { background: #c9c1b8; border-color: #c9c1b8; box-shadow: none; color: #fff; }
 .guest-place-order-arrow { align-items: center; border: 1px solid rgba(255,255,255,.32); border-radius: 50%; display: inline-flex; font-size: 16px; height: 30px; justify-content: center; line-height: 1; width: 30px; }
-.payment-selection-hint { color: #8a5b43; font-size: 11px; margin: 8px 0 0; text-align: center; }
+.payment-selection-hint {
+  align-items: center;
+  background: #f6ede6;
+  border: 1px solid rgba(107,76,59,.22);
+  border-radius: 2px;
+  color: #6b4c3b;
+  display: flex;
+  font-size: 11px;
+  font-weight: 600;
+  gap: 9px;
+  justify-content: center;
+  letter-spacing: .02em;
+  margin: 10px 0 0;
+  min-height: 44px;
+  padding: 9px 12px;
+  text-align: center;
+}
+.payment-selection-hint::before {
+  align-items: center;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  content: '!';
+  display: inline-flex;
+  flex: 0 0 20px;
+  font-size: 11px;
+  height: 20px;
+  justify-content: center;
+  line-height: 1;
+  width: 20px;
+}
 .guest-register-cue { background: #ebe3d8; border: 1px solid rgba(107,76,59,.14); margin-top: 18px; padding: 16px; text-align: center; }
 .guest-register-cue p { color: #665e57; font-size: 11px; line-height: 1.6; margin: 0 0 12px; }
 .guest-register-cue .button { width: 100%; }
@@ -424,6 +458,7 @@ blockquote em { color: var(--ink); font-style: italic; }
 .order-success-box > p:not(.eyebrow) { color: #665e57; font-size: 11px; line-height: 1.7; margin: 7px 0; }
 .order-success-box > p strong { color: var(--ink); font-weight: 600; }
 .order-success-link { align-items: center; background: var(--ink); border: 0; color: var(--paper); cursor: pointer; display: flex; font-family: inherit; font-size: 9px; justify-content: center; letter-spacing: .12em; margin-top: auto; padding: 14px 17px; text-transform: uppercase; transition: background .2s, transform .2s; width: 100%; }
+.order-success-box .order-continue-shopping { margin-top: 24px; }
 .order-success-link:hover, .order-success-link:focus-visible { background: var(--clay); transform: translateY(-1px); }
 .order-shipment-note { align-items: center; background: linear-gradient(115deg, #f3eee6, #faf8f3); border: 1px solid rgba(107,76,59,.12); border-left: 2px solid #9a7a5e; display: flex; gap: 12px; margin-top: 10px; padding: 13px 15px; }
 .order-shipment-note-icon { align-items: center; background: #e9e0d5; border: 1px solid rgba(107,76,59,.1); border-radius: 50%; color: #80624f; display: inline-flex; flex: 0 0 34px; height: 34px; justify-content: center; }
@@ -1346,7 +1381,12 @@ blockquote em { color: var(--ink); font-style: italic; }
   .faq-section { padding: 32px 20px 36px; }
   .faq-grid { gap: 12px; grid-template-columns: 1fr; }
   .faq-list { height: 288px; }
-  .faq-answer-panel { height: 160px; padding: 18px; }
+  .faq-answer-panel {
+    height: auto;
+    min-height: 160px;
+    overflow: visible;
+    padding: 18px;
+  }
   .faq-heading-note { font-size: 8px; }
   .site-footer-content { gap: 14px; }
   .footer-links { gap: 10px 16px; line-height: 1.7; }
@@ -1401,18 +1441,31 @@ blockquote em { color: var(--ink); font-style: italic; }
   .cart-panel.is-open { right: 16px; }
   .product-modal { padding: 12px; }
   .product-modal-card {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: clamp(150px, 28dvh, 230px) minmax(0, 1fr);
+    display: block;
     height: 84dvh;
     overflow-x: hidden;
+    overflow-y: auto;
     max-width: 520px;
     width: 100%;
   }
-  .product-modal-image { height: auto; min-height: 0; }
+  .product-modal-image {
+    height: clamp(260px, 48dvh, 420px);
+    min-height: 0;
+  }
   .product-modal-image { background: var(--paper); }
-  .product-modal-image img { margin-left: 20px; object-fit: contain; object-position: left center; width: calc(100% - 40px); }
-  .product-modal-info { padding: 20px; }
+  .product-modal-image img {
+    display: block;
+    height: 100%;
+    margin: 0;
+    object-fit: cover;
+    object-position: center;
+    width: 100%;
+  }
+  .product-modal-info {
+    min-height: auto;
+    overflow-y: visible;
+    padding: 20px;
+  }
   .modal-name { font-size: clamp(30px, 8vw, 42px); overflow-wrap: anywhere; }
   .cms-editor-layout, .admin-products-layout, .support-thread-grid { grid-template-columns: minmax(0, 1fr); }
   .cms-field-grid, .cms-field-grid-3 { grid-template-columns: minmax(0, 1fr); }
@@ -1445,7 +1498,10 @@ blockquote em { color: var(--ink); font-style: italic; }
   .faq-section { padding-left: 16px; padding-right: 16px; }
   .faq-grid { grid-template-columns: 1fr; }
   .faq-list { height: 288px; }
-  .faq-answer-panel { height: 160px; }
+  .faq-answer-panel {
+    height: auto;
+    min-height: 160px;
+  }
   .site-footer { padding-left: 16px; padding-right: 16px; }
   .phone-field-inputs .phone-country { flex-basis: 44%; }
 }
@@ -1526,4 +1582,15 @@ blockquote em { color: var(--ink); font-style: italic; }
     margin-bottom: 5px;
   }
   .order-success-box .transfer-payment-notice { margin-top: 7px !important; padding: 7px 9px; }
+  .guest-checkout-fields input,
+  .guest-checkout-fields textarea,
+  .guest-checkout-fields select,
+  .cart-panel input,
+  .cart-panel textarea,
+  .cart-panel select,
+  .auth-page input,
+  .auth-page textarea,
+  .auth-page select {
+    font-size: 16px;
+  }
 }

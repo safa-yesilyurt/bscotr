@@ -91,6 +91,7 @@ export default function CartDrawer() {
   const isBankTransferOrder =
     (orderResult?.paymentMethod || paymentMethod) === 'BANK_TRANSFER';
   const panelRef = useRef(null);
+  const scrollToFieldErrorsRef = useRef(false);
 
   useEffect(() => {
     if (!isOpen) {
@@ -105,6 +106,14 @@ export default function CartDrawer() {
       setPaymentMethod('');
     }
   }, [isOpen]);
+
+  useEffect(() => {
+    if (!scrollToFieldErrorsRef.current || Object.keys(fieldErrors).length === 0) return;
+    scrollToFieldErrorsRef.current = false;
+    panelRef.current
+      ?.querySelector('.guest-checkout-page [aria-invalid="true"]')
+      ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }, [fieldErrors]);
 
   function updateGuestField(field, value) {
     setGuestDetails((current) => ({ ...current, [field]: value }));
@@ -161,13 +170,17 @@ export default function CartDrawer() {
       if (!/^\d{5}$/.test(guestDetails.postalCode.trim())) {
         nextFieldErrors.postalCode = 'Posta kodu 5 rakamdan oluşmalıdır.';
       }
+      scrollToFieldErrorsRef.current = Object.keys(nextFieldErrors).length > 0;
       setFieldErrors(nextFieldErrors);
       if (Object.keys(nextFieldErrors).length > 0) {
         setError('');
         return;
       }
     }
-    if (!paymentMethod) return;
+    if (!paymentMethod) {
+      setError('Lütfen ödeme yöntemi seçin.');
+      return;
+    }
 
     setSubmitting(true);
     setError('');
@@ -290,21 +303,33 @@ export default function CartDrawer() {
                   Siparişlerimi görüntüle
                 </Link>
               ) : (
-                <div className="order-shipment-note" role="status">
-                  <span className="order-shipment-note-icon" aria-hidden="true">
-                    <svg viewBox="0 0 24 24" fill="none">
-                      <path d="M3.5 7.5h11v10h-11zM14.5 11h3.2l2.8 3v3.5h-6z" />
-                      <circle cx="7.5" cy="18" r="1.7" />
-                      <circle cx="17.5" cy="18" r="1.7" />
-                      <path d="M6.5 10.5h5M16 13.5h2.3" />
-                    </svg>
-                  </span>
-                  <div>
-                    <span className="order-shipment-note-eyebrow">KARGO BİLGİLENDİRMESİ</span>
-                    <strong>Sipariş takibi</strong>
-                    <p>Siparişiniz kargoya verildiğinde takip numaranız e-posta adresinize gönderilecektir.</p>
+                <>
+                  <div className="order-shipment-note" role="status">
+                    <span className="order-shipment-note-icon" aria-hidden="true">
+                      <svg viewBox="0 0 24 24" fill="none">
+                        <path d="M3.5 7.5h11v10h-11zM14.5 11h3.2l2.8 3v3.5h-6z" />
+                        <circle cx="7.5" cy="18" r="1.7" />
+                        <circle cx="17.5" cy="18" r="1.7" />
+                        <path d="M6.5 10.5h5M16 13.5h2.3" />
+                      </svg>
+                    </span>
+                    <div>
+                      <span className="order-shipment-note-eyebrow">KARGO BİLGİLENDİRMESİ</span>
+                      <strong>Sipariş takibi</strong>
+                      <p>Siparişiniz kargoya verildiğinde takip numaranız e-posta adresinize gönderilecektir.</p>
+                    </div>
                   </div>
-                </div>
+                  <Link
+                    to="/collection"
+                    className="order-success-link order-continue-shopping"
+                    onClick={() => {
+                      setOrderResult(null);
+                      closeCart();
+                    }}
+                  >
+                    Alışverişe devam et
+                  </Link>
+                </>
               )}
             </div>
           )}
@@ -507,14 +532,18 @@ export default function CartDrawer() {
                   {!submitting && <span className="guest-place-order-arrow" aria-hidden="true">→</span>}
                 </button>
                 {!paymentMethod && (
-                  <p className="payment-selection-hint">Lütfen ödeme yöntemi seçin.</p>
+                  <p className="payment-selection-hint" role="alert">Lütfen ödeme yöntemi seçin</p>
                 )}
               </>
             ) : (
               <div className="checkout-auth-prompt">
                 {checkoutStep === 'cart' ? (
                   <>
-                    <p className="checkout-intro">Siparişinizi üye olmadan tamamlayabilirsiniz.</p>
+                    <div className="checkout-auth-actions">
+                      <Link to="/login" className="button button-dark" onClick={closeCart}>Giriş yap</Link>
+                      <Link to="/register" className="button button-outline" onClick={closeCart}>Kayıt ol</Link>
+                    </div>
+                    <div className="checkout-auth-divider"><span>veya</span></div>
                     <button
                       type="button"
                       className="guest-checkout-toggle guest-checkout-primary"
@@ -524,11 +553,6 @@ export default function CartDrawer() {
                     >
                       Üye olmadan sipariş ver
                     </button>
-                    <div className="checkout-auth-divider"><span>veya</span></div>
-                    <div className="checkout-auth-actions">
-                      <Link to="/login" className="button button-dark" onClick={closeCart}>Giriş Yap</Link>
-                      <Link to="/register" className="button button-outline" onClick={closeCart}>Kayıt Ol</Link>
-                    </div>
                   </>
                 ) : (
                   <div className="guest-checkout-page">
@@ -595,7 +619,7 @@ export default function CartDrawer() {
                     <fieldset className="payment-methods">
                       <legend>Ödeme yöntemi seçin</legend>
                       <label className={`payment-option${paymentMethod === 'BANK_TRANSFER' ? ' is-selected' : ''}`}>
-                        <input type="radio" name="guestPaymentMethod" value="BANK_TRANSFER" checked={paymentMethod === 'BANK_TRANSFER'} onChange={() => setPaymentMethod('BANK_TRANSFER')} />
+                        <input type="radio" name="guestPaymentMethod" value="BANK_TRANSFER" checked={paymentMethod === 'BANK_TRANSFER'} onChange={() => { setPaymentMethod('BANK_TRANSFER'); setError(''); }} />
                         <span><strong>Havale / EFT</strong><small>%5 indirim kazan</small></span>
                       </label>
                       <div className="payment-option is-disabled" aria-disabled="true">
@@ -645,12 +669,12 @@ export default function CartDrawer() {
                         <strong>{formatCurrency(totalAmount - bankTransferDiscount - couponDiscount)}</strong>
                       </div>
                     </div>
-                    <button className="button button-dark guest-place-order" type="submit" disabled={submitting || !paymentMethod}>
+                    <button className="button button-dark guest-place-order" type="submit" disabled={submitting}>
                       <span>{submitting ? 'Sipariş oluşturuluyor...' : 'Siparişi tamamla'}</span>
                       {!submitting && <span className="guest-place-order-arrow" aria-hidden="true">→</span>}
                     </button>
                     {!paymentMethod && (
-                      <p className="payment-selection-hint">Lütfen ödeme yöntemi seçin.</p>
+                      <p className="payment-selection-hint" role="alert">Lütfen ödeme yöntemi seçin</p>
                     )}
                     <div className="guest-register-cue">
                       <p>Bu siparişi daha sonra hesabınızdan takip etmek ister misiniz?</p>
