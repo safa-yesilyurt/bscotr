@@ -37,6 +37,13 @@ export function requestPasswordReset(email) {
   });
 }
 
+export function validatePasswordReset(token) {
+  const params = new URLSearchParams({ token });
+  return apiRequest(`/api/auth/password-reset/validate?${params}`, {
+    auth: false,
+  });
+}
+
 export function confirmPasswordReset(token, newPassword) {
   return apiRequest('/api/auth/password-reset/confirm', {
     method: 'POST',

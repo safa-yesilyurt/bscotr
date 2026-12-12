@@ -59,12 +59,7 @@ export const DEFAULT_SITE_CONTENT = {
     verticalLetters: 'BSCO',
   },
   collection: {
-    eyebrow: 'BS Collection / 01',
-    titleLine1: 'Bu gecenin',
-    titleEmphasis: 'favorileri.',
-    noteLine1: 'Her parça, ışığı farklı yakalar.',
-    noteLine2: 'Sen hangisisin?',
-    searchPlaceholder: 'Tasarım veya kumaş ara...',
+    searchPlaceholder: 'Tasarım ara...',
   },
   quote: {
     line1: 'Bir BSCO kadını',
@@ -82,28 +77,24 @@ export const DEFAULT_SITE_CONTENT = {
   faq: {
     items: [
       {
-        question: 'Özel tasarım için nasıl iletişime geçebilirim?',
-        answer: 'Talebinizi İletişim formundan iletebilirsiniz. Ekibimiz en kısa sürede size dönüş yapacaktır.',
+        question: 'Beden seçerken nelere dikkat etmeliyim?',
+        answer: 'Her ürünün sayfasındaki beden ve stok seçeneklerini kontrol edin. Beden konusunda kararsız kalırsanız sipariş vermeden önce İletişim bölümünden bize danışabilirsiniz.',
       },
       {
-        question: 'Doğru bedenimi nasıl belirleyebilirim?',
-        answer: 'Ürün sayfasındaki beden ölçü tablosunu kendi ölçülerinizle karşılaştırabilirsiniz. Ölçüleriniz iki beden arasında kalıyorsa ekibimize ulaşarak doğru beden için öneri alabilirsiniz.',
+        question: 'Hangi ödeme yöntemlerini kullanabilirim?',
+        answer: 'Şu anda havale / EFT ile ödeme kabul ediyoruz. Bu yöntemde %5 indirim uygulanır; ödeme ve hesap bilgilerini sipariş sırasında ve Hesabım > Siparişlerim bölümünde görebilirsiniz.',
       },
       {
-        question: 'Ödeme seçenekleri nelerdir?',
-        answer: 'Havale / EFT’de %5 indirim uygulanır. Kredi kartıyla ödeme yakında eklenecektir.',
-      },
-      {
-        question: 'Siparişimi nereden takip edebilirim?',
-        answer: 'Siparişlerinizi Hesabım > Siparişlerim bölümünden takip edebilirsiniz.',
+        question: 'Siparişimi nasıl takip edebilirim?',
+        answer: 'Siparişiniz kargoya verildiğinde takip numaranız e-posta adresinize gönderilir. Takip kodunu Hesabım > Siparişlerim bölümünde de görüntüleyebilirsiniz.',
       },
       {
         question: 'İade ve değişim koşulları nelerdir?',
-        answer: 'İade yapılmamaktadır. Değişim talebiniz için sipariş bilgilerinizle İletişim bölümünden bize ulaşabilirsiniz.',
+        answer: 'Tasarımlarımızın özel dikim ve siparişe göre hazırlanan ürünlerden oluşması nedeniyle iade kabul edemiyoruz. Değişim talebiniz için sipariş numaranızla İletişim bölümünden bize ulaşın; talebinizi ürün ve sipariş bilgilerinize göre memnuniyetle değerlendirelim.',
       },
       {
-        question: 'Ne zaman ürün değerlendirmesi yazabilirim?',
-        answer: 'Tamamlanan siparişinizdeki ürünü, ürün sayfasından değerlendirebilirsiniz.',
+        question: 'Siparişimle ilgili destek için size nasıl ulaşabilirim?',
+        answer: 'İletişim bölümündeki formu kullanarak sipariş numaranızı ve talebinizi iletin. Konuyu daha hızlı inceleyebilmemiz için mesajınıza sipariş numaranızı ekleyin.',
       },
     ],
   },
@@ -134,6 +125,55 @@ function mergeContent(base, incoming) {
     } else {
       result[key] = incomingVal;
     }
+  }
+  const incomingFaqItems = incoming.faq?.items;
+  if (Array.isArray(incomingFaqItems) && incomingFaqItems.length > 0) {
+    const legacyFaqQuestions = new Set([
+      'Özel tasarım için nasıl iletişime geçebilirim?',
+      'Doğru bedenimi nasıl belirleyebilirim?',
+      'Ödeme seçenekleri nelerdir?',
+      'Siparişimi nereden takip edebilirim?',
+      'İade ve değişim koşulları nelerdir?',
+      'Ne zaman ürün değerlendirmesi yazabilirim?',
+    ]);
+    const isLegacyDefaultFaq = incomingFaqItems.length === 6 && incomingFaqItems.every((item) =>
+      legacyFaqQuestions.has(item?.question)
+    );
+    result.faq = {
+      ...result.faq,
+      items: isLegacyDefaultFaq ? base.faq.items : incomingFaqItems.slice(0, 5),
+    };
+  }
+  const introTitle = result.intro;
+  const isPreviousIntroTitle =
+    (introTitle?.titleLine1 === 'Vücudunla birlikte' &&
+      introTitle?.titleEmphasis === 'hareket eden' &&
+      introTitle?.titleSuffix === 'tasarımlar.') ||
+    (introTitle?.titleLine1 === 'Zarafetin' &&
+      introTitle?.titleEmphasis === 'yeni' &&
+      introTitle?.titleSuffix === 'silueti.') ||
+    (introTitle?.titleLine1 === 'Gecenin en özel anına,' &&
+      introTitle?.titleEmphasis === 'sana ait' &&
+      introTitle?.titleSuffix === 'bir imza.') ||
+    (introTitle?.titleLine1 === 'Gecenin ışığı değişir,' &&
+      introTitle?.titleEmphasis === 'zarafetin' &&
+      introTitle?.titleSuffix === 'hep hatırlanır.') ||
+    (introTitle?.titleLine1 === 'Işığın altında değil,' &&
+      introTitle?.titleEmphasis === 'kendi ışığında' &&
+      introTitle?.titleSuffix === 'parılda.') ||
+    (introTitle?.titleLine1 === 'Bir tasarımdan fazlası,' &&
+      introTitle?.titleEmphasis === 'sana ait' &&
+      introTitle?.titleSuffix === 'bir an.') ||
+    (introTitle?.titleLine1 === 'Gecene eşlik edecek' &&
+      introTitle?.titleEmphasis === 'tasarımı' &&
+      introTitle?.titleSuffix === 'keşfet.');
+  if (isPreviousIntroTitle) {
+    result.intro = {
+      ...result.intro,
+      titleLine1: base.intro.titleLine1,
+      titleEmphasis: base.intro.titleEmphasis,
+      titleSuffix: base.intro.titleSuffix,
+    };
   }
   if (Array.isArray(base.items) && Array.isArray(result.items)) {
     const paymentFaq = base.items.find((item) => /ödeme seçenekleri/i.test(item.question || ''));

@@ -34,9 +34,33 @@ public class CustomerOrder {
 	@GeneratedValue(strategy = GenerationType.UUID)
 	private UUID id;
 
-	@ManyToOne(fetch = FetchType.LAZY, optional = false)
-	@JoinColumn(name = "user_id", nullable = false)
+	@ManyToOne(fetch = FetchType.LAZY, optional = true)
+	@JoinColumn(name = "user_id", nullable = true)
 	private User user;
+
+	@Column(length = 320)
+	private String guestEmail;
+
+	@Column(length = 100)
+	private String guestName;
+
+	@Column(length = 100)
+	private String guestSurname;
+
+	@Column(length = 32)
+	private String guestPhone;
+
+	@Column(length = 500)
+	private String guestAddress;
+
+	@Column(length = 100)
+	private String guestCity;
+
+	@Column(length = 100)
+	private String guestDistrict;
+
+	@Column(length = 5)
+	private String guestPostalCode;
 
 	@Column(nullable = false, precision = 12, scale = 2)
 	private BigDecimal totalAmount;

@@ -11,7 +11,10 @@ public record RegisterRequest(
 		String password,
 		@NotBlank @Size(max = 100) String name,
 		@NotBlank @Size(max = 100) String surname,
-		@NotBlank @Pattern(regexp = "^\\+[1-9][0-9]{7,14}$")
+		@NotBlank 		@Pattern(regexp = "^\\+[1-9][0-9]{7,14}$")
 		String telephoneNumber,
 		boolean marketingEmailsAllowed) {
+	public RegisterRequest {
+		email = email == null ? null : email.trim().toLowerCase(java.util.Locale.ROOT);
+	}
 }

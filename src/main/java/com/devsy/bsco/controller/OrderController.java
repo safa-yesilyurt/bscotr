@@ -29,8 +29,6 @@ import java.util.UUID;
 @RestController
 @RequestMapping("/api/orders")
 @RequiredArgsConstructor
-@PreAuthorize("hasRole('CUSTOMER')")
-@SecurityRequirement(name = "bearerAuth")
 public class OrderController {
 	private final OrderService orderService;
 	private final UserService userService;
@@ -39,11 +37,17 @@ public class OrderController {
 	public ResponseEntity<OrderResponse> create(
 			@AuthenticationPrincipal Jwt principal,
 			@Valid @RequestBody OrderRequest request) {
+		if (principal == null) {
+			return ResponseEntity.status(HttpStatus.CREATED)
+					.body(orderService.create(null, request));
+		}
 		return ResponseEntity.status(HttpStatus.CREATED)
 				.body(orderService.create(userService.findByEmail(principal.getSubject()), request));
 	}
 
 	@GetMapping
+	@PreAuthorize("hasRole('CUSTOMER')")
+	@SecurityRequirement(name = "bearerAuth")
 	public List<OrderResponse> findMineOrAll(
 			@AuthenticationPrincipal Jwt principal,
 			@RequestParam(required = false) OrderStatus status) {
@@ -51,6 +55,8 @@ public class OrderController {
 	}
 
 	@GetMapping("/{id}")
+	@PreAuthorize("hasRole('CUSTOMER')")
+	@SecurityRequirement(name = "bearerAuth")
 	public OrderResponse findById(@AuthenticationPrincipal Jwt principal, @PathVariable UUID id) {
 		return orderService.findById(userService.findByEmail(principal.getSubject()), id);
 	}

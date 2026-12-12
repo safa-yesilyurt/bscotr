@@ -1,7 +1,11 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { confirmPasswordReset, requestPasswordReset } from '../api/auth';
+import {
+  confirmPasswordReset,
+  requestPasswordReset,
+  validatePasswordReset,
+} from '../api/auth';
 
 export default function LoginPage() {
   const [email, setEmail] = useState('');
@@ -16,6 +20,7 @@ export default function LoginPage() {
   const [resetComplete, setResetComplete] = useState(false);
   const [forgotSubmitting, setForgotSubmitting] = useState(false);
   const [forgotError, setForgotError] = useState(false);
+  const [resetTokenStatus, setResetTokenStatus] = useState('checking');
 
   const { login } = useAuth();
   const navigate = useNavigate();
@@ -24,6 +29,28 @@ export default function LoginPage() {
   const forgotOpen = searchParams.get('mode') === 'reset';
   const resetToken = searchParams.get('token') || '';
   const registeredMessage = location.state?.registeredMessage || '';
+
+  useEffect(() => {
+    if (!resetToken) {
+      setResetTokenStatus('none');
+      return undefined;
+    }
+
+    let cancelled = false;
+    setResetTokenStatus('checking');
+    validatePasswordReset(resetToken)
+      .then(() => {
+        if (!cancelled) setResetTokenStatus('valid');
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          setResetTokenStatus(err.status === 400 ? 'invalid' : 'error');
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [resetToken]);
 
   async function handleSubmit(e) {
     e.preventDefault();
@@ -44,6 +71,11 @@ export default function LoginPage() {
 
   async function handleForgotSubmit(e) {
     e.preventDefault();
+    if (!forgotEmail.trim()) {
+      setForgotMessage('E-posta alanı zorunludur.');
+      setForgotError(true);
+      return;
+    }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(forgotEmail.trim())) {
       setForgotMessage('Lütfen geçerli bir e-posta adresi girin.');
       setForgotError(true);
@@ -54,7 +86,7 @@ export default function LoginPage() {
     setForgotError(false);
     try {
       await requestPasswordReset(forgotEmail.trim());
-      setForgotMessage('Eğer bu e-posta bir BSCO hesabına kayıtlıysa şifre yenileme bağlantısı gönderildi.');
+      setForgotMessage('Lütfen e-postanızı kontrol edin.');
     } catch (err) {
       setForgotMessage(err.message || 'İstek şu anda gönderilemedi. Lütfen tekrar deneyin.');
       setForgotError(true);
@@ -83,6 +115,7 @@ export default function LoginPage() {
       setResetComplete(true);
       setForgotMessage('Şifreniz yenilendi. Yeni şifrenizle giriş yapabilirsiniz.');
     } catch (err) {
+      if (err.status === 400) setResetTokenStatus('invalid');
       setForgotMessage(err.message || 'Bağlantı geçersiz veya süresi dolmuş. Yeni bağlantı isteyin.');
       setForgotError(true);
     } finally {
@@ -119,6 +152,19 @@ export default function LoginPage() {
               <p className="auth-reset-message" role="status">{forgotMessage}</p>
               <Link to="/login" className="button button-dark auth-reset-login-link">
                 Giriş yap
+              </Link>
+            </div>
+          ) : resetToken && resetTokenStatus !== 'valid' ? (
+            <div className="auth-reset-form">
+              <p className={`auth-reset-message${resetTokenStatus === 'invalid' || resetTokenStatus === 'error' ? ' is-error' : ''}`} role="status">
+                {resetTokenStatus === 'checking'
+                  ? 'Bağlantı kontrol ediliyor...'
+                  : resetTokenStatus === 'invalid'
+                    ? 'Bu şifre yenileme bağlantısı geçersiz veya daha önce kullanılmış. Yeni bir bağlantı isteyin.'
+                    : 'Bağlantı şu anda doğrulanamadı. Lütfen sayfayı yenileyip tekrar deneyin.'}
+              </p>
+              <Link to="/login?mode=reset" className="button button-dark auth-reset-login-link">
+                Yeni bağlantı iste
               </Link>
             </div>
           ) : resetToken ? (
@@ -161,14 +207,13 @@ export default function LoginPage() {
             </form>
           ) : (
             <>
-              <form className="auth-reset-form" onSubmit={handleForgotSubmit}>
+              <form className="auth-reset-form auth-forgot-form" onSubmit={handleForgotSubmit} noValidate>
                 <label>
                   E-posta adresin
                   <input
                     type="email"
-                    required
                     autoComplete="email"
-                    placeholder="ornek@eposta.com"
+                    placeholder="E-posta adresiniz"
                     value={forgotEmail}
                     onChange={(e) => {
                       setForgotEmail(e.target.value);
@@ -177,11 +222,13 @@ export default function LoginPage() {
                     }}
                   />
                 </label>
-                {forgotMessage && (
-                  <p className={`auth-reset-message${forgotError ? ' is-error' : ''}`} role="status">
-                    {forgotMessage}
-                  </p>
-                )}
+                <div className="auth-reset-feedback">
+                  {forgotMessage && (
+                    <p className={`auth-reset-message${forgotError ? ' is-error' : ''}`} role="status">
+                      {forgotMessage}
+                    </p>
+                  )}
+                </div>
                 <div className="auth-reset-actions">
                   <button
                     type="button"

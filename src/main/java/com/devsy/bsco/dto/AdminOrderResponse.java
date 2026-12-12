@@ -22,12 +22,13 @@ public record AdminOrderResponse(
 		PaymentMethod paymentMethod,
 		OrderStatus status,
 		String trackingCode,
-		Instant createdAt) {
+		Instant createdAt,
+		boolean guestOrder) {
 
 	public static AdminOrderResponse from(CustomerOrder order) {
 		return new AdminOrderResponse(
 				order.getId(),
-				order.getUser().getEmail(),
+				order.getUser() != null ? order.getUser().getEmail() : order.getGuestEmail(),
 				order.getItems().stream().map(OrderItemResponse::from).toList(),
 				order.getSubtotalAmount(),
 				order.getDiscountAmount(),
@@ -38,6 +39,7 @@ public record AdminOrderResponse(
 				order.getPaymentMethod(),
 				order.getStatus(),
 				order.getTrackingCode(),
-				order.getCreatedAt());
+				order.getCreatedAt(),
+				order.getUser() == null);
 	}
 }

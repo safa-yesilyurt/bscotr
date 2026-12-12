@@ -160,7 +160,7 @@ export default function RegisterPage() {
               checked={form.marketingEmailsAllowed}
               onChange={(e) => updateField('marketingEmailsAllowed', e.target.checked)}
             />
-            <span>BSCO kampanya, indirim ve yeni ürün e-postalarını almak istiyorum.</span>
+            <span>Koleksiyon ve kampanya e-postalarını almak istiyorum.</span>
           </label>
 
           {error && (

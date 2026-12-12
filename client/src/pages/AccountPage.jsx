@@ -547,7 +547,7 @@ export default function AccountPage() {
                       disabled={marketingSaving}
                       onChange={(event) => handleMarketingPreferenceChange(event.target.checked)}
                     />
-                    <span>BSCO kampanya, indirim ve yeni ürün e-postalarını almak istiyorum.</span>
+                    <span>Koleksiyon ve kampanya e-postalarını almak istiyorum.</span>
                   </label>
                   {marketingFeedback && <p className="muted-copy" role="status">{marketingFeedback}</p>}
                 </div>

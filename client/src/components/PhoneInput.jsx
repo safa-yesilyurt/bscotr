@@ -37,7 +37,7 @@ export function isValidPhoneNumber(value) {
     && (!value.startsWith('+90') || value.length === 13);
 }
 
-export default function PhoneInput({ value, onChange, disabled = false }) {
+export default function PhoneInput({ value, onChange, disabled = false, invalid = false }) {
   const [countryCode, setCountryCode] = useState(() => splitPhoneNumber(value).countryCode);
   const [number, setNumber] = useState(() => splitPhoneNumber(value).number);
   const parsed = useMemo(() => splitPhoneNumber(value), [value]);
@@ -68,7 +68,7 @@ export default function PhoneInput({ value, onChange, disabled = false }) {
 
   return (
     <div className="phone-field">
-      <div className="phone-field-inputs">
+      <div className={`phone-field-inputs${invalid ? ' is-invalid' : ''}`}>
         <div className="phone-country">
           <SearchableSelect
             label="Ülke kodu"

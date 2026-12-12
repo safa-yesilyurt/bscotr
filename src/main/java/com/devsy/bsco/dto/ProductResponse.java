@@ -18,9 +18,14 @@ public record ProductResponse(
 		Map<String, Integer> sizesAndStocks,
 		double averageRating,
 		long reviewCount,
+		long unitsSold,
 		boolean active) {
 
 	public static ProductResponse from(Product product, ProductRating rating) {
+		return from(product, rating, 0);
+	}
+
+	public static ProductResponse from(Product product, ProductRating rating, long unitsSold) {
 		return new ProductResponse(
 				product.getId(),
 				product.getName(),
@@ -32,6 +37,7 @@ public record ProductResponse(
 				Map.copyOf(product.getSizesAndStocks()),
 				rating.averageRating(),
 				rating.reviewCount(),
+				unitsSold,
 				product.isActive());
 	}
 

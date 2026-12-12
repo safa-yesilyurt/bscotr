@@ -38,4 +38,6 @@ public class PasswordResetToken {
 
 	@Column(nullable = false)
 	private Instant expiresAt;
+
+	private Instant consumedAt;
 }

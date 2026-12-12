@@ -80,17 +80,39 @@ public class OrderService {
 					"Selected payment method is not currently supported.");
 		}
 
-		if (customer.getAddress() == null || customer.getAddress().isBlank()
+		if (customer != null && (customer.getAddress() == null || customer.getAddress().isBlank()
 				|| customer.getCity() == null || customer.getCity().isBlank()
 				|| customer.getDistrict() == null || customer.getDistrict().isBlank()
 				|| customer.getPostalCode() == null || !customer.getPostalCode().matches("\\d{5}")
-				|| !addressValidator.isValid(customer.getCity(), customer.getDistrict())) {
+				|| !addressValidator.isValid(customer.getCity(), customer.getDistrict()))) {
 			throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
 					"Complete your delivery address before placing an order.");
+		}
+		if (customer == null && request.guestDetails() == null) {
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+					"Complete your delivery information before placing an order.");
+		}
+		if (customer == null) {
+			var guest = request.guestDetails();
+			if (!addressValidator.isValid(guest.city(), guest.district())) {
+				throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+						"Geçerli bir şehir ve ilçe seçin.");
+			}
 		}
 
 		CustomerOrder order = new CustomerOrder();
 		order.setUser(customer);
+		if (customer == null) {
+			var guest = request.guestDetails();
+			order.setGuestName(guest.firstName().trim());
+			order.setGuestSurname(guest.lastName().trim());
+			order.setGuestEmail(guest.email().trim().toLowerCase(java.util.Locale.ROOT));
+			order.setGuestPhone(guest.phone().trim());
+			order.setGuestAddress(guest.address().trim());
+			order.setGuestCity(guest.city().trim());
+			order.setGuestDistrict(guest.district().trim());
+			order.setGuestPostalCode(guest.postalCode().trim());
+		}
 		order.setPaymentMethod(request.paymentMethod());
 		order.setStatus(OrderStatus.WAITING_PAYMENT);
 		BigDecimal total = BigDecimal.ZERO;
@@ -176,7 +198,8 @@ public class OrderService {
 	@Transactional(readOnly = true)
 	public OrderResponse findById(User user, UUID orderId) {
 		CustomerOrder order = findOrder(orderId);
-		if (user.getRole() != Role.ADMIN && !order.getUser().getId().equals(user.getId())) {
+		if (order.getUser() == null
+				|| (user.getRole() != Role.ADMIN && !order.getUser().getId().equals(user.getId()))) {
 			throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You cannot access this order");
 		}
 		return OrderResponse.from(order);
@@ -222,10 +245,12 @@ public class OrderService {
 			}
 			order.setStatus(OrderStatus.CANCELLED);
 			orderRepository.save(order);
-			notificationService.createForUser(order.getUser(), "ORDER_STATUS",
-					"Siparişiniz iptal edildi",
-					"Ödeme 1 saat içinde tamamlanmadığı için siparişiniz iptal edildi. Ürünler yeniden stoğa eklendi.",
-					"/hesabim?tab=orders&orderId=" + order.getId());
+			if (order.getUser() != null) {
+				notificationService.createForUser(order.getUser(), "ORDER_STATUS",
+						"Siparişiniz iptal edildi",
+						"Ödeme 1 saat içinde tamamlanmadığı için siparişiniz iptal edildi. Ürünler yeniden stoğa eklendi.",
+						"/hesabim?tab=orders&orderId=" + order.getId());
+			}
 		}
 	}
 
@@ -253,12 +278,12 @@ public class OrderService {
 				&& saved.getStatus() == OrderStatus.COMPLETED;
 		boolean justShipped = previousStatus != OrderStatus.SHIPPED
 				&& saved.getStatus() == OrderStatus.SHIPPED;
-		if (justShipped) {
+		if (justShipped && saved.getUser() != null) {
 			notificationService.createForUserInApp(saved.getUser(), "ORDER_STATUS",
 					"Siparişiniz kargoya verildi",
 					"Siparişiniz kargoya verildi. Kargo takip kodu: " + saved.getTrackingCode(),
 					"/hesabim?tab=orders&orderId=" + saved.getId());
-		} else {
+		} else if (saved.getUser() != null) {
 			notificationService.createForUser(saved.getUser(), "ORDER_STATUS",
 				justCompleted ? "Siparişiniz tamamlandı" : "Siparişiniz güncellendi",
 				justCompleted
@@ -267,8 +292,13 @@ public class OrderService {
 				"/hesabim?tab=orders&orderId=" + saved.getId());
 		}
 		if (justShipped && emailService != null) {
-			String recipient = saved.getUser().getEmail();
-			String name = saved.getUser().getName();
+			String recipient = saved.getUser() != null
+					? saved.getUser().getEmail()
+					: saved.getGuestEmail();
+			String name = saved.getUser() != null
+					? saved.getUser().getName()
+					: ((saved.getGuestName() == null ? "" : saved.getGuestName()) + " "
+							+ (saved.getGuestSurname() == null ? "" : saved.getGuestSurname())).trim();
 			String trackingCode = saved.getTrackingCode();
 			Runnable sendEmail = () -> emailService.sendShipmentUpdateAsync(
 					recipient, name, trackingCode);

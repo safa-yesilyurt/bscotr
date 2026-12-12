@@ -16,15 +16,21 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/coupons")
 @RequiredArgsConstructor
-@PreAuthorize("hasRole('CUSTOMER')")
-@SecurityRequirement(name = "bearerAuth")
 public class CouponController {
 	private final DiscountCouponService discountCouponService;
 
 	@PostMapping("/validate")
 	public CouponValidationResponse validate(@Valid @RequestBody CouponValidationRequest request) {
 		int percent = discountCouponService.getValidPercent(request.code());
-		String normalizedCode = request.code().trim().replaceAll("\\s+", "").toUpperCase(Locale.ROOT);
+		String normalizedCode = request.code().trim()
+				.replace('ı', 'i').replace('İ', 'i')
+				.replace('ğ', 'g').replace('Ğ', 'g')
+				.replace('ü', 'u').replace('Ü', 'u')
+				.replace('ş', 's').replace('Ş', 's')
+				.replace('ö', 'o').replace('Ö', 'o')
+				.replace('ç', 'c').replace('Ç', 'c')
+				.replaceAll("\\s+", "")
+				.toUpperCase(Locale.forLanguageTag("tr-TR"));
 		return new CouponValidationResponse(normalizedCode, percent);
 	}
 }

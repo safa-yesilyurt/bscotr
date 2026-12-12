@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
@@ -346,14 +347,15 @@ export default function Header({ headerRef }) {
         <span></span>
         <span></span>
       </button>
-      {toast && (
+      {toast && createPortal(
         <div
           className={`notification-toast${toast.variant ? ` ${toast.variant}` : ''}`}
           role="status"
         >
           <strong>{toast.title}</strong>
           <span>{toast.message}</span>
-        </div>
+        </div>,
+        document.body
       )}
     </header>
   );

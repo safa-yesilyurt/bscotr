@@ -11,6 +11,7 @@ export default function SearchableSelect({
   placeholder,
   disabled = false,
   required = false,
+  error = '',
   hideLabel = false,
   openOnFocus = true,
   onChange,
@@ -80,6 +81,7 @@ export default function SearchableSelect({
           aria-autocomplete="list"
           aria-expanded={open && !disabled}
           aria-controls={`${label.replace(/\s+/g, '-')}-options`}
+          aria-invalid={Boolean(error)}
           autoComplete="off"
           disabled={disabled}
           required={required}
@@ -129,6 +131,7 @@ export default function SearchableSelect({
           )}
         </ul>
       )}
+      {error && <p className="field-error" role="alert">{error}</p>}
     </div>
   );
 }

@@ -43,7 +43,7 @@ import java.util.UUID;
 public class AuthService {
 	private static final long TOKEN_LIFETIME_SECONDS = 3600;
 	private static final long RESET_TOKEN_LIFETIME_SECONDS = 30 * 60;
-	private static final long RESET_REQUEST_COOLDOWN_SECONDS = 60;
+	private static final long RESET_REQUEST_COOLDOWN_SECONDS = 5 * 60;
 	private static final SecureRandom SECURE_RANDOM = new SecureRandom();
 
 	private final AuthenticationManager authenticationManager;
@@ -90,7 +90,7 @@ public class AuthService {
 	@Transactional
 	public void requestPasswordReset(PasswordResetRequest request) {
 		String email = normalizeEmail(request.email());
-		User user = userRepository.findByEmail(email).orElse(null);
+		User user = userRepository.findByEmailForUpdate(email).orElse(null);
 		if (user == null) {
 			return;
 		}
@@ -132,7 +132,7 @@ public class AuthService {
 	@Transactional
 	public void resetPassword(PasswordResetConfirmRequest request) {
 		String tokenHash = hashResetToken(request.token());
-		PasswordResetToken resetToken = passwordResetTokenRepository.findByTokenHash(tokenHash)
+		PasswordResetToken resetToken = passwordResetTokenRepository.findByTokenHashForUpdate(tokenHash)
 				.orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST,
 						"Şifre yenileme bağlantısı geçersiz veya süresi dolmuş."));
 		if (!resetToken.getExpiresAt().isAfter(Instant.now())) {
@@ -140,11 +140,32 @@ public class AuthService {
 			throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
 					"Şifre yenileme bağlantısının süresi dolmuş. Yeni bağlantı isteyin.");
 		}
+		if (resetToken.getConsumedAt() != null) {
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+					"Şifre yenileme bağlantısı geçersiz veya daha önce kullanılmış.");
+		}
 
 		User user = resetToken.getUser();
 		user.setPasswordHash(passwordEncoder.encode(request.newPassword()));
 		userRepository.save(user);
-		passwordResetTokenRepository.deleteByUser_Id(user.getId());
+		resetToken.setConsumedAt(Instant.now());
+		passwordResetTokenRepository.save(resetToken);
+	}
+
+	@Transactional(readOnly = true)
+	public void validatePasswordReset(String token) {
+		String tokenHash = hashResetToken(token);
+		PasswordResetToken resetToken = passwordResetTokenRepository.findByTokenHash(tokenHash)
+				.orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST,
+						"Şifre yenileme bağlantısı geçersiz veya süresi dolmuş."));
+		if (!resetToken.getExpiresAt().isAfter(Instant.now())) {
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+					"Şifre yenileme bağlantısının süresi dolmuş. Yeni bağlantı isteyin.");
+		}
+		if (resetToken.getConsumedAt() != null) {
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+					"Şifre yenileme bağlantısı geçersiz veya daha önce kullanılmış.");
+		}
 	}
 
 	@Transactional(readOnly = true)

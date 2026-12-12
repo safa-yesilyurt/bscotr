@@ -10,7 +10,7 @@ const SECTIONS = [
   { id: 'hero', number: '02', label: 'Hero (Banner)', desc: 'Ana görsel, başlık, buton ve etiketler' },
   { id: 'intro', number: '03', label: 'Hikaye & İstatistik', desc: 'Marka tanıtımı ve öne çıkan maddeler' },
   { id: 'atelier', number: '04', label: 'Atelier', desc: 'Atelier görseli, notlar ve dikey yazı' },
-  { id: 'collection', number: '05', label: 'Koleksiyon', desc: 'Koleksiyon başlıkları ve arama metni' },
+  { id: 'collection', number: '05', label: 'Koleksiyon', desc: 'Arama kutusu metni' },
   { id: 'contact', number: '06', label: 'Manifesto & İletişim', desc: 'Alıntı bandı ve iletişim formu metinleri' },
   { id: 'faq', number: '07', label: 'Sıkça Sorulan Sorular', desc: 'Ana sayfadaki soru ve yanıtlar' },
   { id: 'footer', number: '08', label: 'Footer', desc: 'Alt bilgi, slogan ve sosyal bağlantılar' },
@@ -485,16 +485,7 @@ export default function SiteContentEditorTab() {
 
         {activeSection === 'collection' && (
           <div className="cms-stack">
-            <CmsCard title="Koleksiyon Bölümü" description="Ürün vitrininin üst başlıkları ve arama kutusu metni.">
-              <CmsField label="Üst Küçük Başlık (Eyebrow)" value={draft.collection?.eyebrow} onChange={(v) => updateField('collection', 'eyebrow', v)} />
-              <div className="cms-field-grid">
-                <CmsField label="Başlık 1. Satır" value={draft.collection?.titleLine1} onChange={(v) => updateField('collection', 'titleLine1', v)} />
-                <CmsField label="Başlık İtalik 2. Satır" value={draft.collection?.titleEmphasis} onChange={(v) => updateField('collection', 'titleEmphasis', v)} />
-              </div>
-              <div className="cms-field-grid">
-                <CmsField label="Sağ Not 1. Satır" value={draft.collection?.noteLine1} onChange={(v) => updateField('collection', 'noteLine1', v)} />
-                <CmsField label="Sağ Not 2. Satır" value={draft.collection?.noteLine2} onChange={(v) => updateField('collection', 'noteLine2', v)} />
-              </div>
+            <CmsCard title="Koleksiyon araması" description="Koleksiyon sayfasındaki ürün arama alanı.">
               <CmsField label="Arama Kutusu Placeholder" value={draft.collection?.searchPlaceholder} onChange={(v) => updateField('collection', 'searchPlaceholder', v)} />
             </CmsCard>
 

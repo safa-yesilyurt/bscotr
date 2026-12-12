@@ -23,7 +23,7 @@ export default function ProductModal({ product, onClose }) {
   const [selectedSize, setSelectedSize] = useState(() =>
     getFirstAvailableSize(product?.stock)
   );
-  const [statusMessage, setStatusMessage] = useState('');
+  const [statusMessage, setStatusMessage] = useState(null);
   const [comments, setComments] = useState([]);
   const [myComment, setMyComment] = useState(null);
   const [commentsLoading, setCommentsLoading] = useState(false);
@@ -46,13 +46,13 @@ export default function ProductModal({ product, onClose }) {
   }, [onClose]);
 
   const { isAuthenticated } = useAuth();
-  const { addToCart, openCart } = useCart();
+  const { addToCart, items, openCart } = useCart();
   const { isFavorite, toggleFavorite } = useFavorites();
 
   useEffect(() => {
     if (!product) return;
     setSelectedSize(getFirstAvailableSize(product.stock));
-    setStatusMessage('');
+    setStatusMessage(null);
     setCommentText('');
     setRating(5);
     setIsEditingComment(false);
@@ -136,12 +136,25 @@ export default function ProductModal({ product, onClose }) {
       : recentComments;
 
   function handleAddToBag() {
+    const alreadyAdded = items.some(
+      (item) => item.productId === product.id && item.size === selectedSize
+    );
     const ok = addToCart(product, selectedSize, { showNotification: false });
     if (ok) {
       onClose();
       openCart();
+    } else if (alreadyAdded) {
+      setStatusMessage({
+        title: 'Seçtiğiniz beden sepetinizde mevcut',
+        detail: `${product.name} · Beden ${selectedSize}`,
+        type: 'warning',
+      });
     } else {
-      setStatusMessage(`Beden ${selectedSize} bu ürün zaten sepetinizde.`);
+      setStatusMessage({
+        title: 'Bu beden şu anda stokta yok',
+        detail: `${product.name} · Beden ${selectedSize}`,
+        type: 'warning',
+      });
     }
   }
 
@@ -150,9 +163,13 @@ export default function ProductModal({ product, onClose }) {
     setFavBusy(true);
     try {
       await toggleFavorite(product.id, product);
-      setStatusMessage('');
+      setStatusMessage(null);
     } catch (err) {
-      setStatusMessage(err.message);
+      setStatusMessage({
+        title: 'İşlem tamamlanamadı',
+        detail: err.message,
+        type: 'error',
+      });
     } finally {
       setFavBusy(false);
     }
@@ -283,7 +300,10 @@ export default function ProductModal({ product, onClose }) {
                       outOfStock ? ' is-disabled' : ''
                     }`}
                     aria-pressed={selectedSize === size}
-                    onClick={() => setSelectedSize(size)}
+                    onClick={() => {
+                      setSelectedSize(size);
+                      setStatusMessage(null);
+                    }}
                   >
                     {size}
                   </button>
@@ -302,9 +322,19 @@ export default function ProductModal({ product, onClose }) {
           </button>
 
           {statusMessage && (
-            <p className="modal-status" aria-live="polite">
-              {statusMessage}
-            </p>
+            <div
+              className={`modal-status is-${statusMessage.type}`}
+              role="status"
+              aria-live="polite"
+            >
+              <span className="modal-status-icon" aria-hidden="true">
+                {statusMessage.type === 'error' ? '×' : '!'}
+              </span>
+              <span className="modal-status-copy">
+                <strong>{statusMessage.title}</strong>
+                <small>{statusMessage.detail}</small>
+              </span>
+            </div>
           )}
 
           <div className="modal-comments">

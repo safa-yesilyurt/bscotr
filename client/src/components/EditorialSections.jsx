@@ -15,6 +15,7 @@ export default function EditorialSections({
   const [contactError, setContactError] = useState('');
   const [contactSending, setContactSending] = useState(false);
   const [contactEmail, setContactEmail] = useState('');
+  const [activeFaqIndex, setActiveFaqIndex] = useState(0);
   const location = useLocation();
   const { isAuthenticated, user } = useAuth();
   const { content } = useSiteContent();
@@ -24,6 +25,7 @@ export default function EditorialSections({
   const quote = content.quote || {};
   const contact = content.contact || {};
   const faqItems = content.faq?.items || [];
+  const activeFaq = activeFaqIndex === null ? null : faqItems[activeFaqIndex];
   const verticalLetters = (atelier.verticalLetters || 'BSCO').split('');
 
   useEffect(() => {
@@ -67,73 +69,70 @@ export default function EditorialSections({
   return (
     <>
       {includeIntro && (
-        <>
-          <section className="intro section-pad" id="story">
-            <p className="eyebrow">{intro.eyebrow}</p>
-            <div className="intro-grid">
-              <h2>
-                {intro.titleLine1}
-                <br />
-                <em>{intro.titleEmphasis}</em> {intro.titleSuffix}
-              </h2>
-              <div className="intro-detail">
-                <p>{intro.description}</p>
-                <Link className="text-link" to="/collection">
-                  {intro.linkLabel || 'BSCO dünyasını keşfet'}
-                </Link>
-              </div>
+        <section className="intro section-pad" id="story">
+          <p className="eyebrow">{intro.eyebrow}</p>
+          <div className="intro-grid">
+            <h2>
+              {intro.titleLine1}
+              <br />
+              <em>{intro.titleEmphasis}</em> {intro.titleSuffix}
+            </h2>
+            <div className="intro-detail">
+              <p>{intro.description}</p>
+              <Link className="text-link" to="/collection">
+                {intro.linkLabel || 'BSCO dünyasını keşfet'}
+              </Link>
             </div>
-            <div className="stat-row">
-              {(Array.isArray(intro.stats) ? intro.stats : []).map((stat, idx) => (
-                <div key={`${stat.number}-${idx}`}>
-                  <strong>{stat.number}</strong>
-                  <span>
-                    {stat.line1}
-                    {stat.line2 ? (
-                      <>
-                        <br />
-                        {stat.line2}
-                      </>
-                    ) : null}
-                  </span>
-                </div>
-              ))}
-            </div>
-          </section>
-
-          {includeAtelier && (
-            <section className="atelier section-pad">
-              <div className="atelier-portrait reveal">
-                <img
-                  src={resolveMediaUrl(atelier.imageUrl || ATELIER_IMAGE)}
-                  alt={atelier.imageAlt || 'BSCO atelier'}
-                  loading="lazy"
-                />
-                {atelier.imageBadge && <span>{atelier.imageBadge}</span>}
+          </div>
+          <div className="stat-row">
+            {(Array.isArray(intro.stats) ? intro.stats : []).map((stat, idx) => (
+              <div key={`${stat.number}-${idx}`}>
+                <strong>{stat.number}</strong>
+                <span>
+                  {stat.line1}
+                  {stat.line2 ? (
+                    <>
+                      <br />
+                      {stat.line2}
+                    </>
+                  ) : null}
+                </span>
               </div>
-              <div className="atelier-copy reveal">
-                <p className="eyebrow">{atelier.eyebrow}</p>
-                <h2>
-                  {atelier.titleLine1}
-                  <br />
-                  <em>{atelier.titleEmphasis}</em>
-                </h2>
-                <p>{atelier.description}</p>
-                <Link className="text-link" to="/contact#contact">
-                  {atelier.linkLabel || 'Özel tasarım için yaz'}
-                </Link>
-              </div>
-              <div className="atelier-index">
-                {verticalLetters.map((char, idx) => (
-                  <Fragment key={`${char}-${idx}`}>
-                    {char}
-                    {idx < verticalLetters.length - 1 && <br />}
-                  </Fragment>
-                ))}
-              </div>
-            </section>
-          )}
-        </>
+            ))}
+          </div>
+        </section>
+      )}
+      {includeAtelier && (
+        <section className="atelier section-pad">
+          <div className="atelier-portrait reveal">
+            <img
+              src={resolveMediaUrl(atelier.imageUrl || ATELIER_IMAGE)}
+              alt={atelier.imageAlt || 'BSCO atelier'}
+              loading="lazy"
+            />
+            {atelier.imageBadge && <span>{atelier.imageBadge}</span>}
+          </div>
+          <div className="atelier-copy reveal">
+            <p className="eyebrow">{atelier.eyebrow}</p>
+            <h2>
+              {atelier.titleLine1}
+              <br />
+              <em>{atelier.titleEmphasis}</em>
+            </h2>
+            <p>{atelier.description}</p>
+            <Link className="text-link" to="/contact#contact">
+              {atelier.linkLabel || 'Özel tasarım için yaz'}
+            </Link>
+          </div>
+          <div className="atelier-index">
+            {verticalLetters.map((char, idx) => (
+              <Fragment key={`${char}-${idx}`}>
+                {char}
+                {idx < verticalLetters.length - 1 && <br />}
+              </Fragment>
+            ))}
+          </div>
+        </section>
       )}
 
       {includeAfterFeatured && (
@@ -200,27 +199,40 @@ export default function EditorialSections({
           </section>
 
           <section className="faq-section" aria-labelledby="faq-title">
-            <div className="faq-heading">
-              <div>
-                <p className="eyebrow">Size yardımcı olalım</p>
-                <h2 id="faq-title">Merak ettikleriniz</h2>
+              <div className="faq-heading">
+                <div>
+                  <p className="eyebrow">Size yardımcı olalım</p>
+                  <h2 id="faq-title">Merak ettikleriniz</h2>
+                </div>
+                <span className="faq-heading-note">Sıkça sorulan sorular</span>
               </div>
-              <span className="faq-heading-note">Sıkça sorulan sorular</span>
-            </div>
-            <div className="faq-grid">
-              {faqItems.map((item, index) => (
-                <details className="faq-item" key={`${item.question}-${index}`}>
-                  <summary className="faq-question">
-                    <span className="faq-number">{String(index + 1).padStart(2, '0')}</span>
-                    <h3>{item.question}</h3>
-                    <span className="faq-toggle" aria-hidden="true"></span>
-                  </summary>
-                  <div className="faq-answer">
-                    <p>{item.answer}</p>
-                  </div>
-                </details>
-              ))}
-            </div>
+              <div className="faq-grid">
+                <div className="faq-list">
+                  {faqItems.map((item, index) => (
+                    <button
+                      className={`faq-item${activeFaqIndex === index ? ' is-active' : ''}`}
+                      key={`${item.question}-${index}`}
+                      type="button"
+                      aria-expanded={activeFaqIndex === index}
+                      aria-controls="faq-answer-panel"
+                      onClick={() => setActiveFaqIndex(index)}
+                    >
+                      <span className="faq-number">{String(index + 1).padStart(2, '0')}</span>
+                      <span className="faq-question-text">{item.question}</span>
+                      <span className="faq-toggle" aria-hidden="true"></span>
+                    </button>
+                  ))}
+                </div>
+                <div className="faq-answer-panel" id="faq-answer-panel" aria-live="polite">
+                  {activeFaq && (
+                    <>
+                      <p className="faq-answer-label">YANIT</p>
+                      <h3>{activeFaq.question}</h3>
+                      <p className="faq-answer-copy">{activeFaq.answer}</p>
+                    </>
+                  )}
+                </div>
+              </div>
           </section>
         </>
       )}

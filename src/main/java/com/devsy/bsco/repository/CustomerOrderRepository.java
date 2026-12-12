@@ -48,6 +48,13 @@ public interface CustomerOrderRepository extends JpaRepository<CustomerOrder, UU
 	boolean existsByUserIdAndStatusAndItemsProductId(UUID userId, OrderStatus status, UUID productId);
 	void deleteByUserId(UUID userId);
 	boolean existsByItemsProductId(UUID productId);
+	@Query("""
+			select item.product.id as productId, sum(item.quantity) as unitsSold
+			from OrderItem item
+			where item.order.status = :status
+			group by item.product.id
+			""")
+	List<ProductSalesCount> findProductSales(@Param("status") OrderStatus status);
 	@Query("select coalesce(sum(o.totalAmount), 0) from CustomerOrder o")
 	java.math.BigDecimal sumTotalAmount();
 }

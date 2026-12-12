@@ -3,7 +3,9 @@ package com.devsy.bsco.controller;
 import com.devsy.bsco.dto.ProductRequest;
 import com.devsy.bsco.dto.ProductRating;
 import com.devsy.bsco.dto.ProductResponse;
+import com.devsy.bsco.model.OrderStatus;
 import com.devsy.bsco.model.Product;
+import com.devsy.bsco.repository.CustomerOrderRepository;
 import com.devsy.bsco.service.ProductService;
 import com.devsy.bsco.service.ReviewService;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
@@ -24,7 +26,9 @@ import lombok.RequiredArgsConstructor;
 
 import java.net.URI;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/api/products")
@@ -32,14 +36,20 @@ import java.util.UUID;
 public class ProductController {
 	private final ProductService productService;
 	private final ReviewService reviewService;
+	private final CustomerOrderRepository orderRepository;
 
 	@GetMapping
 	public List<ProductResponse> findAll() {
 		List<Product> products = productService.findAll();
 		var ratings = reviewService.ratingStats(products.stream().map(Product::getId).toList());
+		Map<UUID, Long> unitsSold = orderRepository.findProductSales(OrderStatus.COMPLETED).stream()
+				.collect(Collectors.toMap(
+						sales -> sales.getProductId(),
+						sales -> sales.getUnitsSold()));
 		return products.stream()
 				.map(product -> ProductResponse.from(product,
-						ratings.getOrDefault(product.getId(), ProductRating.empty())))
+						ratings.getOrDefault(product.getId(), ProductRating.empty()),
+						unitsSold.getOrDefault(product.getId(), 0L)))
 				.toList();
 	}
 

@@ -58,10 +58,11 @@ export async function updateProductComment(productId, payload) {
   }));
 }
 
-export function createPurchase(payload) {
+export function createPurchase(payload, authenticated = true) {
   return apiRequest('/api/orders', {
     method: 'POST',
     body: payload,
+    auth: authenticated,
   }).then(normalizeOrder);
 }
 
@@ -69,6 +70,7 @@ export function validateDiscountCoupon(code) {
   return apiRequest('/api/coupons/validate', {
     method: 'POST',
     body: { code },
+    auth: false,
   });
 }
 

@@ -21,6 +21,7 @@ function loadInitialCart() {
 
 export function CartProvider({ children }) {
   const [items, setItems] = useState(loadInitialCart);
+  const itemsRef = useRef(items);
   const [isOpen, setIsOpen] = useState(false);
   const [toast, setToast] = useState(null);
   const [productsVersion, setProductsVersion] = useState(0);
@@ -34,8 +35,8 @@ export function CartProvider({ children }) {
     }
   }, [items]);
 
-  const showToast = useCallback((message, subtext = 'Sepete eklendi', showAction = true) => {
-    setToast({ message, subtext, showAction, visible: true });
+  const showToast = useCallback((message, subtext = 'Sepete eklendi', showAction = true, variant = 'success') => {
+    setToast({ message, subtext, showAction, variant, visible: true });
     if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
     toastTimerRef.current = window.setTimeout(() => {
       setToast((prev) => (prev ? { ...prev, visible: false } : null));
@@ -44,57 +45,57 @@ export function CartProvider({ children }) {
 
   const addToCart = useCallback(
     (product, size, { showNotification = true } = {}) => {
-      const availableStock = Number(product.stock?.[size] ?? 0);
-      if (availableStock <= 0) {
+      const alreadyAdded = itemsRef.current.some(
+        (item) => item.productId === product.id && item.size === size
+      );
+      if (alreadyAdded) {
         if (showNotification) {
-          showToast(`${product.name} · Beden ${size}`, 'Bu beden tükendi', false);
+          showToast('Seçtiğiniz beden sepetinizde mevcut', `${product.name} · Beden ${size}`, false, 'warning');
         }
         return false;
       }
 
-      let added = true;
-      setItems((prev) => {
-        const index = prev.findIndex(
-          (item) => item.productId === product.id && item.size === size
-        );
-        if (index !== -1) {
-          added = false;
-          return prev;
-        }
-        return [
-          ...prev,
-          {
-            productId: product.id,
-            name: product.name,
-            price: Number(product.discountPrice || product.price),
-            imageUrl: product.imageUrl || '',
-            size,
-            quantity: 1,
-            maxStock: availableStock,
-            stock: product.stock || {},
-          },
-        ];
-      });
-
-      if (added) {
-        if (showNotification) showToast('Sepete eklendi', `${product.name} · Beden ${size}`, true);
-      } else {
+      const availableStock = Number(product.stock?.[size] ?? 0);
+      if (availableStock <= 0) {
         if (showNotification) {
-          showToast(`${product.name} · Beden ${size}`, 'Bu ürün sepetinizde zaten var', true);
+          showToast(`${product.name} · Beden ${size}`, 'Bu beden tükendi', false, 'warning');
         }
+        return false;
       }
-      return added;
+
+      const nextItems = [
+        ...itemsRef.current,
+        {
+          productId: product.id,
+          name: product.name,
+          price: Number(product.discountPrice || product.price),
+          originalPrice: Number(product.price),
+          discountPrice: product.discountPrice ? Number(product.discountPrice) : null,
+          imageUrl: product.imageUrl || '',
+          size,
+          quantity: 1,
+          maxStock: availableStock,
+          stock: product.stock || {},
+        },
+      ];
+      itemsRef.current = nextItems;
+      setItems(nextItems);
+      if (showNotification) showToast('Sepete eklendi', `${product.name} · Beden ${size}`, true);
+      return true;
     },
     [showToast]
   );
 
   const removeItem = useCallback((productId, size) => {
-    setItems((prev) =>
-      prev.filter((item) => !(item.productId === productId && item.size === size))
+    const nextItems = itemsRef.current.filter(
+      (item) => !(item.productId === productId && item.size === size)
     );
+    itemsRef.current = nextItems;
+    setItems(nextItems);
   }, []);
 
   const clearCart = useCallback(() => {
+    itemsRef.current = [];
     setItems([]);
   }, []);
 
@@ -119,12 +120,17 @@ export function CartProvider({ children }) {
     () => items.reduce((sum, item) => sum + item.price * item.quantity, 0),
     [items]
   );
+  const originalTotalAmount = useMemo(
+    () => items.reduce((sum, item) => sum + (Number(item.originalPrice ?? item.price)) * item.quantity, 0),
+    [items]
+  );
 
   const value = useMemo(
     () => ({
       items,
       itemCount,
       totalAmount,
+      originalTotalAmount,
       isOpen,
       toast,
       productsVersion,

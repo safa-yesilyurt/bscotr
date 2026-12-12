@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { getProducts } from '../api/products';
-import EditorialSections from '../components/EditorialSections';
 import ProductCard from '../components/ProductCard';
 import ProductModal from '../components/ProductModal';
 import { useAuth } from '../context/AuthContext';
@@ -14,6 +13,8 @@ export default function CollectionPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [sizeFilter, setSizeFilter] = useState('all');
+  const [sortBy, setSortBy] = useState('featured');
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const [activeProduct, setActiveProduct] = useState(null);
   const openedProductId = useRef(null);
@@ -59,7 +60,7 @@ export default function CollectionPage() {
 
   const filteredProducts = useMemo(() => {
     const query = searchTerm.trim().toLowerCase();
-    return products.filter((product) => {
+    const filtered = products.filter((product) => {
       const matchesSize =
         sizeFilter === 'all' || Number(product.stock?.[sizeFilter] ?? 0) > 0;
       const matchesQuery =
@@ -68,7 +69,24 @@ export default function CollectionPage() {
         product.description?.toLowerCase().includes(query);
       return matchesSize && matchesQuery;
     });
-  }, [products, sizeFilter, searchTerm]);
+    return filtered.sort((first, second) => {
+      if (sortBy === 'price-asc' || sortBy === 'price-desc') {
+        const priceOf = (product) => {
+          const price = Number(product.price || 0);
+          const discountPrice = Number(product.discountPrice || 0);
+          return discountPrice > 0 && discountPrice < price ? discountPrice : price;
+        };
+        return (sortBy === 'price-asc' ? 1 : -1) * (priceOf(first) - priceOf(second));
+      }
+      if (sortBy === 'best-selling') {
+        return Number(second.unitsSold || 0) - Number(first.unitsSold || 0);
+      }
+      if (sortBy === 'most-reviewed') {
+        return Number(second.reviewCount || 0) - Number(first.reviewCount || 0);
+      }
+      return 0;
+    });
+  }, [products, sizeFilter, searchTerm, sortBy]);
 
   function closeProductModal() {
     setActiveProduct(null);
@@ -85,62 +103,64 @@ export default function CollectionPage() {
       <section className="collection section-pad" id="collection">
         <div className="section-heading">
           <div>
-            <p className="eyebrow">
-              {collection.eyebrow === 'BSCO / 02 — Edit'
-                ? 'BS Collection / 01'
-                : collection.eyebrow || 'BS Collection / 01'}
-            </p>
+            <p className="eyebrow">BS Collection / 01</p>
             <h2>
-              {collection.titleLine1}
+              Bu gecenin
               <br />
-              <em>{collection.titleEmphasis}</em>
+              <em>favorileri.</em>
             </h2>
           </div>
-          <p className="heading-note">
-            {collection.noteLine1}
-            {collection.noteLine2 ? (
-              <>
-                <br />
-                {collection.noteLine2}
-              </>
-            ) : null}
-          </p>
         </div>
-
         <div className="collection-bar">
-          <div className="collection-tools" role="group" aria-label="Beden filtreleri">
-            <button
-              type="button"
-              className={`filter-button${sizeFilter === 'all' ? ' active' : ''}`}
-              onClick={() => setSizeFilter('all')}
-            >
-              Tümü <span>{products.length}</span>
-            </button>
-            {SIZES.map((size) => {
-              const count = products.filter(
-                (product) => Number(product.stock?.[size] ?? 0) > 0
-              ).length;
-              return (
-                <button
-                  key={size}
-                  type="button"
-                  className={`filter-button${sizeFilter === size ? ' active' : ''}`}
-                  onClick={() => setSizeFilter(size)}
-                >
-                  Beden {size} <span>{count}</span>
-                </button>
-              );
-            })}
-          </div>
-
           <div className="collection-search">
             <input
               type="search"
-              placeholder={collection.searchPlaceholder || 'Tasarım veya kumaş ara...'}
+              placeholder={collection.searchPlaceholder || 'Tasarım ara...'}
               value={searchTerm}
               onChange={(event) => setSearchTerm(event.target.value)}
               aria-label="Koleksiyonda ara"
             />
+          </div>
+          <div className="collection-filter">
+            <button
+              type="button"
+              className={`collection-filter-trigger${filtersOpen ? ' is-open' : ''}`}
+              aria-expanded={filtersOpen}
+              aria-controls="collection-filters"
+              onClick={() => setFiltersOpen((open) => !open)}
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M4 6h16M7 12h10m-7 6h4" />
+              </svg>
+              <span>Filtrele & sırala</span>
+            </button>
+            {filtersOpen && (
+              <div className="collection-filter-panel" id="collection-filters">
+                <label>
+                  Sıralama
+                  <select value={sortBy} onChange={(event) => setSortBy(event.target.value)}>
+                    <option value="featured">Öne çıkanlar</option>
+                    <option value="price-asc">Fiyat: artan</option>
+                    <option value="price-desc">Fiyat: azalan</option>
+                    <option value="best-selling">En çok satanlar</option>
+                    <option value="most-reviewed">En çok değerlendirilenler</option>
+                  </select>
+                </label>
+                <label>
+                  Ölçü
+                  <select
+                    value={sizeFilter}
+                    onChange={(event) => setSizeFilter(event.target.value)}
+                    aria-label="Ölçüye göre filtrele"
+                  >
+                    <option value="all">Tüm ölçüler</option>
+                    {SIZES.map((size) => (
+                      <option key={size} value={size}>{size}</option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+            )}
           </div>
         </div>
 
@@ -186,8 +206,6 @@ export default function CollectionPage() {
           </p>
         )}
       </section>
-
-      <EditorialSections includeAtelier={false} />
 
       {activeProduct && (
         <ProductModal product={activeProduct} onClose={closeProductModal} />

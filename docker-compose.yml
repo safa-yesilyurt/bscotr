@@ -91,4 +91,8 @@ volumes:
   postgres-data:
   media-data:
   caddy-data:
+    external: true
+    name: bscotr_caddy-data
   caddy-config:
+    external: true
+    name: bscotr_caddy-config

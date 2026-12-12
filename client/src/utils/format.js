@@ -1,6 +1,6 @@
 import imagePlaceholder from '../assets/image-placeholder.svg';
 
-export const SIZES = ['34', '36', '38', '40', '42'];
+export const SIZES = ['34', '36', '38', '40', '42', '44'];
 
 export const FALLBACK_IMAGE = imagePlaceholder;
 export const HERO_IMAGE = '/media/20000000-0000-4000-8000-000000000001.jpg';

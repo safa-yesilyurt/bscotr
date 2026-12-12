@@ -6,8 +6,8 @@ export default function CartToast() {
   if (!toast) return null;
 
   return (
-    <div className={`cart-toast${toast.visible ? ' is-visible' : ''}`} role="status" aria-live="polite">
-      <span className="toast-check">✓</span>
+    <div className={`cart-toast${toast.visible ? ' is-visible' : ''}${toast.variant === 'warning' ? ' is-warning' : ''}`} role="status" aria-live="polite">
+      <span className="toast-check">{toast.variant === 'warning' ? '!' : '✓'}</span>
       <span className="toast-message">
         {toast.message}
         <small>{toast.subtext}</small>

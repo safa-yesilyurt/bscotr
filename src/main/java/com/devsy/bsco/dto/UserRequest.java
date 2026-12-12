@@ -13,7 +13,6 @@ public record UserRequest(
 		@Pattern(regexp = "^[0-9]{5}$") String postalCode,
 		@Size(min = 8, max = 32)
 		String newPassword) {
-
 	public UserRequest(
 			String name,
 			String surname,

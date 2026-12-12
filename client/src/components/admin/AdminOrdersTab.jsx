@@ -143,7 +143,10 @@ export default function AdminOrdersTab({ onDataChanged, isActive }) {
                   <p className="eyebrow">
                     Sipariş #{String(order.id).slice(0, 8)} · {formatDate(order.createdAt)}
                   </p>
-                  <strong>{order.customerEmail}</strong>
+                  <div className="admin-order-customer">
+                    <strong>{order.customerEmail}</strong>
+                    {order.guestOrder && <span className="guest-order-badge">Misafir siparişi</span>}
+                  </div>
                   <p className="muted-copy">
                     Ödeme: {getPaymentMethodLabel(order.paymentMethod)}
                     {Number(order.bankTransferDiscountAmount ?? (order.couponCode ? 0 : order.discountAmount)) > 0

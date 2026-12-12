@@ -25,10 +25,14 @@ export async function getProducts() {
   const cacheMaxAge = 5 * 60 * 1000;
   try {
     const cached = JSON.parse(localStorage.getItem(cacheKey) || 'null');
-    if (Array.isArray(cached?.data) && Date.now() - Number(cached.timestamp) < cacheMaxAge) {
+    if (
+      Array.isArray(cached?.data)
+      && cached.data.every((product) => Number.isFinite(Number(product.unitsSold)))
+      && Date.now() - Number(cached.timestamp) < cacheMaxAge
+    ) {
       return cached.data.map(normalizeProduct);
     }
-    if (Array.isArray(cached)) {
+    if (Array.isArray(cached) && cached.every((product) => Number.isFinite(Number(product.unitsSold)))) {
       return cached.map(normalizeProduct);
     }
   } catch {

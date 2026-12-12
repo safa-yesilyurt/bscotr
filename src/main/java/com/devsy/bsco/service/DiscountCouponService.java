@@ -74,6 +74,16 @@ public class DiscountCouponService {
 	}
 
 	private String normalizeCode(String code) {
-		return code.trim().toUpperCase(Locale.ROOT).replaceAll("\\s+", "");
+		if (code == null) return "";
+		return code.trim()
+				.replace('ı', 'i')
+				.replace('İ', 'i')
+				.replace('ğ', 'g').replace('Ğ', 'g')
+				.replace('ü', 'u').replace('Ü', 'u')
+				.replace('ş', 's').replace('Ş', 's')
+				.replace('ö', 'o').replace('Ö', 'o')
+				.replace('ç', 'c').replace('Ç', 'c')
+				.replaceAll("\\s+", "")
+				.toUpperCase(Locale.forLanguageTag("tr-TR"));
 	}
 }

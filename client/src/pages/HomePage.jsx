@@ -13,7 +13,6 @@ export default function HomePage() {
   const [featuredProducts, setFeaturedProducts] = useState([]);
   const [featuredLoading, setFeaturedLoading] = useState(true);
   const [activeProduct, setActiveProduct] = useState(null);
-
   const { productsVersion } = useCart();
   const { content } = useSiteContent();
   const location = useLocation();
@@ -33,9 +32,7 @@ export default function HomePage() {
     let cancelled = false;
     getProducts()
       .then((data) => {
-        if (!cancelled) {
-          setFeaturedProducts(Array.isArray(data) ? data.slice(0, 4) : []);
-        }
+        if (!cancelled) setFeaturedProducts(Array.isArray(data) ? data.slice(0, 4) : []);
       })
       .finally(() => {
         if (!cancelled) setFeaturedLoading(false);
@@ -81,14 +78,13 @@ export default function HomePage() {
     <main>
       <section className="hero">
         {hero.imageUrl && (
-          <link rel="preload" as="image" href={heroImageUrl} fetchPriority="high" />
+          <link rel="preload" as="image" href={heroImageUrl} />
         )}
         <div className="hero-visual image-frame" aria-label="BSCO koleksiyon görseli">
           <img
             src={heroImageUrl}
             alt={hero.imageAlt || 'BSCO koleksiyon görseli'}
             loading="eager"
-            fetchPriority="high"
             decoding="async"
             onError={(event) => {
               if (event.currentTarget.src !== FALLBACK_IMAGE) {
@@ -185,7 +181,7 @@ export default function HomePage() {
         )}
       </section>
 
-      <EditorialSections includeIntro={false} />
+      <EditorialSections includeIntro={false} includeAtelier={false} />
 
       {activeProduct && (
         <ProductModal

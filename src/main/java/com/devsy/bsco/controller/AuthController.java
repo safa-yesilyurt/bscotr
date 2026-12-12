@@ -12,8 +12,10 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
@@ -44,6 +46,12 @@ public class AuthController {
 	public ResponseEntity<Void> confirmPasswordReset(
 			@Valid @RequestBody PasswordResetConfirmRequest request) {
 		authService.resetPassword(request);
+		return ResponseEntity.noContent().build();
+	}
+
+	@GetMapping("/password-reset/validate")
+	public ResponseEntity<Void> validatePasswordReset(@RequestParam String token) {
+		authService.validatePasswordReset(token);
 		return ResponseEntity.noContent().build();
 	}
 }
