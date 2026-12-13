@@ -86,6 +86,7 @@ export default function HomePage() {
             alt={hero.imageAlt || 'BSCO koleksiyon görseli'}
             loading="eager"
             decoding="async"
+            fetchPriority="high"
             onError={(event) => {
               if (event.currentTarget.src !== FALLBACK_IMAGE) {
                 event.currentTarget.src = FALLBACK_IMAGE;

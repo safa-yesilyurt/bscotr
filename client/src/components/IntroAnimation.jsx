@@ -6,18 +6,22 @@ export default function IntroAnimation({ onComplete }) {
   useEffect(() => {
     document.body.classList.add('intro-open');
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const exitDelay = reducedMotion ? 1200 : 3500;
+    const isMobile = window.matchMedia('(max-width: 900px)').matches;
+    const exitDelay = reducedMotion ? 900 : isMobile ? 2600 : 3500;
+    let exitAnimationTimer;
+    let exitTimer;
 
-    const exitTimer = window.setTimeout(() => {
+    exitTimer = window.setTimeout(() => {
       setLeaving(true);
-      window.setTimeout(() => {
+      exitAnimationTimer = window.setTimeout(() => {
         document.body.classList.remove('intro-open');
         onComplete();
-      }, reducedMotion ? 150 : 900);
+      }, reducedMotion ? 150 : isMobile ? 600 : 900);
     }, exitDelay);
 
     return () => {
       window.clearTimeout(exitTimer);
+      window.clearTimeout(exitAnimationTimer);
       document.body.classList.remove('intro-open');
     };
   }, [onComplete]);

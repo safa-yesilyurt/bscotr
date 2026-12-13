@@ -1,5 +1,4 @@
-import { useEffect, useLayoutEffect, useRef } from 'react';
-import { useState } from 'react';
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import AnnouncementBar from './components/AnnouncementBar';
 import CartDrawer from './components/CartDrawer';
@@ -14,13 +13,14 @@ import { CartProvider } from './context/CartContext';
 import { FavoritesProvider } from './context/FavoritesContext';
 import { NotificationsProvider } from './context/NotificationsContext';
 import { SiteContentProvider } from './context/SiteContentContext';
-import AccountPage from './pages/AccountPage';
-import AdminPage from './pages/AdminPage';
 import HomePage from './pages/HomePage';
-import CollectionPage from './pages/CollectionPage';
-import LoginPage from './pages/LoginPage';
-import RegisterPage from './pages/RegisterPage';
-import UnsubscribePage from './pages/UnsubscribePage';
+
+const AccountPage = lazy(() => import('./pages/AccountPage'));
+const AdminPage = lazy(() => import('./pages/AdminPage'));
+const CollectionPage = lazy(() => import('./pages/CollectionPage'));
+const LoginPage = lazy(() => import('./pages/LoginPage'));
+const RegisterPage = lazy(() => import('./pages/RegisterPage'));
+const UnsubscribePage = lazy(() => import('./pages/UnsubscribePage'));
 
 function AppShell() {
   const location = useLocation();
@@ -88,19 +88,19 @@ function AppShell() {
 
       <Routes>
         <Route path="/" element={<HomePage />} />
-        <Route path="/collection" element={<CollectionPage />} />
+        <Route path="/collection" element={<Suspense fallback={null}><CollectionPage /></Suspense>} />
         <Route path="/story" element={<HomePage />} />
         <Route path="/contact" element={<HomePage />} />
-        <Route path="/login" element={<LoginPage />} />
-        <Route path="/register" element={<RegisterPage />} />
-        <Route path="/unsubscribe" element={<UnsubscribePage />} />
+        <Route path="/login" element={<Suspense fallback={null}><LoginPage /></Suspense>} />
+        <Route path="/register" element={<Suspense fallback={null}><RegisterPage /></Suspense>} />
+        <Route path="/unsubscribe" element={<Suspense fallback={null}><UnsubscribePage /></Suspense>} />
         <Route path="/giris" element={<Navigate to="/login" replace />} />
         <Route path="/kayit" element={<Navigate to="/register" replace />} />
         <Route
           path="/account"
           element={
             <ProtectedRoute>
-              <AccountPage />
+              <Suspense fallback={null}><AccountPage /></Suspense>
             </ProtectedRoute>
           }
         />
@@ -109,7 +109,7 @@ function AppShell() {
           path="/admin"
           element={
             <ProtectedRoute requireAdmin>
-              <AdminPage />
+              <Suspense fallback={null}><AdminPage /></Suspense>
             </ProtectedRoute>
           }
         />

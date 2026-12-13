@@ -175,7 +175,7 @@ export default function CollectionPage() {
                   >
                     <option value="all">Tüm ölçüler</option>
                     {SIZES.map((size) => (
-                      <option key={size} value={size}>{size}</option>
+                      <option key={size} value={size}>{size} Beden</option>
                     ))}
                   </select>
                 </label>
