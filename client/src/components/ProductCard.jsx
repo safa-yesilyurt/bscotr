@@ -144,7 +144,8 @@ export default function ProductCard({
           <span className="product-rating-stars" aria-hidden="true">
             {reviewCount > 0 ? '★'.repeat(Math.round(averageRating)) : '☆☆☆☆☆'}
           </span>
-          <span>Değerlendirmeler ({reviewCount})</span>
+          <span className="product-rating-label">Değerlendirmeler ({reviewCount})</span>
+          <span className="product-rating-count">({reviewCount})</span>
         </button>
         <p>{product.description || 'Özel tasarım koleksiyon'}</p>
         <span className="price">
