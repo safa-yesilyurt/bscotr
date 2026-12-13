@@ -37,6 +37,17 @@ export function isValidPhoneNumber(value) {
     && (!value.startsWith('+90') || value.length === 13);
 }
 
+function normalizeLocalNumber(countryCode, digits) {
+  return countryCode === '+90' && digits.length === 11 && digits.startsWith('0')
+    ? digits.slice(1)
+    : digits;
+}
+
+export function normalizePhoneNumber(value = '') {
+  const { countryCode, number } = splitPhoneNumber(value);
+  return composePhoneNumber(countryCode, normalizeLocalNumber(countryCode, number));
+}
+
 export default function PhoneInput({ value, onChange, disabled = false, invalid = false }) {
   const [countryCode, setCountryCode] = useState(() => splitPhoneNumber(value).countryCode);
   const [number, setNumber] = useState(() => splitPhoneNumber(value).number);
@@ -56,8 +67,10 @@ export default function PhoneInput({ value, onChange, disabled = false, invalid 
     const nextCode = COMMON_CALLING_CODES.find(([, country]) => option.startsWith(`${country} (`))?.[0]
       || option.match(/\((\+\d+)\)$/)?.[1];
     if (!nextCode) return;
+    const nextNumber = normalizeLocalNumber(nextCode, number);
     setCountryCode(nextCode);
-    onChange(composePhoneNumber(nextCode, number));
+    setNumber(nextNumber);
+    onChange(composePhoneNumber(nextCode, nextNumber));
   }
 
   function updateNumber(nextNumber) {
@@ -92,6 +105,13 @@ export default function PhoneInput({ value, onChange, disabled = false, invalid 
           value={number}
           disabled={disabled}
           onChange={(event) => updateNumber(event.target.value)}
+          onBlur={() => {
+            const normalizedNumber = normalizeLocalNumber(countryCode, number);
+            if (normalizedNumber !== number) {
+              setNumber(normalizedNumber);
+              onChange(composePhoneNumber(countryCode, normalizedNumber));
+            }
+          }}
         />
       </div>
     </div>

@@ -226,9 +226,9 @@ export default function EditorialSections({
                 <div className="faq-answer-panel" id="faq-answer-panel" aria-live="polite">
                   {activeFaq && (
                     <>
-                      <p className="faq-answer-label">YANIT</p>
-                      <h3>{activeFaq.question}</h3>
-                      <p className="faq-answer-copy">{activeFaq.answer}</p>
+                    <p className="faq-answer-label">YANIT</p>
+                    <h3>{activeFaq.question}</h3>
+                    <p className="faq-answer-copy">{activeFaq.answer}</p>
                     </>
                   )}
                 </div>

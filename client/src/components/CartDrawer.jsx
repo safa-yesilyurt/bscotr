@@ -16,7 +16,7 @@ import {
   TURKISH_CITIES,
 } from '../utils/contact';
 import SearchableSelect from './SearchableSelect';
-import PhoneInput, { isValidPhoneNumber } from './PhoneInput';
+import PhoneInput, { isValidPhoneNumber, normalizePhoneNumber } from './PhoneInput';
 
 function hasCompleteDeliveryAddress(user) {
   const city = user?.city?.trim() ? normalizeCity(user.city) : '';
@@ -149,6 +149,10 @@ export default function CartDrawer() {
     e.preventDefault();
     if (items.length === 0 || submitting) return;
     if (isAuthenticated && !deliveryAddressComplete) return;
+    const guestPhone = isAuthenticated ? '' : normalizePhoneNumber(guestDetails.phone);
+    if (!isAuthenticated && guestPhone !== guestDetails.phone) {
+      setGuestDetails((current) => ({ ...current, phone: guestPhone }));
+    }
     if (!isAuthenticated) {
       const nextFieldErrors = {};
       if (!guestDetails.firstName.trim()) nextFieldErrors.firstName = 'Adınızı girin.';
@@ -156,7 +160,7 @@ export default function CartDrawer() {
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(guestDetails.email.trim())) {
         nextFieldErrors.email = 'Geçerli bir e-posta adresi girin.';
       }
-      if (!isValidPhoneNumber(guestDetails.phone)) {
+      if (!isValidPhoneNumber(guestPhone)) {
         nextFieldErrors.phone = 'Geçerli bir telefon numarası girin.';
       }
       const normalizedGuestCity = normalizeCity(guestDetails.city);
@@ -194,7 +198,7 @@ export default function CartDrawer() {
           firstName: guestDetails.firstName.trim(),
           lastName: guestDetails.lastName.trim(),
           email: guestDetails.email.trim(),
-          phone: guestDetails.phone.trim(),
+          phone: guestPhone,
           address: guestDetails.address.trim(),
           city: normalizeCity(guestDetails.city),
           district: normalizeDistrict(normalizeCity(guestDetails.city), guestDetails.district),

@@ -1,17 +1,24 @@
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useSiteContent } from '../context/SiteContentContext';
 
 export default function Footer() {
   const { content } = useSiteContent();
+  const navigate = useNavigate();
+
+  function goToHomeTop() {
+    navigate('/');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
   const footer = content.footer || {};
   const links = Array.isArray(footer.links) ? footer.links : [];
 
   return (
     <footer className="site-footer">
       <div className="site-footer-content">
-        <Link className="brand" to="/">
+        <button className="brand footer-home-button" type="button" onClick={goToHomeTop}>
           BSCO
-        </Link>
+        </button>
         <p>{footer.tagline}</p>
         <div className="footer-links">
           {links.map((item, idx) => {

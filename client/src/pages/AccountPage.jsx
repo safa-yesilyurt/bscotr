@@ -44,6 +44,7 @@ export default function AccountPage() {
   });
   const [profileSaving, setProfileSaving] = useState(false);
   const [profileFeedback, setProfileFeedback] = useState({ type: '', text: '' });
+  const [profileErrors, setProfileErrors] = useState({});
   const [passwordEditing, setPasswordEditing] = useState(false);
   const [newPassword, setNewPassword] = useState('');
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -123,6 +124,12 @@ export default function AccountPage() {
   }, [user]);
 
   useEffect(() => {
+    if (Object.keys(profileErrors).length === 0) return;
+    document.querySelector('.account-profile-form [aria-invalid="true"]')
+      ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }, [profileErrors]);
+
+  useEffect(() => {
     if (activeTab !== 'orders') return;
     let cancelled = false;
     if (!ordersLoaded.current) setOrdersLoading(true);
@@ -167,45 +174,55 @@ export default function AccountPage() {
     setSearchParams({ tab }, { replace: true });
   }
 
+  function updateProfileField(field, value) {
+    setProfileForm((current) => ({ ...current, [field]: value }));
+    setProfileErrors((current) => {
+      const next = { ...current };
+      delete next[field];
+      if (field === 'city') delete next.district;
+      return next;
+    });
+  }
+
   async function handleProfileSubmit(e) {
     e.preventDefault();
     if (!user) return;
     const phone = profileForm.phone;
     const phoneChanged = phone !== (user.phone || '');
+    const errors = {};
+    if (!profileForm.firstName.trim()) errors.firstName = 'Ad alanı zorunludur.';
+    if (!profileForm.lastName.trim()) errors.lastName = 'Soyad alanı zorunludur.';
     if (phoneChanged && !isValidPhoneNumber(phone)) {
-      setProfileFeedback({ type: 'error', text: 'Geçerli ülke kodu ve telefon numaranızı girin.' });
-      return;
+      errors.phone = 'Geçerli ülke kodu ve telefon numaranızı girin.';
     }
     const city = normalizeCity(profileForm.city);
     if (!profileForm.address.trim()) {
-      setProfileFeedback({ type: 'error', text: 'Teslimat için açık adres bilgisi zorunludur.' });
-      return;
+      errors.address = 'Teslimat için açık adres bilgisi zorunludur.';
     }
     if (!city) {
-      setProfileFeedback({ type: 'error', text: 'Listeden bir şehir seçin.' });
-      return;
+      errors.city = 'Listeden bir şehir seçin.';
     }
     if (!normalizeDistrict(city, profileForm.district)) {
-      setProfileFeedback({ type: 'error', text: 'Seçtiğiniz şehre ait bir ilçe seçin.' });
-      return;
+      errors.district = 'Seçtiğiniz şehre ait bir ilçe seçin.';
     }
     if (!/^\d{5}$/.test(profileForm.postalCode.trim())) {
-      setProfileFeedback({ type: 'error', text: 'Posta kodu 5 rakamdan oluşmalıdır.' });
-      return;
+      errors.postalCode = 'Posta kodu 5 rakamdan oluşmalıdır.';
     }
     if (passwordEditing && newPassword && (
       newPassword.length < 8
         || newPassword.length > 32
     )) {
-      setProfileFeedback({
-        type: 'error',
-        text: newPassword.length < 8
-          ? 'En az 8 karakter olmalıdır.'
-          : 'En fazla 32 karakter olmalıdır.',
-      });
+      errors.password = newPassword.length < 8
+        ? 'En az 8 karakter olmalıdır.'
+        : 'En fazla 32 karakter olmalıdır.';
+    }
+    setProfileErrors(errors);
+    if (Object.keys(errors).length > 0) {
+      setProfileFeedback({ type: '', text: '' });
       return;
     }
     setProfileSaving(true);
+    setProfileErrors({});
     setProfileFeedback({ type: '', text: '' });
 
     try {
@@ -372,7 +389,7 @@ export default function AccountPage() {
       {activeTab === 'profile' && (
         <section className="dashboard-section">
           <div className="account-profile-grid">
-            <form className="editorial-form account-profile-form" onSubmit={handleProfileSubmit}>
+            <form className="editorial-form account-profile-form" onSubmit={handleProfileSubmit} noValidate>
               <div className="profile-form-section">
                 <p className="eyebrow">Kişisel Bilgiler</p>
               <div className="form-row-2">
@@ -383,10 +400,10 @@ export default function AccountPage() {
                     required
                     maxLength={80}
                     value={profileForm.firstName}
-                    onChange={(e) =>
-                      setProfileForm((p) => ({ ...p, firstName: e.target.value }))
-                    }
+                    aria-invalid={Boolean(profileErrors.firstName)}
+                    onChange={(e) => updateProfileField('firstName', e.target.value)}
                   />
+                  {profileErrors.firstName && <small className="field-error" role="alert">{profileErrors.firstName}</small>}
                 </label>
                 <label>
                   Soyad
@@ -395,10 +412,10 @@ export default function AccountPage() {
                     required
                     maxLength={80}
                     value={profileForm.lastName}
-                    onChange={(e) =>
-                      setProfileForm((p) => ({ ...p, lastName: e.target.value }))
-                    }
+                    aria-invalid={Boolean(profileErrors.lastName)}
+                    onChange={(e) => updateProfileField('lastName', e.target.value)}
                   />
+                  {profileErrors.lastName && <small className="field-error" role="alert">{profileErrors.lastName}</small>}
                 </label>
               </div>
 
@@ -407,8 +424,10 @@ export default function AccountPage() {
                   Telefon
                   <PhoneInput
                     value={profileForm.phone}
-                    onChange={(phone) => setProfileForm((p) => ({ ...p, phone }))}
+                    invalid={Boolean(profileErrors.phone)}
+                    onChange={(phone) => updateProfileField('phone', phone)}
                   />
+                  {profileErrors.phone && <small className="field-error" role="alert">{profileErrors.phone}</small>}
                 </label>
                 <label>
                   E-posta
@@ -431,6 +450,7 @@ export default function AccountPage() {
                   minLength={8}
                   maxLength={32}
                   value={newPassword}
+                  aria-invalid={Boolean(profileErrors.password)}
                   readOnly={!passwordEditing}
                   onFocus={() => {
                     if (!passwordEditing) {
@@ -444,11 +464,16 @@ export default function AccountPage() {
                       setNewPassword('');
                     }
                   }}
-                  onChange={(e) => setNewPassword(e.target.value)}
+                  onChange={(e) => {
+                    setNewPassword(e.target.value);
+                    setProfileErrors((current) => {
+                      const next = { ...current };
+                      delete next.password;
+                      return next;
+                    });
+                  }}
                 />
-                {passwordEditing && newPassword.length > 0 && newPassword.length < 8 && (
-                  <small className="field-error">En az 8 karakter olmalıdır.</small>
-                )}
+                {profileErrors.password && <small className="field-error" role="alert">{profileErrors.password}</small>}
               </label>
 
               </div>
@@ -462,10 +487,10 @@ export default function AccountPage() {
                   maxLength={500}
                   rows="3"
                   value={profileForm.address}
-                  onChange={(e) =>
-                    setProfileForm((p) => ({ ...p, address: e.target.value }))
-                  }
+                  aria-invalid={Boolean(profileErrors.address)}
+                  onChange={(e) => updateProfileField('address', e.target.value)}
                 />
+                {profileErrors.address && <small className="field-error" role="alert">{profileErrors.address}</small>}
               </label>
 
               <div className="form-row-2">
@@ -475,7 +500,11 @@ export default function AccountPage() {
                     value={profileForm.city}
                     options={TURKISH_CITIES}
                     placeholder="Şehir seçin..."
-                    onChange={(city) => setProfileForm((p) => ({ ...p, city, district: '' }))}
+                    error={profileErrors.city}
+                    onChange={(city) => {
+                      updateProfileField('city', city);
+                      setProfileForm((current) => ({ ...current, district: '' }));
+                    }}
                   />
                 </div>
                 <div className="form-field">
@@ -484,8 +513,9 @@ export default function AccountPage() {
                     value={profileForm.district}
                     options={getDistricts(profileForm.city)}
                     placeholder={profileForm.city ? 'İlçe seçin...' : 'Önce şehir seçin'}
+                    error={profileErrors.district}
                     disabled={!normalizeCity(profileForm.city)}
-                    onChange={(district) => setProfileForm((p) => ({ ...p, district }))}
+                    onChange={(district) => updateProfileField('district', district)}
                   />
                 </div>
               </div>
@@ -500,11 +530,10 @@ export default function AccountPage() {
                   autoComplete="postal-code"
                   placeholder="Posta kodunuz"
                   value={profileForm.postalCode}
-                  onChange={(e) => setProfileForm((p) => ({
-                    ...p,
-                    postalCode: e.target.value.replace(/\D/g, '').slice(0, 5),
-                  }))}
+                  aria-invalid={Boolean(profileErrors.postalCode)}
+                  onChange={(e) => updateProfileField('postalCode', e.target.value.replace(/\D/g, '').slice(0, 5))}
                 />
+                {profileErrors.postalCode && <small className="field-error" role="alert">{profileErrors.postalCode}</small>}
               </label>
               </div>
 

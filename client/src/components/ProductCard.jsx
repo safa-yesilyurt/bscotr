@@ -15,6 +15,7 @@ export default function ProductCard({
   index,
   onOpenDetail,
   suppressFavoriteToast = false,
+  hideDiscountBadgeOnMobile = false,
 }) {
   const [selectedSize, setSelectedSize] = useState(() =>
     getFirstAvailableSize(product.stock)
@@ -68,7 +69,9 @@ export default function ProductCard({
 
   return (
     <article
-      className={`product-card ${index % 3 === 1 ? 'product-card-offset' : ''}`}
+      className={`product-card ${index % 3 === 1 ? 'product-card-offset' : ''}${
+        hideDiscountBadgeOnMobile ? ' product-card-hide-mobile-discount' : ''
+      }`}
     >
       <div className="product-image">
         <img
@@ -121,58 +124,16 @@ export default function ProductCard({
       </div>
 
       <div className="product-meta">
-        <h3>
-          <button
-            className="product-title-button"
-            type="button"
-            onClick={() => onOpenDetail(product)}
-          >
-            {product.name}
-          </button>
-        </h3>
-        <p>{product.description || 'Özel tasarım koleksiyon'}</p>
-        <span className="price">
-          {product.discountPrice && Number(product.discountPrice) < Number(product.price) ? (
-            <>
-              <span className="product-price-original">{formatCurrency(product.price)}</span>
-              <strong className="product-price-discount">{formatCurrency(product.discountPrice)}</strong>
-              <small className="product-discount-badge">%{product.discountPercent} indirim</small>
-            </>
-          ) : formatCurrency(product.price)}
-        </span>
-        <div className="size-picker">
-          <div className="size-picker-head">
-            <span>Beden seçin</span>
-            {stockForSelected > 0 ? (
-              <span className="stock-hint">Stokta var</span>
-            ) : (
-              <span className="stock-hint out">Stokta yok</span>
-            )}
-          </div>
-          <div
-            className="size-options"
-            role="group"
-            aria-label={`${product.name} beden seçimi`}
-          >
-            {SIZES.map((size) => {
-              const qty = Number(product.stock?.[size] ?? 0);
-              const outOfStock = qty <= 0;
-              return (
-                <button
-                  key={size}
-                  type="button"
-                  disabled={outOfStock}
-                  className={`size-option${selectedSize === size ? ' selected' : ''}${
-                    outOfStock ? ' is-disabled' : ''
-                  }`}
-                  aria-pressed={selectedSize === size}
-                  onClick={() => setSelectedSize(size)}
-                >
-                  {size}
-                </button>
-              );
-            })}
-          </div>
+        <div className="product-title-row">
+          <h3>
+            <button
+              className="product-title-button"
+              type="button"
+              onClick={() => onOpenDetail(product)}
+            >
+              {product.name}
+            </button>
+          </h3>
         </div>
         <button
           type="button"
@@ -185,6 +146,62 @@ export default function ProductCard({
           </span>
           <span>Değerlendirmeler ({reviewCount})</span>
         </button>
+        <p>{product.description || 'Özel tasarım koleksiyon'}</p>
+        <span className="price">
+          {product.discountPrice && Number(product.discountPrice) < Number(product.price) ? (
+            <>
+              <span className="product-price-original">{formatCurrency(product.price)}</span>
+              <strong className="product-price-discount">{formatCurrency(product.discountPrice)}</strong>
+              <small className="product-discount-badge">%{product.discountPercent} indirim</small>
+            </>
+          ) : formatCurrency(product.price)}
+        </span>
+        <div className="size-picker">
+          <div className="size-picker-head">
+            <span className="size-picker-label">Beden seçin</span>
+          </div>
+          <div className="desktop-size-row">
+            <div
+              className="size-options desktop-size-options"
+              role="group"
+              aria-label={`${product.name} beden seçimi`}
+            >
+              {SIZES.map((size) => {
+                const qty = Number(product.stock?.[size] ?? 0);
+                const outOfStock = qty <= 0;
+                return (
+                  <button
+                    key={size}
+                    type="button"
+                    disabled={outOfStock}
+                    className={`size-option${selectedSize === size ? ' selected' : ''}${
+                      outOfStock ? ' is-disabled' : ''
+                    }`}
+                    aria-pressed={selectedSize === size}
+                    onClick={() => setSelectedSize(size)}
+                  >
+                    {size}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+          <select
+            className="mobile-size-select"
+            aria-label={`${product.name} beden seçimi`}
+            value={selectedSize}
+            onChange={(event) => setSelectedSize(event.target.value)}
+          >
+            {SIZES.map((size) => {
+              const outOfStock = Number(product.stock?.[size] ?? 0) <= 0;
+              return (
+                <option key={size} value={size} disabled={outOfStock}>
+                  {size} Beden
+                </option>
+              );
+            })}
+          </select>
+        </div>
       </div>
     </article>
   );

@@ -37,6 +37,7 @@ export default function ProductModal({ product, onClose }) {
   const [showAllComments, setShowAllComments] = useState(false);
   const [expandedCommentIds, setExpandedCommentIds] = useState(() => new Set());
   const commentsListRef = useRef(null);
+  const modalCommentsRef = useRef(null);
   const commentFormRef = useRef(null);
   const onCloseRef = useRef(onClose);
   const productId = product?.id;
@@ -128,6 +129,10 @@ export default function ProductModal({ product, onClose }) {
           comments.length
         ).toFixed(1)
       : null;
+  const reviewCount = commentsLoading ? Number(product.reviewCount || 0) : comments.length;
+  const summaryRating = comments.length > 0
+    ? Number(avgRating)
+    : commentsLoading ? Number(product.averageRating || 0) : 0;
   const recentComments = comments.slice(0, 3);
   const visibleComments = showAllComments
     ? comments
@@ -266,6 +271,17 @@ export default function ProductModal({ product, onClose }) {
               </button>
             )}
           </div>
+          <button
+            type="button"
+            className="modal-rating-summary"
+            onClick={() => modalCommentsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+            aria-label={`Yorumlara git: ${reviewCount} değerlendirme${summaryRating > 0 ? `, ${summaryRating.toFixed(1)} puan` : ''}`}
+          >
+            <span className="product-rating-stars" aria-hidden="true">
+              {summaryRating > 0 ? '★'.repeat(Math.round(summaryRating)) : '☆☆☆☆☆'}
+            </span>
+            <span>Değerlendirmeler ({reviewCount})</span>
+          </button>
 
           <p className="modal-detail">
             {product.description || 'Özel tasarım gece elbisesi'}
@@ -310,6 +326,24 @@ export default function ProductModal({ product, onClose }) {
                 );
               })}
             </div>
+            <select
+              className="modal-mobile-size-select"
+              aria-label={`${product.name} beden seçimi`}
+              value={selectedSize}
+              onChange={(event) => {
+                setSelectedSize(event.target.value);
+                setStatusMessage(null);
+              }}
+            >
+              {SIZES.map((size) => {
+                const outOfStock = Number(product.stock?.[size] ?? 0) <= 0;
+                return (
+                  <option key={size} value={size} disabled={outOfStock}>
+                    {size} Beden
+                  </option>
+                );
+              })}
+            </select>
           </div>
 
           <button
@@ -337,9 +371,9 @@ export default function ProductModal({ product, onClose }) {
             </div>
           )}
 
-          <div className="modal-comments">
+          <div className="modal-comments" ref={modalCommentsRef}>
             <div className="modal-comments-header">
-              <p className="eyebrow">Değerlendirmeler ({comments.length})</p>
+              <p className="eyebrow">Değerlendirmeler ({reviewCount})</p>
               {avgRating && (
                 <span className="rating-pill">★ {avgRating} / 5</span>
               )}

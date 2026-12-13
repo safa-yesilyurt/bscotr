@@ -26,6 +26,7 @@ function AppShell() {
   const location = useLocation();
   const announcementRef = useRef(null);
   const headerRef = useRef(null);
+  const initialLayoutEnteredRef = useRef(false);
 
   useEffect(() => {
     function syncOffsets() {
@@ -69,6 +70,10 @@ function AppShell() {
   }, [location.pathname]);
 
   useLayoutEffect(() => {
+    if (!initialLayoutEnteredRef.current) {
+      initialLayoutEnteredRef.current = true;
+      return;
+    }
     const page = document.querySelector('.app-root > main');
     if (!page) return;
     page.classList.remove('page-navigation-enter');
@@ -113,7 +118,7 @@ function AppShell() {
 
       <CartDrawer />
       <CartToast />
-      <WhatsAppSupport />
+      {['/', '/contact', '/story'].includes(location.pathname) && <WhatsAppSupport />}
       <Footer />
     </div>
   );

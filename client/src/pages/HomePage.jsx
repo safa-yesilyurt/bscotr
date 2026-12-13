@@ -171,6 +171,7 @@ export default function HomePage() {
                 product={product}
                 index={index}
                 onOpenDetail={setActiveProduct}
+                hideDiscountBadgeOnMobile
               />
             ))}
           </div>

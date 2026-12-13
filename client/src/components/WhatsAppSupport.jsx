@@ -1,10 +1,25 @@
+import { useEffect, useState } from 'react';
+
 const WHATSAPP_NUMBER = '905323691355';
 const SUPPORT_MESSAGE = encodeURIComponent('Merhaba, destek almak istiyorum.');
 
 export default function WhatsAppSupport() {
+  const [footerVisible, setFooterVisible] = useState(false);
+
+  useEffect(() => {
+    const footer = document.querySelector('.site-footer');
+    if (!footer) return undefined;
+
+    const observer = new IntersectionObserver(([entry]) => {
+      setFooterVisible(entry.isIntersecting);
+    });
+    observer.observe(footer);
+    return () => observer.disconnect();
+  }, []);
+
   return (
     <a
-      className="whatsapp-support"
+      className={`whatsapp-support${footerVisible ? ' is-footer-visible' : ''}`}
       href={`https://wa.me/${WHATSAPP_NUMBER}?text=${SUPPORT_MESSAGE}`}
       target="_blank"
       rel="noopener noreferrer"
