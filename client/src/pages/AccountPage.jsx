@@ -316,7 +316,7 @@ export default function AccountPage() {
         </div>
         <div className="dashboard-header-actions">
           {isAdmin && (
-            <Link to="/admin" className="button button-accent">
+            <Link to="/admin" className="button button-dark">
               Admin Paneli
             </Link>
           )}

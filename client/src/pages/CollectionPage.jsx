@@ -13,16 +13,30 @@ export default function CollectionPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [sizeFilter, setSizeFilter] = useState('all');
+  const [draftSizeFilter, setDraftSizeFilter] = useState('all');
   const [sortBy, setSortBy] = useState('featured');
+  const [draftSortBy, setDraftSortBy] = useState('featured');
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const [activeProduct, setActiveProduct] = useState(null);
+  const filterRef = useRef(null);
   const openedProductId = useRef(null);
   const [searchParams, setSearchParams] = useSearchParams();
   const { isAdmin } = useAuth();
   const { productsVersion } = useCart();
   const { content } = useSiteContent();
   const collection = content.collection || {};
+
+  useEffect(() => {
+    if (!filtersOpen) return undefined;
+    function handleOutsideClick(event) {
+      if (!filterRef.current?.contains(event.target)) {
+        setFiltersOpen(false);
+      }
+    }
+    document.addEventListener('pointerdown', handleOutsideClick);
+    return () => document.removeEventListener('pointerdown', handleOutsideClick);
+  }, [filtersOpen]);
 
   useEffect(() => {
     let cancelled = false;
@@ -121,13 +135,19 @@ export default function CollectionPage() {
               aria-label="Koleksiyonda ara"
             />
           </div>
-          <div className="collection-filter">
+          <div className="collection-filter" ref={filterRef}>
             <button
               type="button"
               className={`collection-filter-trigger${filtersOpen ? ' is-open' : ''}`}
               aria-expanded={filtersOpen}
               aria-controls="collection-filters"
-              onClick={() => setFiltersOpen((open) => !open)}
+              onClick={() => {
+                if (!filtersOpen) {
+                  setDraftSortBy(sortBy);
+                  setDraftSizeFilter(sizeFilter);
+                }
+                setFiltersOpen((open) => !open);
+              }}
             >
               <svg viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M4 6h16M7 12h10m-7 6h4" />
@@ -138,7 +158,7 @@ export default function CollectionPage() {
               <div className="collection-filter-panel" id="collection-filters">
                 <label>
                   Sıralama
-                  <select value={sortBy} onChange={(event) => setSortBy(event.target.value)}>
+                  <select value={draftSortBy} onChange={(event) => setDraftSortBy(event.target.value)}>
                     <option value="featured">Öne çıkanlar</option>
                     <option value="price-asc">Fiyat: artan</option>
                     <option value="price-desc">Fiyat: azalan</option>
@@ -149,8 +169,8 @@ export default function CollectionPage() {
                 <label>
                   Ölçü
                   <select
-                    value={sizeFilter}
-                    onChange={(event) => setSizeFilter(event.target.value)}
+                    value={draftSizeFilter}
+                    onChange={(event) => setDraftSizeFilter(event.target.value)}
                     aria-label="Ölçüye göre filtrele"
                   >
                     <option value="all">Tüm ölçüler</option>
@@ -159,6 +179,17 @@ export default function CollectionPage() {
                     ))}
                   </select>
                 </label>
+                <button
+                  type="button"
+                  className="button button-dark collection-filter-apply"
+                  onClick={() => {
+                    setSortBy(draftSortBy);
+                    setSizeFilter(draftSizeFilter);
+                    setFiltersOpen(false);
+                  }}
+                >
+                  Filtrele
+                </button>
               </div>
             )}
           </div>

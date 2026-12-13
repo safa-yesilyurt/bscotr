@@ -123,7 +123,7 @@ export default function HomePage() {
             </div>
             <button
               type="button"
-              className="button button-accent"
+              className="button button-dark"
               onClick={() => {
                 const target =
                 hero.ctaHref === '#collection' || hero.ctaHref === '/#collection'

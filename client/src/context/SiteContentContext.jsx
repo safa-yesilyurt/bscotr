@@ -90,7 +90,7 @@ export const DEFAULT_SITE_CONTENT = {
       },
       {
         question: 'İade ve değişim koşulları nelerdir?',
-        answer: 'Tasarımlarımızın özel dikim ve siparişe göre hazırlanan ürünlerden oluşması nedeniyle iade kabul edemiyoruz. Değişim talebiniz için sipariş numaranızla İletişim bölümünden bize ulaşın; talebinizi ürün ve sipariş bilgilerinize göre memnuniyetle değerlendirelim.',
+        answer: 'Tasarımlarımızın özel dikim ve siparişe göre hazırlanan ürünlerden oluşması nedeniyle iade kabul edemiyoruz. Değişim talebiniz için sipariş numaranızla İletişim bölümünden bize ulaşın.',
       },
       {
         question: 'Siparişimle ilgili destek için size nasıl ulaşabilirim?',
@@ -143,6 +143,12 @@ function mergeContent(base, incoming) {
       ...result.faq,
       items: isLegacyDefaultFaq ? base.faq.items : incomingFaqItems.slice(0, 5),
     };
+    const returnFaq = base.faq.items.find((item) => item.question === 'İade ve değişim koşulları nelerdir?');
+    if (returnFaq) {
+      result.faq.items = result.faq.items.map((item) =>
+        item.question === returnFaq.question ? { ...item, answer: returnFaq.answer } : item
+      );
+    }
   }
   const introTitle = result.intro;
   const isPreviousIntroTitle =

@@ -70,10 +70,7 @@ export default function ProductCard({
     <article
       className={`product-card ${index % 3 === 1 ? 'product-card-offset' : ''}`}
     >
-      <div
-        className="product-image"
-        onClick={() => onOpenDetail(product)}
-      >
+      <div className="product-image">
         <img
           src={product.imageUrl || FALLBACK_IMAGE}
           alt={`${product.name} balık abiye`}
@@ -84,6 +81,12 @@ export default function ProductCard({
               e.currentTarget.src = FALLBACK_IMAGE;
             }
           }}
+        />
+        <button
+          className="product-image-open"
+          type="button"
+          aria-label={`${product.name} ürün detaylarını aç`}
+          onClick={() => onOpenDetail(product)}
         />
         <span className="product-number">
           {String(index + 1).padStart(2, '0')}
@@ -118,8 +121,14 @@ export default function ProductCard({
       </div>
 
       <div className="product-meta">
-        <h3 onClick={() => onOpenDetail(product)} style={{ cursor: 'pointer' }}>
-          {product.name}
+        <h3>
+          <button
+            className="product-title-button"
+            type="button"
+            onClick={() => onOpenDetail(product)}
+          >
+            {product.name}
+          </button>
         </h3>
         <p>{product.description || 'Özel tasarım koleksiyon'}</p>
         <span className="price">
