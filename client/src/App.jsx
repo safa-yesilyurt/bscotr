@@ -1,10 +1,12 @@
 import { useEffect, useLayoutEffect, useRef } from 'react';
+import { useState } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import AnnouncementBar from './components/AnnouncementBar';
 import CartDrawer from './components/CartDrawer';
 import CartToast from './components/CartToast';
 import Footer from './components/Footer';
 import Header from './components/Header';
+import IntroAnimation from './components/IntroAnimation';
 import ProtectedRoute from './components/ProtectedRoute';
 import WhatsAppSupport from './components/WhatsAppSupport';
 import { AuthProvider } from './context/AuthContext';
@@ -118,17 +120,30 @@ function AppShell() {
 }
 
 export default function App() {
+  const [showIntro, setShowIntro] = useState(() => {
+    if (typeof window === 'undefined') return false;
+    return window.sessionStorage.getItem('bsco-intro-seen') !== 'true';
+  });
+
+  const completeIntro = () => {
+    window.sessionStorage.setItem('bsco-intro-seen', 'true');
+    setShowIntro(false);
+  };
+
   return (
-    <SiteContentProvider>
-      <AuthProvider>
-        <CartProvider>
-          <FavoritesProvider>
-            <NotificationsProvider>
-              <AppShell />
-            </NotificationsProvider>
-          </FavoritesProvider>
-        </CartProvider>
-      </AuthProvider>
-    </SiteContentProvider>
+    <>
+      {showIntro && <IntroAnimation onComplete={completeIntro} />}
+      <SiteContentProvider>
+        <AuthProvider>
+          <CartProvider>
+            <FavoritesProvider>
+              <NotificationsProvider>
+                <AppShell />
+              </NotificationsProvider>
+            </FavoritesProvider>
+          </CartProvider>
+        </AuthProvider>
+      </SiteContentProvider>
+    </>
   );
 }

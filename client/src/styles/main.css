@@ -28,6 +28,7 @@
 html { scroll-behavior: smooth; }
 body { margin: 0; color: var(--ink); background: var(--surface); font-family: var(--sans); font-size: 15px; line-height: 1.5; }
 body.modal-open { overflow: hidden; }
+body.intro-open { overflow: hidden; }
 a { color: inherit; text-decoration: none; }
 button, input, textarea, select { font: inherit; }
 a, button:not(:disabled) { transition: color .2s ease, background-color .2s ease, border-color .2s ease, box-shadow .2s ease, opacity .2s ease, transform .2s ease, filter .2s ease; }
@@ -72,6 +73,187 @@ button:disabled { cursor: default; }
 .cart-trigger-icon { display: none; fill: none; height: 20px; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.5; width: 20px; }
 .cart-trigger b { align-items: center; background: var(--clay); border-radius: 50%; color: var(--paper); display: inline-flex; font-size: 9px; height: 18px; justify-content: center; width: 18px; }
 .menu-toggle { display: none; background: none; border: 0; padding: 8px; cursor: pointer; }
+
+/* Intro animation */
+.intro-animation {
+  align-items: center;
+  background: #171615;
+  color: #f7f3ea;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  height: 100dvh;
+  inset: 0;
+  overflow: hidden;
+  padding: 28px clamp(24px, 5vw, 72px) 34px;
+  position: fixed;
+  width: 100%;
+  z-index: 200;
+}
+.intro-animation.is-leaving .intro-animation-center,
+.intro-animation.is-leaving .intro-animation-top,
+.intro-animation.is-leaving .intro-animation-bottom,
+.intro-animation.is-leaving .intro-animation-grain {
+  opacity: 0;
+  transition: opacity .48s ease .12s;
+}
+.intro-animation::before {
+  background: radial-gradient(circle at 68% 46%, rgba(203,178,156,.16), transparent 26%);
+  content: '';
+  inset: 0;
+  position: absolute;
+  animation: intro-light-breathe 3s ease-in-out both;
+}
+.intro-animation-grain {
+  background-image: radial-gradient(rgba(255,255,255,.025) 0.5px, transparent 0.5px);
+  background-size: 5px 5px;
+  inset: 0;
+  opacity: .12;
+  pointer-events: none;
+  position: absolute;
+}
+.intro-animation.is-leaving {
+  animation: intro-reveal-out .9s cubic-bezier(.22,1,.36,1) forwards;
+  pointer-events: none;
+}
+.intro-animation.is-leaving::before {
+  animation: none;
+}
+.intro-animation.is-leaving::after {
+  display: none;
+}
+.intro-animation-top,
+.intro-animation-bottom {
+  align-items: center;
+  display: flex;
+  justify-content: space-between;
+  position: relative;
+  z-index: 2;
+}
+.intro-animation-brand {
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: .18em;
+}
+.intro-animation-season,
+.intro-animation-count,
+.intro-animation-skip {
+  color: rgba(247,243,234,.68);
+  font-size: 9px;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+}
+.intro-animation-center {
+  align-items: center;
+  display: flex;
+  flex-direction: column;
+  justify-items: center;
+  position: relative;
+  text-align: center;
+  z-index: 2;
+}
+.intro-animation-kicker {
+  animation: intro-line-reveal 1s cubic-bezier(.22,1,.36,1) both;
+  color: #cbb29c;
+  font-size: 9px;
+  letter-spacing: .24em;
+  margin-bottom: 18px;
+  text-transform: uppercase;
+}
+.intro-animation-center h2 {
+  animation: intro-line-reveal 1.1s cubic-bezier(.22,1,.36,1) .15s both;
+  font-family: var(--display);
+  font-size: clamp(52px, 8vw, 112px);
+  font-weight: 400;
+  letter-spacing: .06em;
+  line-height: .9;
+  margin: 0;
+  overflow: hidden;
+}
+.intro-animation-name {
+  animation: intro-line-reveal 1s cubic-bezier(.22,1,.36,1) .65s both;
+  color: rgba(247,243,234,.82);
+  font-size: clamp(10px, 1vw, 13px);
+  letter-spacing: .52em;
+  margin: 18px 0 0 .52em;
+  text-transform: uppercase;
+}
+.intro-animation-motto {
+  animation: intro-line-reveal 1s cubic-bezier(.22,1,.36,1) 1.25s both;
+  color: #cbb29c;
+  font-family: var(--display);
+  font-size: clamp(18px, 2.2vw, 30px);
+  font-style: italic;
+  letter-spacing: .02em;
+  margin: 28px 0 34px;
+}
+.intro-animation-welcome {
+  align-items: center;
+  animation: intro-line-reveal 1s cubic-bezier(.22,1,.36,1) 2s both;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+.intro-animation-welcome span {
+  color: rgba(247,243,234,.58);
+  font-size: 9px;
+  letter-spacing: .18em;
+  text-transform: uppercase;
+}
+.intro-animation-welcome strong {
+  border-bottom: 1px solid rgba(203,178,156,.45);
+  border-top: 1px solid rgba(203,178,156,.45);
+  color: #cbb29c;
+  font-size: clamp(13px, 1.3vw, 18px);
+  letter-spacing: .38em;
+  padding: 8px 2px 8px .38em;
+}
+.intro-animation-bottom { gap: 20px; }
+.intro-animation-skip {
+  background: none;
+  border: 0;
+  cursor: pointer;
+  padding: 8px 0;
+  position: absolute;
+  left: 0;
+}
+@keyframes intro-light-breathe {
+  from { opacity: 0; transform: scale(.85); }
+  to { opacity: 1; transform: scale(1); }
+}
+@keyframes intro-line-reveal {
+  from { opacity: 0; filter: blur(8px); transform: translateY(22px); }
+  to { opacity: 1; filter: blur(0); transform: translateY(0); }
+}
+@keyframes intro-grain {
+  from { transform: translate3d(-2%, -2%, 0); }
+  to { transform: translate3d(2%, 2%, 0); }
+}
+@keyframes intro-reveal-out {
+  0% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1.015); }
+}
+
+@media (max-width: 900px) {
+  .intro-animation {
+    padding: 22px 24px 28px;
+  }
+  .intro-animation-season {
+    font-size: 8px;
+  }
+  .intro-animation-center h2 { font-size: clamp(42px, 13vw, 72px); }
+  .intro-animation-name { letter-spacing: .38em; margin-left: .38em; }
+  .intro-animation-motto { margin: 22px 0 28px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .intro-animation::before,
+  .intro-animation-grain {
+    animation: none;
+  }
+  .intro-animation-center h2,
+  .intro-animation-motto,
+  .intro-animation-welcome { animation-duration: .01ms; }
+}
 
 /* Hero */
 .hero { background: var(--surface); display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); height: calc(100vh - var(--announcement-height, 29px) - var(--header-height, 78px)); height: calc(100svh - var(--announcement-height, 29px) - var(--header-height, 78px)); min-height: 0; padding: 12px 5vw 42px; position: relative; }
