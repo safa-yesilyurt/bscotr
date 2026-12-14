@@ -44,7 +44,7 @@ export default function IntroAnimation({ onComplete }) {
         </p>
         <div className="intro-animation-welcome">
           <span>Açılışa özel kampanya kodu</span>
-          <strong>WELCOME</strong>
+          <strong>BS10</strong>
         </div>
       </div>
 
