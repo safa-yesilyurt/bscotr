@@ -6,8 +6,8 @@ import { ATELIER_IMAGE, HERO_IMAGE } from '../utils/format';
 export const DEFAULT_SITE_CONTENT = {
   announcement: {
     visible: true,
-    text: 'Yeni sezon: Işığın sana ait olduğu geceler',
-    brandSuffix: 'BSCO',
+    text: 'Açılışa özel indirim kodu: BS10',
+    brandSuffix: '',
   },
   header: {
     brandName: 'BSCO',
@@ -103,6 +103,18 @@ function mergeContent(base, incoming) {
     } else {
       result[key] = incomingVal;
     }
+  }
+  if (/Açılışa özel (indirim|kampanya) kodu(?:nuz)?/i.test(result.announcement?.text || '')) {
+    result.announcement = {
+      ...result.announcement,
+      text: 'Açılışa özel indirim kodu: BS10',
+    };
+  }
+  if (result.announcement?.brandSuffix === 'BSCO') {
+    result.announcement = {
+      ...result.announcement,
+      brandSuffix: '',
+    };
   }
   const incomingFaqItems = incoming.faq?.items;
   if (Array.isArray(incomingFaqItems) && incomingFaqItems.length > 0) {

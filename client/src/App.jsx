@@ -37,6 +37,54 @@ function AppShell() {
   const initialLayoutEnteredRef = useRef(false);
 
   useEffect(() => {
+    const routeSeo = {
+      '/': {
+        title: 'BSCO | BS Collection - Özel Tasarım Abiye ve Balık Elbise',
+        description: "BSCO ve BSCollection; BS Collection kıyafet, abiye, nişan elbisesi, gece elbisesi, özel elbise ve balık abiye koleksiyonunu keşfedin.",
+      },
+      '/collection': {
+        title: 'BSCO Koleksiyon | Balık Elbise, Nişan ve Gece Elbisesi',
+        description: 'BS Collection balık elbise, balık abiye, nişan elbisesi ve özel tasarım gece elbisesi koleksiyonu.',
+      },
+      '/register': {
+        title: 'BSCO Üyelik | BS Collection',
+        description: 'BSCO koleksiyonu ve kampanyalarından haberdar olmak için üye olun.',
+      },
+      '/login': {
+        title: 'BSCO Giriş | BS Collection',
+        description: 'BSCO hesabınıza giriş yapın.',
+      },
+    };
+    const seo = routeSeo[location.pathname] || routeSeo['/'];
+    document.title = seo.title;
+
+    const setMeta = (selector, attribute, value) => {
+      let meta = document.head.querySelector(selector);
+      if (!meta) {
+        meta = document.createElement('meta');
+        document.head.appendChild(meta);
+      }
+      meta.setAttribute(attribute, value);
+    };
+
+    setMeta('meta[name="description"]', 'content', seo.description);
+    setMeta('meta[property="og:title"]', 'property', 'og:title');
+    setMeta('meta[property="og:title"]', 'content', seo.title);
+    setMeta('meta[property="og:description"]', 'property', 'og:description');
+    setMeta('meta[property="og:description"]', 'content', seo.description);
+    setMeta('meta[property="og:url"]', 'property', 'og:url');
+    setMeta('meta[property="og:url"]', 'content', `https://bsco.tr${location.pathname}`);
+
+    let canonical = document.head.querySelector('link[rel="canonical"]');
+    if (!canonical) {
+      canonical = document.createElement('link');
+      canonical.rel = 'canonical';
+      document.head.appendChild(canonical);
+    }
+    canonical.href = `https://bsco.tr${location.pathname === '/' ? '/' : location.pathname}`;
+  }, [location.pathname]);
+
+  useEffect(() => {
     function syncOffsets() {
       const announcement = announcementRef.current;
       const header = headerRef.current;

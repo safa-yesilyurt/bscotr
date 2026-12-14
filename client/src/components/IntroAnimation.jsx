@@ -7,7 +7,7 @@ export default function IntroAnimation({ onComplete }) {
     document.body.classList.add('intro-open');
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const isMobile = window.matchMedia('(max-width: 900px)').matches;
-    const exitDelay = reducedMotion ? 900 : isMobile ? 2600 : 3500;
+    const exitDelay = 3500;
     let exitAnimationTimer;
     let exitTimer;
 
@@ -16,7 +16,7 @@ export default function IntroAnimation({ onComplete }) {
       exitAnimationTimer = window.setTimeout(() => {
         document.body.classList.remove('intro-open');
         onComplete();
-      }, reducedMotion ? 150 : isMobile ? 600 : 900);
+      }, reducedMotion ? 300 : isMobile ? 1200 : 1800);
     }, exitDelay);
 
     return () => {
@@ -43,7 +43,7 @@ export default function IntroAnimation({ onComplete }) {
           Geceye kendi ışığını kat.
         </p>
         <div className="intro-animation-welcome">
-          <span>Açılışa özel kampanya kodu</span>
+          <span>Açılışa özel indirim kodu</span>
           <strong>BS10</strong>
         </div>
       </div>

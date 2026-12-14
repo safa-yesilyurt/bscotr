@@ -46,7 +46,7 @@ button:disabled { cursor: default; }
 .app-root > main > .quote-band { order: 5; }
 .app-root > main > .faq-section { order: 6; }
 
-.announcement { background: var(--ink); color: var(--paper); position: sticky; text-align: center; padding: 9px 20px; font-size: 10px; letter-spacing: .14em; text-transform: uppercase; top: 0; z-index: 12; }
+.announcement { background: var(--ink); color: var(--paper); position: sticky; text-align: center; padding: 9px 20px; font-size: 12px; letter-spacing: .14em; line-height: 1.25; text-transform: uppercase; top: 0; z-index: 12; }
 .announcement span { color: var(--warm); padding: 0 12px; }
 
 .site-header { align-items: center; background: #fff; display: flex; justify-content: space-between; max-width: none; margin: auto; padding: 25px 5vw; position: sticky; top: var(--announcement-height, 29px); width: 100%; z-index: 10; border-bottom: 1px solid rgba(23, 22, 21, .06); }
@@ -93,7 +93,7 @@ button:disabled { cursor: default; }
 .intro-animation.is-leaving .intro-animation-bottom,
 .intro-animation.is-leaving .intro-animation-grain {
   opacity: 0;
-  transition: opacity .48s ease .12s;
+  transition: opacity .96s ease .24s;
 }
 .intro-animation::before {
   background: radial-gradient(circle at 68% 46%, rgba(203,178,156,.16), transparent 26%);
@@ -111,7 +111,7 @@ button:disabled { cursor: default; }
   position: absolute;
 }
 .intro-animation.is-leaving {
-  animation: intro-reveal-out .9s cubic-bezier(.22,1,.36,1) forwards;
+  animation: intro-reveal-out 1.8s cubic-bezier(.22,1,.36,1) forwards;
   pointer-events: none;
 }
 .intro-animation.is-leaving::before {
@@ -259,7 +259,7 @@ button:disabled { cursor: default; }
     animation-delay: 1.05s;
   }
   .intro-animation.is-leaving {
-    animation-duration: .6s;
+    animation-duration: 1.2s;
   }
 }
 
@@ -271,6 +271,7 @@ button:disabled { cursor: default; }
   .intro-animation-center h2,
   .intro-animation-motto,
   .intro-animation-welcome { animation-duration: .01ms; }
+  .intro-animation.is-leaving { animation-duration: .3s; }
 }
 
 /* Hero */
@@ -1303,7 +1304,7 @@ blockquote em { color: var(--ink); font-style: italic; }
   .featured-heading { align-items: flex-start; gap: 24px; }
   .featured-heading { flex-direction: column; }
   .featured-product-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .announcement { font-size: 8px; }
+  .announcement { font-size: 10px; }
   .site-header { padding: 20px 6vw; }
   .notification-trigger { font-size: 0; gap: 5px; padding: 0; }
   .notification-label { display: none; }
