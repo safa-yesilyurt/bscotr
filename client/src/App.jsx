@@ -130,7 +130,7 @@ function AppShell() {
 
       <CartDrawer />
       <CartToast />
-      {!['/collection', '/account', '/admin'].includes(location.pathname) && <WhatsAppSupport />}
+      {!['/collection', '/account', '/admin', '/register'].includes(location.pathname) && <WhatsAppSupport />}
       <Footer />
     </div>
   );
