@@ -2193,7 +2193,7 @@ blockquote em { color: var(--ink); font-style: italic; }
   .product-detail-scroll { flex: 0 0 auto; overflow: visible; }
   .product-detail-page { min-height: calc(100vh - var(--announcement-height, 29px) - var(--header-height, 78px)); min-height: calc(100svh - var(--announcement-height, 29px) - var(--header-height, 78px)); }
   .product-breadcrumb { font-size: 8px; gap: 7px; padding: 12px 7vw 5px; }
-  .product-detail { align-content: start; flex: 0 0 100%; gap: 8px; grid-template-columns: minmax(0, 1fr); margin: 0; padding: 4px 7vw 8px; width: 100%; }
+  .product-detail { align-content: start; flex: 0 0 100%; gap: 8px; grid-template-columns: minmax(0, 1fr); margin: 0; padding: 4px 7vw 8px; position: relative; width: 100%; }
   .product-detail-visual-column { display: contents; }
   .product-detail-image { aspect-ratio: 3 / 4; flex: none; height: min(47svh, 390px); justify-self: stretch; max-height: none; order: 1; width: 100%; }
   .product-detail-image img { object-position: left center; }
@@ -2204,35 +2204,15 @@ blockquote em { color: var(--ink); font-style: italic; }
   .product-detail-price { font-size: 20px; margin: 5px 0; }
   .product-detail-price del { font-size: 13px; }
   .product-detail-description { display: -webkit-box; font-size: 11px; line-height: 1.35; margin: 0; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
-  .product-detail-sizes { align-items: center; column-gap: 12px; display: grid; font-size: 9px; grid-template-columns: auto auto; justify-content: start; padding-top: 5px; }
-  .product-detail-sizes > span { grid-column: 2; grid-row: 1; white-space: nowrap; }
-  .product-detail-sizes .size-options { display: none; }
-  .product-detail-mobile-size-select {
-    appearance: none;
-    background-color: transparent;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none'%3E%3Cpath d='m3 4.5 3 3 3-3' stroke='%236b4c3b' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.2'/%3E%3C/svg%3E");
-    background-position: right 10px center;
-    background-repeat: no-repeat;
-    background-size: 11px;
-    border: 1px solid rgba(107,76,59,.28);
-    border-radius: 2px;
-    color: var(--ink);
-    display: block;
-    font-family: var(--sans);
-    font-size: 12px !important;
-    grid-column: 1;
-    grid-row: 1;
-    height: 38px;
-    letter-spacing: 0;
-    margin: 0;
-    padding: 0 30px 0 10px;
-    width: 126px;
-  }
+  .product-detail-sizes { display: block; font-size: 9px; padding-top: 5px; }
+  .product-detail-sizes > span { display: block; white-space: nowrap; }
+  .product-detail-sizes .size-options { display: flex; gap: 6px; margin-top: 8px; }
+  .product-detail-mobile-size-select { display: none; }
   .product-detail-actions { gap: 8px; margin-top: 10px; max-width: none; }
   .product-detail-actions .product-detail-add,
   .product-detail-actions .product-detail-back { align-items: center; border-radius: 2px; display: inline-flex; font-size: 10px; font-weight: 500; justify-content: center; letter-spacing: .06em; min-height: 48px; padding: 10px 8px; text-align: center; text-decoration: none; width: 100%; }
   .product-detail-actions .product-detail-add { border-radius: 3px; box-shadow: 0 7px 18px rgba(51,43,36,.17); font-size: 11px; letter-spacing: .12em; min-height: 52px; }
-  .product-detail-actions .product-detail-back { background: rgba(255,255,255,.96); border: 1px solid var(--control-border); border-radius: 50%; box-shadow: 0 3px 12px rgba(23,22,21,.08); color: var(--ink); font-size: 9px; height: 38px; letter-spacing: .05em; min-height: 38px; padding: 0; position: fixed; right: 7vw; top: calc(var(--announcement-height, 29px) + var(--header-height, 78px) + 28px); width: 38px; z-index: 9; }
+  .product-detail-actions .product-detail-back { background: rgba(255,255,255,.96); border: 1px solid var(--control-border); border-radius: 50%; box-shadow: 0 3px 12px rgba(23,22,21,.08); color: var(--ink); font-size: 9px; height: 38px; letter-spacing: .05em; min-height: 38px; padding: 0; position: absolute; right: 7vw; top: 4px; width: 38px; z-index: 9; }
   .product-detail-back::after { display: none; }
   .product-detail-back-icon { display: block; }
   .product-detail-back-label { display: none; }
