@@ -4,6 +4,7 @@ import { getWhatsAppMessageForPath, getWhatsAppUrl } from '../utils/whatsapp';
 
 export default function WhatsAppSupport() {
   const [footerVisible, setFooterVisible] = useState(false);
+  const [heroVisible, setHeroVisible] = useState(false);
   const { pathname } = useLocation();
 
   useEffect(() => {
@@ -17,9 +18,21 @@ export default function WhatsAppSupport() {
     return () => observer.disconnect();
   }, []);
 
+  useEffect(() => {
+    const hero = pathname === '/' ? document.querySelector('.hero') : null;
+    setHeroVisible(Boolean(hero));
+    if (!hero) return undefined;
+
+    const observer = new IntersectionObserver(([entry]) => {
+      setHeroVisible(entry.isIntersecting);
+    });
+    observer.observe(hero);
+    return () => observer.disconnect();
+  }, [pathname]);
+
   return (
     <a
-      className={`whatsapp-support${footerVisible ? ' is-footer-visible' : ''}`}
+      className={`whatsapp-support${footerVisible ? ' is-footer-visible' : ''}${heroVisible ? ' is-hero-visible' : ''}`}
       href={getWhatsAppUrl(getWhatsAppMessageForPath(pathname))}
       target="_blank"
       rel="noopener noreferrer"
