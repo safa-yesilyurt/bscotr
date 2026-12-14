@@ -81,25 +81,6 @@ function AppShell() {
     }
   }, [location.pathname]);
 
-  useEffect(() => {
-    const isStandalone =
-      window.matchMedia('(display-mode: standalone)').matches ||
-      window.navigator.standalone === true;
-    const syncBrowserHomeBackdrop = () => {
-      const shouldShow = location.pathname === '/' && !isStandalone && window.innerWidth <= 700 && window.scrollY <= 1;
-      document.documentElement.classList.toggle('mobile-browser-home-top', shouldShow);
-    };
-
-    syncBrowserHomeBackdrop();
-    window.addEventListener('scroll', syncBrowserHomeBackdrop, { passive: true });
-    window.addEventListener('resize', syncBrowserHomeBackdrop);
-    return () => {
-      window.removeEventListener('scroll', syncBrowserHomeBackdrop);
-      window.removeEventListener('resize', syncBrowserHomeBackdrop);
-      document.documentElement.classList.remove('mobile-browser-home-top');
-    };
-  }, [location.pathname]);
-
   useLayoutEffect(() => {
     if (!initialLayoutEnteredRef.current) {
       initialLayoutEnteredRef.current = true;

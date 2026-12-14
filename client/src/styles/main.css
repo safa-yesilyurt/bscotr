@@ -2355,18 +2355,6 @@ blockquote em { color: var(--ink); font-style: italic; }
     --editorial-section-space: 40px;
   }
 
-  html.mobile-browser-home-top::after {
-    background: #fff;
-    bottom: 0;
-    content: '';
-    height: 120px;
-    left: 0;
-    pointer-events: none;
-    position: fixed;
-    right: 0;
-    z-index: 9;
-  }
-
   .size-picker { margin-top: 9px; padding-top: 7px; }
   .modal-size-picker {
     align-items: center;
