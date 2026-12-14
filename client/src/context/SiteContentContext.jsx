@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { getSiteContent } from '../api/siteContent';
+import { getWhatsAppUrl, WHATSAPP_MESSAGES } from '../utils/whatsapp';
 import { ATELIER_IMAGE, HERO_IMAGE } from '../utils/format';
 
 export const DEFAULT_SITE_CONTENT = {
@@ -12,7 +13,7 @@ export const DEFAULT_SITE_CONTENT = {
     brandName: 'BSCO',
     navLinks: [
       { label: 'BS Collection', href: '/collection' },
-      { label: 'İletişim', href: '/contact' },
+      { label: 'İletişim', href: getWhatsAppUrl(WHATSAPP_MESSAGES.contact) },
     ],
   },
   hero: {
@@ -30,21 +31,6 @@ export const DEFAULT_SITE_CONTENT = {
     ctaLabel: 'Koleksiyonu gör',
     ctaHref: '/collection',
   },
-  intro: {
-    eyebrow: 'Bir elbiseden fazlası',
-    titleLine1: 'Vücudunla birlikte',
-    titleEmphasis: 'hareket eden',
-    titleSuffix: 'tasarımlar.',
-    description:
-      'BSCO, gecenin iz bırakan anları için tasarlanır. Kusursuz oranlar, güçlü siluetler ve zahmetsiz bir zarafet anlayışı tek bir imzada buluşur.',
-    linkLabel: 'BSCO dünyasını keşfet',
-    linkHref: '/contact',
-    stats: [
-      { number: '01', line1: 'Özgün', line2: 'siluetler' },
-      { number: '02', line1: 'Özenle seçilmiş', line2: 'kumaşlar' },
-      { number: '03', line1: 'Sana özel', line2: 'dokunuşlar' },
-    ],
-  },
   atelier: {
     imageUrl: ATELIER_IMAGE,
     imageAlt: 'BSCO evening gown details',
@@ -55,7 +41,7 @@ export const DEFAULT_SITE_CONTENT = {
     description:
       'Yere kadar uzanan her çizgi, zarafeti güçlü bir duruşa dönüştürür. Biz yalnızca bir elbise değil, gecenin hatırlanacak anını tasarlıyoruz.',
     linkLabel: 'Özel tasarım için yaz',
-    linkHref: '/contact',
+    linkHref: getWhatsAppUrl(WHATSAPP_MESSAGES.customDesign),
     verticalLetters: 'BSCO',
   },
   collection: {
@@ -66,19 +52,11 @@ export const DEFAULT_SITE_CONTENT = {
     emphasis: 'girdiği odayı değiştirir.',
     attribution: '— BSCO manifesto',
   },
-  contact: {
-    eyebrow: '03 — Buluşalım',
-    titleLine1: 'Gecen için',
-    titleEmphasis: 'hazır mısın?',
-    description: 'Özel ölçü, stil önerisi veya koleksiyon hakkında bilgi için bize yaz.',
-    buttonLabel: 'Mesaj gönder',
-    successMessage: 'Mesajın için teşekkürler. En kısa sürede sana döneceğiz.',
-  },
   faq: {
     items: [
       {
         question: 'Beden seçerken nelere dikkat etmeliyim?',
-        answer: 'Her ürünün sayfasındaki beden ve stok seçeneklerini kontrol edin. Beden konusunda kararsız kalırsanız sipariş vermeden önce İletişim bölümünden bize danışabilirsiniz.',
+        answer: 'Her ürünün sayfasındaki beden ve stok seçeneklerini kontrol edin. Beden konusunda kararsız kalırsanız WhatsApp üzerinden bize danışabilirsiniz.',
       },
       {
         question: 'Hangi ödeme yöntemlerini kullanabilirim?',
@@ -90,11 +68,11 @@ export const DEFAULT_SITE_CONTENT = {
       },
       {
         question: 'İade ve değişim koşulları nelerdir?',
-        answer: 'Tasarımlarımızın özel dikim ve siparişe göre hazırlanan ürünlerden oluşması nedeniyle iade kabul edemiyoruz. Değişim talebiniz için sipariş numaranızla İletişim bölümünden bize ulaşın.',
+        answer: 'Tasarımlarımızın özel dikim ve siparişe göre hazırlanan ürünlerden oluşması nedeniyle iade kabul edemiyoruz. Değişim talebiniz için WhatsApp üzerinden bize ulaşın.',
       },
       {
         question: 'Siparişimle ilgili destek için size nasıl ulaşabilirim?',
-        answer: 'İletişim bölümündeki formu kullanarak sipariş numaranızı ve talebinizi iletin. Konuyu daha hızlı inceleyebilmemiz için mesajınıza sipariş numaranızı ekleyin.',
+        answer: 'WhatsApp üzerinden sipariş numaranızla birlikte talebinizi iletin. Konuyu daha hızlı inceleyebilmemiz için mesajınıza sipariş numaranızı ekleyin.',
       },
     ],
   },
@@ -149,37 +127,6 @@ function mergeContent(base, incoming) {
         item.question === returnFaq.question ? { ...item, answer: returnFaq.answer } : item
       );
     }
-  }
-  const introTitle = result.intro;
-  const isPreviousIntroTitle =
-    (introTitle?.titleLine1 === 'Vücudunla birlikte' &&
-      introTitle?.titleEmphasis === 'hareket eden' &&
-      introTitle?.titleSuffix === 'tasarımlar.') ||
-    (introTitle?.titleLine1 === 'Zarafetin' &&
-      introTitle?.titleEmphasis === 'yeni' &&
-      introTitle?.titleSuffix === 'silueti.') ||
-    (introTitle?.titleLine1 === 'Gecenin en özel anına,' &&
-      introTitle?.titleEmphasis === 'sana ait' &&
-      introTitle?.titleSuffix === 'bir imza.') ||
-    (introTitle?.titleLine1 === 'Gecenin ışığı değişir,' &&
-      introTitle?.titleEmphasis === 'zarafetin' &&
-      introTitle?.titleSuffix === 'hep hatırlanır.') ||
-    (introTitle?.titleLine1 === 'Işığın altında değil,' &&
-      introTitle?.titleEmphasis === 'kendi ışığında' &&
-      introTitle?.titleSuffix === 'parılda.') ||
-    (introTitle?.titleLine1 === 'Bir tasarımdan fazlası,' &&
-      introTitle?.titleEmphasis === 'sana ait' &&
-      introTitle?.titleSuffix === 'bir an.') ||
-    (introTitle?.titleLine1 === 'Gecene eşlik edecek' &&
-      introTitle?.titleEmphasis === 'tasarımı' &&
-      introTitle?.titleSuffix === 'keşfet.');
-  if (isPreviousIntroTitle) {
-    result.intro = {
-      ...result.intro,
-      titleLine1: base.intro.titleLine1,
-      titleEmphasis: base.intro.titleEmphasis,
-      titleSuffix: base.intro.titleSuffix,
-    };
   }
   if (Array.isArray(base.items) && Array.isArray(result.items)) {
     const paymentFaq = base.items.find((item) => /ödeme seçenekleri/i.test(item.question || ''));

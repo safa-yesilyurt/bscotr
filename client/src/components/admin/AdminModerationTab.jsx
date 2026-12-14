@@ -186,7 +186,7 @@ export default function AdminModerationTab({
           <div className="moderation-empty">
             <span className="moderation-empty-icon" aria-hidden="true">✉</span>
             <strong>Yeni mesaj yok</strong>
-            <p className="muted-copy">İletişim formundan gelen müşteri mesajları burada görünür.</p>
+            <p className="muted-copy">Daha önce gönderilen müşteri iletişim mesajları burada görünür.</p>
           </div>
         ) : (
           <div className="moderation-list">

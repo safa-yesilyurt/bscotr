@@ -8,12 +8,11 @@ import { FALLBACK_IMAGE } from '../../utils/format';
 const SECTIONS = [
   { id: 'header', number: '01', label: 'Duyuru & Menü', desc: 'Üst şerit, logo yazısı ve navigasyon' },
   { id: 'hero', number: '02', label: 'Hero (Banner)', desc: 'Ana görsel, başlık, buton ve etiketler' },
-  { id: 'intro', number: '03', label: 'Hikaye & İstatistik', desc: 'Marka tanıtımı ve öne çıkan maddeler' },
-  { id: 'atelier', number: '04', label: 'Atelier', desc: 'Atelier görseli, notlar ve dikey yazı' },
-  { id: 'collection', number: '05', label: 'Koleksiyon', desc: 'Arama kutusu metni' },
-  { id: 'contact', number: '06', label: 'Manifesto & İletişim', desc: 'Alıntı bandı ve iletişim formu metinleri' },
-  { id: 'faq', number: '07', label: 'Sıkça Sorulan Sorular', desc: 'Ana sayfadaki soru ve yanıtlar' },
-  { id: 'footer', number: '08', label: 'Footer', desc: 'Alt bilgi, slogan ve sosyal bağlantılar' },
+  { id: 'atelier', number: '03', label: 'Atelier', desc: 'Atelier görseli, notlar ve dikey yazı' },
+  { id: 'collection', number: '04', label: 'Koleksiyon', desc: 'Arama kutusu metni' },
+  { id: 'quote', number: '05', label: 'Manifesto', desc: 'Ana sayfadaki alıntı bandı' },
+  { id: 'faq', number: '06', label: 'Sıkça Sorulan Sorular', desc: 'Ana sayfadaki soru ve yanıtlar' },
+  { id: 'footer', number: '07', label: 'Footer', desc: 'Alt bilgi, slogan ve sosyal bağlantılar' },
 ];
 
 function cloneContent(obj) {
@@ -413,45 +412,6 @@ export default function SiteContentEditorTab() {
           </div>
         )}
 
-        {activeSection === 'intro' && (
-          <div className="cms-stack">
-            <CmsCard title="Hikaye Metinleri" description="Marka yaklaşımını anlatan giriş bloğu.">
-              <CmsField label="Üst Küçük Başlık (Eyebrow)" value={draft.intro?.eyebrow} onChange={(v) => updateField('intro', 'eyebrow', v)} />
-              <div className="cms-field-grid-3">
-                <CmsField label="Başlık 1. Satır" value={draft.intro?.titleLine1} onChange={(v) => updateField('intro', 'titleLine1', v)} />
-                <CmsField label="İtalik Vurgu" value={draft.intro?.titleEmphasis} onChange={(v) => updateField('intro', 'titleEmphasis', v)} />
-                <CmsField label="Başlık Devamı" value={draft.intro?.titleSuffix} onChange={(v) => updateField('intro', 'titleSuffix', v)} />
-              </div>
-              <CmsField label="Açıklama Metni" multiline rows={3} value={draft.intro?.description} onChange={(v) => updateField('intro', 'description', v)} />
-              <div className="cms-field-grid">
-                <CmsField label="Bağlantı Yazısı" value={draft.intro?.linkLabel} onChange={(v) => updateField('intro', 'linkLabel', v)} />
-                <CmsField label="Bağlantı Hedefi" value={draft.intro?.linkHref} onChange={(v) => updateField('intro', 'linkHref', v)} />
-              </div>
-            </CmsCard>
-
-            <CmsCard
-              title="Öne Çıkan Maddeler"
-              description="Hikaye bölümünün altındaki numaralı özellikler."
-              action={
-                <button type="button" className="cms-add-btn" onClick={() => addArrayItem('intro', 'stats', { number: '04', line1: 'Yeni', line2: 'özellik' })}>
-                  + Madde Ekle
-                </button>
-              }
-            >
-              <div className="cms-array-list">
-                {(draft.intro?.stats || []).map((stat, idx) => (
-                  <div key={idx} className="cms-array-row cms-array-row-3">
-                    <input type="text" placeholder="No" value={stat.number || ''} onChange={(e) => updateArrayItem('intro', 'stats', idx, 'number', e.target.value)} />
-                    <input type="text" placeholder="1. Satır" value={stat.line1 || ''} onChange={(e) => updateArrayItem('intro', 'stats', idx, 'line1', e.target.value)} />
-                    <input type="text" placeholder="2. Satır" value={stat.line2 || ''} onChange={(e) => updateArrayItem('intro', 'stats', idx, 'line2', e.target.value)} />
-                    <button type="button" className="cms-mini-btn danger" title="Sil" onClick={() => removeArrayItem('intro', 'stats', idx)}>×</button>
-                  </div>
-                ))}
-              </div>
-            </CmsCard>
-          </div>
-        )}
-
         {activeSection === 'atelier' && (
           <div className="cms-stack">
             <CmsCard title="Atelier Görseli" description="Editorial portre fotoğrafı ve kenar detayları.">
@@ -492,7 +452,7 @@ export default function SiteContentEditorTab() {
           </div>
         )}
 
-        {activeSection === 'contact' && (
+        {activeSection === 'quote' && (
           <div className="cms-stack">
             <CmsCard title="Manifesto / Alıntı Bandı" description="Sayfa ortasında tam genişlikte görünen marka sözü.">
               <div className="cms-field-grid">
@@ -502,18 +462,6 @@ export default function SiteContentEditorTab() {
               <CmsField label="Alt İmza" value={draft.quote?.attribution} onChange={(v) => updateField('quote', 'attribution', v)} />
             </CmsCard>
 
-            <CmsCard title="İletişim Bölümü" description="İletişim formu başlığı, açıklaması ve onay mesajı.">
-              <CmsField label="Üst Küçük Başlık (Eyebrow)" value={draft.contact?.eyebrow} onChange={(v) => updateField('contact', 'eyebrow', v)} />
-              <div className="cms-field-grid">
-                <CmsField label="Başlık 1. Satır" value={draft.contact?.titleLine1} onChange={(v) => updateField('contact', 'titleLine1', v)} />
-                <CmsField label="Başlık İtalik 2. Satır" value={draft.contact?.titleEmphasis} onChange={(v) => updateField('contact', 'titleEmphasis', v)} />
-              </div>
-              <CmsField label="Açıklama Metni" multiline rows={2} value={draft.contact?.description} onChange={(v) => updateField('contact', 'description', v)} />
-              <div className="cms-field-grid">
-                <CmsField label="Gönder Buton Yazısı" value={draft.contact?.buttonLabel} onChange={(v) => updateField('contact', 'buttonLabel', v)} />
-                <CmsField label="Başarılı Gönderim Mesajı" value={draft.contact?.successMessage} onChange={(v) => updateField('contact', 'successMessage', v)} />
-              </div>
-            </CmsCard>
           </div>
         )}
 

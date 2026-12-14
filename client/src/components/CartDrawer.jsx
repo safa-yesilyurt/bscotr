@@ -243,7 +243,6 @@ export default function CartDrawer() {
         className={`cart-panel${isOpen ? ' is-open' : ''}${scrolled ? ' is-scrolled' : ''}${orderResult ? ' is-order-success' : ''}`}
         aria-label="Alışveriş sepeti"
         aria-hidden={!isOpen}
-        onScroll={(e) => setScrolled(e.currentTarget.scrollTop > 12)}
       >
         <div className="cart-header">
           <div>
@@ -260,7 +259,8 @@ export default function CartDrawer() {
           </button>
         </div>
 
-        <div className="cart-view">
+        <div className="cart-scroll-content" onScroll={(e) => setScrolled(e.currentTarget.scrollTop > 12)}>
+          <div className="cart-view">
           {orderResult && (
             <div className="order-success-box">
               <p className="eyebrow">Sipariş alındı</p>
@@ -405,10 +405,10 @@ export default function CartDrawer() {
               Ödeme ve teslimat bilgilerinizi gözden geçirin; siparişinizi güvenle tamamlayın.
             </p>
           </div>}
-        </div>
+          </div>
 
-        {items.length > 0 && (
-          <form className={`checkout-form${!isAuthenticated ? ' guest-checkout-form' : ''}`} onSubmit={handleCheckout} noValidate>
+          {items.length > 0 && (
+            <form className={`checkout-form${!isAuthenticated ? ' guest-checkout-form' : ''}`} onSubmit={handleCheckout} noValidate>
             {isAuthenticated && (
               <>
                 <p className="eyebrow">Teslimat bilgileri</p>
@@ -694,8 +694,9 @@ export default function CartDrawer() {
                 {error}
               </p>
             )}
-          </form>
-        )}
+            </form>
+          )}
+        </div>
       </aside>
     </>
   );

@@ -1,107 +1,24 @@
-import { Fragment, useEffect, useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { Fragment, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { resolveMediaUrl } from '../api/client';
-import { submitContactMessage } from '../api/siteContent';
-import { useAuth } from '../context/AuthContext';
 import { useSiteContent } from '../context/SiteContentContext';
 import { ATELIER_IMAGE } from '../utils/format';
+import { getWhatsAppUrl, WHATSAPP_MESSAGES } from '../utils/whatsapp';
 
 export default function EditorialSections({
-  includeIntro = true,
   includeAtelier = true,
   includeAfterFeatured = true,
 }) {
-  const [contactStatus, setContactStatus] = useState('');
-  const [contactError, setContactError] = useState('');
-  const [contactSending, setContactSending] = useState(false);
-  const [contactEmail, setContactEmail] = useState('');
   const [activeFaqIndex, setActiveFaqIndex] = useState(0);
-  const location = useLocation();
-  const { isAuthenticated, user } = useAuth();
   const { content } = useSiteContent();
 
-  const intro = content.intro || {};
   const atelier = content.atelier || {};
   const quote = content.quote || {};
-  const contact = content.contact || {};
   const faqItems = content.faq?.items || [];
-  const activeFaq = activeFaqIndex === null ? null : faqItems[activeFaqIndex];
   const verticalLetters = (atelier.verticalLetters || 'BSCO').split('');
-
-  useEffect(() => {
-    setContactEmail(location.state?.contactEmail || (isAuthenticated ? user?.email || '' : ''));
-  }, [isAuthenticated, user?.email, location.state?.contactEmail]);
-
-  async function handleContactSubmit(e) {
-    e.preventDefault();
-    const form = e.currentTarget;
-    const formData = new FormData(form);
-    const name = String(formData.get('name') || '').trim();
-    const email = String(formData.get('email') || '').trim();
-    const message = String(formData.get('message') || '').trim();
-    if (!name || !email || !message) {
-      setContactStatus('');
-      setContactError('Lütfen tüm alanları doldurun.');
-      return;
-    }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
-      setContactStatus('');
-      setContactError('Lütfen geçerli bir e-posta adresi girin.');
-      return;
-    }
-
-    setContactSending(true);
-    setContactStatus('');
-    setContactError('');
-    try {
-      await submitContactMessage({ name, email, message });
-      setContactStatus(
-        contact.successMessage || 'Mesajın için teşekkürler. En kısa sürede sana döneceğiz.'
-      );
-      form.reset();
-    } catch (err) {
-      setContactError(err.message);
-    } finally {
-      setContactSending(false);
-    }
-  }
 
   return (
     <>
-      {includeIntro && (
-        <section className="intro section-pad" id="story">
-          <p className="eyebrow">{intro.eyebrow}</p>
-          <div className="intro-grid">
-            <h2>
-              {intro.titleLine1}
-              <br />
-              <em>{intro.titleEmphasis}</em> {intro.titleSuffix}
-            </h2>
-            <div className="intro-detail">
-              <p>{intro.description}</p>
-              <Link className="text-link" to="/collection">
-                {intro.linkLabel || 'BSCO dünyasını keşfet'}
-              </Link>
-            </div>
-          </div>
-          <div className="stat-row">
-            {(Array.isArray(intro.stats) ? intro.stats : []).map((stat, idx) => (
-              <div key={`${stat.number}-${idx}`}>
-                <strong>{stat.number}</strong>
-                <span>
-                  {stat.line1}
-                  {stat.line2 ? (
-                    <>
-                      <br />
-                      {stat.line2}
-                    </>
-                  ) : null}
-                </span>
-              </div>
-            ))}
-          </div>
-        </section>
-      )}
       {includeAtelier && (
         <section className="atelier section-pad">
           <div className="atelier-portrait reveal">
@@ -120,9 +37,9 @@ export default function EditorialSections({
               <em>{atelier.titleEmphasis}</em>
             </h2>
             <p>{atelier.description}</p>
-            <Link className="text-link" to="/contact#contact">
+            <a className="text-link" href={getWhatsAppUrl(WHATSAPP_MESSAGES.customDesign)} target="_blank" rel="noopener noreferrer">
               {atelier.linkLabel || 'Özel tasarım için yaz'}
-            </Link>
+            </a>
           </div>
           <div className="atelier-index">
             {verticalLetters.map((char, idx) => (
@@ -145,57 +62,6 @@ export default function EditorialSections({
               <em>{quote.emphasis}</em>
             </blockquote>
             <p>{quote.attribution}</p>
-          </section>
-
-          <section className="contact section-pad" id="contact">
-            <div className="contact-copy">
-              <p className="eyebrow">{contact.eyebrow}</p>
-              <h2>
-                {contact.titleLine1}
-                <br />
-                <em>{contact.titleEmphasis}</em>
-              </h2>
-              <p>{contact.description}</p>
-            </div>
-            <form className="contact-form" onSubmit={handleContactSubmit} noValidate>
-              <label>
-                Adın soyadın
-                <input type="text" name="name" placeholder="Adını yaz" required />
-              </label>
-              <label>
-                E-posta
-                <input
-                  type="email"
-                  name="email"
-                  placeholder="E-posta adresiniz"
-                  value={contactEmail}
-                  onChange={(event) => setContactEmail(event.target.value)}
-                  required
-                />
-              </label>
-              <label>
-                Mesajın
-                <textarea
-                  name="message"
-                  placeholder="Nasıl yardımcı olabiliriz?"
-                  rows="3"
-                  required
-                ></textarea>
-              </label>
-              <button className="button button-dark" type="submit" disabled={contactSending}>
-                {contactSending ? 'Gönderiliyor...' : contact.buttonLabel || 'Mesaj gönder'}
-              </button>
-              {contactStatus && (
-                <p className="form-status" aria-live="polite">
-                  {contactStatus}
-                </p>
-              )}
-              {contactError && (
-                <p className="feedback-msg error" aria-live="polite">
-                  {contactError}
-                </p>
-              )}
-            </form>
           </section>
 
           <section className="faq-section" aria-labelledby="faq-title">
@@ -224,13 +90,17 @@ export default function EditorialSections({
                   ))}
                 </div>
                 <div className="faq-answer-panel" id="faq-answer-panel" aria-live="polite">
-                  {activeFaq && (
-                    <>
-                    <p className="faq-answer-label">YANIT</p>
-                    <h3>{activeFaq.question}</h3>
-                    <p className="faq-answer-copy">{activeFaq.answer}</p>
-                    </>
-                  )}
+                  {faqItems.map((item, index) => (
+                    <div
+                      className={`faq-answer-content${activeFaqIndex === index ? ' is-active' : ''}`}
+                      key={`${item.question}-${index}`}
+                      aria-hidden={activeFaqIndex !== index}
+                    >
+                      <p className="faq-answer-label">YANIT</p>
+                      <h3>{item.question}</h3>
+                      <p className="faq-answer-copy">{item.answer}</p>
+                    </div>
+                  ))}
                 </div>
               </div>
           </section>

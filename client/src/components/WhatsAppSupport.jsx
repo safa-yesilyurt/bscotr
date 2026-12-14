@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
-
-const WHATSAPP_NUMBER = '905323691355';
-const SUPPORT_MESSAGE = encodeURIComponent('Merhaba, destek almak istiyorum.');
+import { useLocation } from 'react-router-dom';
+import { getWhatsAppMessageForPath, getWhatsAppUrl } from '../utils/whatsapp';
 
 export default function WhatsAppSupport() {
   const [footerVisible, setFooterVisible] = useState(false);
+  const { pathname } = useLocation();
 
   useEffect(() => {
     const footer = document.querySelector('.site-footer');
@@ -20,7 +20,7 @@ export default function WhatsAppSupport() {
   return (
     <a
       className={`whatsapp-support${footerVisible ? ' is-footer-visible' : ''}`}
-      href={`https://wa.me/${WHATSAPP_NUMBER}?text=${SUPPORT_MESSAGE}`}
+      href={getWhatsAppUrl(getWhatsAppMessageForPath(pathname))}
       target="_blank"
       rel="noopener noreferrer"
       aria-label="WhatsApp Destek"

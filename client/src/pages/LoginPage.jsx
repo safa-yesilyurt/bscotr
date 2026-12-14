@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { getWhatsAppUrl, WHATSAPP_MESSAGES } from '../utils/whatsapp';
 import {
   confirmPasswordReset,
   requestPasswordReset,
@@ -248,13 +249,18 @@ export default function LoginPage() {
               </form>
               <p className="auth-reset-note">
                 Yardım mı gerekiyor?{' '}
-                <Link
-                  to="/contact"
-                  state={{ contactEmail: forgotEmail.trim(), scrollToContactForm: true }}
+                <a
+                  href={getWhatsAppUrl(
+                    forgotEmail.trim()
+                      ? `${WHATSAPP_MESSAGES.passwordReset} E-posta adresim: ${forgotEmail.trim()}`
+                      : WHATSAPP_MESSAGES.passwordReset
+                  )}
+                  target="_blank"
+                  rel="noopener noreferrer"
                   className="auth-reset-support-link"
                 >
                   Destek ekibine ulaş
-                </Link>
+                </a>
               </p>
             </>
           )}

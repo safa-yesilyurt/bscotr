@@ -130,9 +130,6 @@ export default function ProductModal({ product, onClose }) {
         ).toFixed(1)
       : null;
   const reviewCount = commentsLoading ? Number(product.reviewCount || 0) : comments.length;
-  const summaryRating = comments.length > 0
-    ? Number(avgRating)
-    : commentsLoading ? Number(product.averageRating || 0) : 0;
   const recentComments = comments.slice(0, 3);
   const visibleComments = showAllComments
     ? comments
@@ -273,16 +270,15 @@ export default function ProductModal({ product, onClose }) {
           </div>
           <button
             type="button"
-            className="modal-rating-summary"
+            className="product-rating-summary modal-rating-summary"
             onClick={() => modalCommentsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
-            aria-label={`Yorumlara git: ${reviewCount} değerlendirme${summaryRating > 0 ? `, ${summaryRating.toFixed(1)} puan` : ''}`}
+            aria-label={`${product.name}: ${avgRating ? `${avgRating} puan, ${reviewCount} yorum` : `${reviewCount} yorum`}. Değerlendirmelere git`}
           >
             <span className="product-rating-stars" aria-hidden="true">
-              {summaryRating > 0 ? '★'.repeat(Math.round(summaryRating)) : '☆☆☆☆☆'}
+              {avgRating ? '★'.repeat(Math.round(Number(avgRating))) : '☆☆☆☆☆'}
             </span>
-            <span>Değerlendirmeler ({reviewCount})</span>
+            <span className="product-rating-count">({reviewCount})</span>
           </button>
-
           <p className="modal-detail">
             {product.description || 'Özel tasarım gece elbisesi'}
           </p>

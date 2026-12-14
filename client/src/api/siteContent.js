@@ -49,13 +49,6 @@ export function resetSiteContent() {
   return apiRequest('/api/admin/site-content/reset', { method: 'POST' });
 }
 
-export function submitContactMessage(payload) {
-  return apiRequest('/api/contact', {
-    method: 'POST',
-    body: payload,
-  });
-}
-
 export function getMyMessages() {
   return apiRequest('/api/contact/mine');
 }

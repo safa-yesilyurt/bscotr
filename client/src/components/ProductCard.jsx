@@ -139,12 +139,11 @@ export default function ProductCard({
           type="button"
           className="product-rating-summary"
           onClick={() => onOpenDetail(product)}
-          aria-label={`${product.name}: ${reviewCount > 0 ? `${averageRating.toFixed(1)} puan, Değerlendirmeler (${reviewCount})` : 'Değerlendirmeler (0)'}. Ürün yorumlarını aç`}
+          aria-label={`${product.name}: ${reviewCount > 0 ? `${averageRating.toFixed(1)} puan, ${reviewCount} yorum` : '0 yorum'}. Ürün yorumlarını aç`}
         >
           <span className="product-rating-stars" aria-hidden="true">
             {reviewCount > 0 ? '★'.repeat(Math.round(averageRating)) : '☆☆☆☆☆'}
           </span>
-          <span className="product-rating-label">Değerlendirmeler ({reviewCount})</span>
           <span className="product-rating-count">({reviewCount})</span>
         </button>
         <p>{product.description || 'Özel tasarım koleksiyon'}</p>

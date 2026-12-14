@@ -8,6 +8,7 @@ import Header from './components/Header';
 import IntroAnimation from './components/IntroAnimation';
 import ProtectedRoute from './components/ProtectedRoute';
 import WhatsAppSupport from './components/WhatsAppSupport';
+import { getWhatsAppUrl, WHATSAPP_MESSAGES } from './utils/whatsapp';
 import { AuthProvider } from './context/AuthContext';
 import { CartProvider } from './context/CartContext';
 import { FavoritesProvider } from './context/FavoritesContext';
@@ -21,6 +22,13 @@ const CollectionPage = lazy(() => import('./pages/CollectionPage'));
 const LoginPage = lazy(() => import('./pages/LoginPage'));
 const RegisterPage = lazy(() => import('./pages/RegisterPage'));
 const UnsubscribePage = lazy(() => import('./pages/UnsubscribePage'));
+
+function WhatsAppRedirect() {
+  useEffect(() => {
+    window.location.replace(getWhatsAppUrl(WHATSAPP_MESSAGES.contact));
+  }, []);
+  return null;
+}
 
 function AppShell() {
   const location = useLocation();
@@ -89,8 +97,8 @@ function AppShell() {
       <Routes>
         <Route path="/" element={<HomePage />} />
         <Route path="/collection" element={<Suspense fallback={null}><CollectionPage /></Suspense>} />
-        <Route path="/story" element={<HomePage />} />
-        <Route path="/contact" element={<HomePage />} />
+        <Route path="/story" element={<Navigate to="/" replace />} />
+        <Route path="/contact" element={<WhatsAppRedirect />} />
         <Route path="/login" element={<Suspense fallback={null}><LoginPage /></Suspense>} />
         <Route path="/register" element={<Suspense fallback={null}><RegisterPage /></Suspense>} />
         <Route path="/unsubscribe" element={<Suspense fallback={null}><UnsubscribePage /></Suspense>} />
@@ -118,7 +126,7 @@ function AppShell() {
 
       <CartDrawer />
       <CartToast />
-      {['/', '/contact', '/story'].includes(location.pathname) && <WhatsAppSupport />}
+      {!['/collection', '/account', '/admin'].includes(location.pathname) && <WhatsAppSupport />}
       <Footer />
     </div>
   );

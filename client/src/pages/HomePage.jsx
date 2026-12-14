@@ -43,29 +43,7 @@ export default function HomePage() {
   }, [productsVersion]);
 
   useEffect(() => {
-    if (location.pathname === '/contact' && location.state?.scrollToContactForm) {
-      const timer = window.setTimeout(() => {
-        const target = document.querySelector('.contact-form');
-        if (!target) return;
-        const announcementHeight = Number.parseFloat(
-          getComputedStyle(document.documentElement).getPropertyValue('--announcement-height')
-        ) || 0;
-        const headerHeight = Number.parseFloat(
-          getComputedStyle(document.documentElement).getPropertyValue('--header-height')
-        ) || 0;
-        const targetTop = target.getBoundingClientRect().top + window.scrollY
-          - announcementHeight - headerHeight - 12;
-        window.scrollTo({ top: targetTop, behavior: 'smooth' });
-      }, 80);
-      return () => window.clearTimeout(timer);
-    }
-
-    const sectionId =
-      location.pathname === '/story'
-        ? 'story'
-        : location.pathname === '/contact'
-          ? 'contact'
-          : location.hash.replace('#', '');
+    const sectionId = location.hash.replace('#', '');
     if (!sectionId) return;
     const timer = window.setTimeout(() => {
       const target = document.getElementById(sectionId);
@@ -183,7 +161,7 @@ export default function HomePage() {
         )}
       </section>
 
-      <EditorialSections includeIntro={false} includeAtelier={false} />
+      <EditorialSections includeAtelier={false} />
 
       {activeProduct && (
         <ProductModal

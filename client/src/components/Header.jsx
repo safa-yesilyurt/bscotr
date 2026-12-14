@@ -5,6 +5,7 @@ import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 import { useNotifications } from '../context/NotificationsContext';
 import { formatDate } from '../utils/format';
+import { getWhatsAppUrl, WHATSAPP_MESSAGES } from '../utils/whatsapp';
 
 export default function Header({ headerRef }) {
   const [menuOpen, setMenuOpen] = useState(false);
@@ -62,7 +63,6 @@ export default function Header({ headerRef }) {
   const navLinks = [
     { label: 'BS Collection', href: '/collection' },
     ...(isAuthenticated ? [{ label: 'Hesabım', href: '/account' }] : []),
-    { label: 'İletişim', href: '/contact' },
   ];
 
   useEffect(() => {
@@ -81,7 +81,11 @@ export default function Header({ headerRef }) {
   function handleSectionNav(e, sectionId) {
     e.preventDefault();
     setMenuOpen(false);
-    navigate(sectionId === 'story' ? '/story' : '/contact');
+    if (sectionId === 'story') {
+      navigate('/');
+      return;
+    }
+    window.open(getWhatsAppUrl(WHATSAPP_MESSAGES.contact), '_blank', 'noopener,noreferrer');
   }
 
   function handleTopNavigation() {
@@ -99,6 +103,14 @@ export default function Header({ headerRef }) {
 
   function renderNavLink(item, index) {
     let href = (item?.href || '').trim();
+    if (
+      href === '/contact' ||
+      href.startsWith('/contact#') ||
+      href === '/#iletisim' ||
+      href === '#iletisim'
+    ) {
+      href = getWhatsAppUrl(WHATSAPP_MESSAGES.contact);
+    }
     if (href === '/#collection' || href === '#collection' || href === '/koleksiyon' || href === '/#koleksiyon') {
       href = '/collection';
     }
@@ -203,6 +215,15 @@ export default function Header({ headerRef }) {
             Giriş Yap
           </Link>
         )}
+        <a
+          className="mobile-menu-support"
+          href={getWhatsAppUrl(WHATSAPP_MESSAGES.support)}
+          target="_blank"
+          rel="noopener noreferrer"
+          onClick={() => setMenuOpen(false)}
+        >
+          Destek
+        </a>
       </nav>
 
       <div className="header-actions">
