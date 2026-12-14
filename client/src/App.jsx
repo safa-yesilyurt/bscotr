@@ -43,6 +43,8 @@ function AppShell() {
       if (!header) return;
       const announcementHeight = announcement?.getBoundingClientRect().height || 0;
       const headerHeight = header.getBoundingClientRect().height;
+      const viewportHeight = window.visualViewport?.height || window.innerHeight;
+      document.documentElement.style.setProperty('--app-viewport-height', `${viewportHeight}px`);
       document.documentElement.style.setProperty(
         '--announcement-height',
         `${announcementHeight}px`
@@ -56,6 +58,7 @@ function AppShell() {
 
     syncOffsets();
     window.addEventListener('resize', syncOffsets);
+    window.visualViewport?.addEventListener('resize', syncOffsets);
 
     let observer;
     if ('ResizeObserver' in window) {
@@ -66,6 +69,7 @@ function AppShell() {
 
     return () => {
       window.removeEventListener('resize', syncOffsets);
+      window.visualViewport?.removeEventListener('resize', syncOffsets);
       if (observer) observer.disconnect();
     };
   }, []);
