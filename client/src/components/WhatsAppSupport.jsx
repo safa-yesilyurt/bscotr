@@ -19,15 +19,12 @@ export default function WhatsAppSupport() {
   }, []);
 
   useEffect(() => {
-    const hero = pathname === '/' ? document.querySelector('.hero') : null;
-    setHeroVisible(Boolean(hero));
-    if (!hero) return undefined;
-
-    const observer = new IntersectionObserver(([entry]) => {
-      setHeroVisible(entry.isIntersecting);
-    });
-    observer.observe(hero);
-    return () => observer.disconnect();
+    const updateScrollVisibility = () => {
+      setHeroVisible(pathname === '/' && window.scrollY <= 8);
+    };
+    updateScrollVisibility();
+    window.addEventListener('scroll', updateScrollVisibility, { passive: true });
+    return () => window.removeEventListener('scroll', updateScrollVisibility);
   }, [pathname]);
 
   return (

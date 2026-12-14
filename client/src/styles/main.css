@@ -1205,6 +1205,7 @@ blockquote em { color: var(--ink); font-style: italic; }
 .cart-toast button:hover, .cart-toast button:focus-visible { background: var(--clay); border-color: var(--clay); color: #fff; }
 .whatsapp-support { align-items: center; background: rgba(255,255,255,.96); border: 1px solid rgba(23,22,21,.1); border-radius: 999px; bottom: clamp(16px, 3vw, 30px); box-shadow: 0 5px 18px rgba(23,22,21,.13); color: var(--ink); display: inline-flex; gap: 9px; height: 48px; justify-content: center; margin: 0; padding: 0 16px 0 9px; position: fixed; right: clamp(16px, 3vw, 30px); transition: border-color .2s ease, box-shadow .2s ease, transform .2s ease; z-index: 17; }
 .whatsapp-support.is-footer-visible { opacity: 0; pointer-events: none; visibility: hidden; }
+.whatsapp-support.is-hero-visible { opacity: 0; pointer-events: none; visibility: hidden; }
 .whatsapp-support:hover, .whatsapp-support:focus-visible { border-color: rgba(22,139,88,.35); box-shadow: 0 8px 22px rgba(23,22,21,.17); color: var(--ink); transform: translateY(-2px); }
 .whatsapp-support-icon { align-items: center; background: #e8f4ed; border-radius: 50%; color: #168b58; display: inline-flex; flex: 0 0 28px; height: 28px; justify-content: center; width: 28px; }
 .whatsapp-support-icon svg { fill: none; height: 19px; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.55; width: 19px; }
@@ -1648,7 +1649,6 @@ blockquote em { color: var(--ink); font-style: italic; }
   .hero-bottom .button { align-self: auto; flex: 0 0 auto; padding: 13px 14px; width: auto; }
   .hero-details { flex-wrap: wrap; gap: 5px 8px; white-space: normal; }
   .hero-details span { font-size: 7px; }
-  .whatsapp-support.is-hero-visible { opacity: 0; pointer-events: none; visibility: hidden; }
   .atelier { gap: 30px; padding-bottom: 64px; padding-top: 64px; }
   .atelier-portrait { height: clamp(280px, 100vw, 420px); }
   .section-heading { margin-bottom: 28px; }
