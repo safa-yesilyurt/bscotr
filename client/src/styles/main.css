@@ -1635,14 +1635,14 @@ blockquote em { color: var(--ink); font-style: italic; }
   .hero-visual {
     flex: 1 1 0;
     height: auto;
-    min-height: 0;
+    min-height: clamp(220px, 34svh, 320px);
     width: 100%;
   }
-  .hero-copy { flex: 0 0 auto; height: auto; padding: 24px 0 0; }
-  .hero-title-wrap { margin-top: 0; padding: 28px 0; }
-  .hero-title-wrap .eyebrow { margin-bottom: 14px; }
-  .hero-intro { margin-top: 18px; max-width: 34ch; }
-  .hero-bottom { gap: 14px; padding-top: 14px; }
+  .hero-copy { flex: 0 0 auto; height: auto; padding: 18px 0 0; }
+  .hero-title-wrap { margin-top: 0; padding: 18px 0 16px; }
+  .hero-title-wrap .eyebrow { margin-bottom: 12px; }
+  .hero-intro { margin-top: 12px; max-width: 34ch; }
+  .hero-bottom { gap: 10px; padding-top: 10px; }
   .hero-details { flex-wrap: wrap; white-space: normal; }
   .atelier { gap: 30px; padding-bottom: 64px; padding-top: 64px; }
   .atelier-portrait { height: clamp(280px, 100vw, 420px); }
@@ -1659,9 +1659,10 @@ blockquote em { color: var(--ink); font-style: italic; }
   .size-picker-head { align-items: flex-start; flex-direction: column; gap: 4px; }
   .size-options { gap: 4px; }
   .size-option { height: 28px; width: 28px; }
-  .quote-band { padding: 76px 20px 44px; }
-  .quote-mark { font-size: 56px; left: 5%; top: 8px; }
-  blockquote { font-size: clamp(34px, 9vw, 58px); }
+  .quote-band { display: flex; flex-direction: column; min-height: 0; padding: 40px 20px; }
+  .quote-mark { align-self: flex-start; font-size: 44px; left: auto; line-height: .7; margin: 0 0 4px; position: static; top: auto; }
+  blockquote { font-size: clamp(34px, 9vw, 58px); margin: 0; }
+  .quote-band p { margin: 22px 0 0; }
   .faq-section { padding: 28px 20px; }
   .faq-grid { gap: 8px; grid-template-columns: 1fr; grid-template-rows: auto auto; }
   .faq-list { max-height: none; overflow: visible; }
@@ -2102,7 +2103,6 @@ blockquote em { color: var(--ink); font-style: italic; }
     bottom: max(14px, env(safe-area-inset-bottom));
     height: 46px;
     right: 14px;
-    padding: 0 16px 0 9px;
   }
 }
 
