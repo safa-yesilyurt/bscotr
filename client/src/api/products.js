@@ -9,6 +9,38 @@ export function normalizeProduct(product) {
   };
 }
 
+function getBaseProductSlug(name) {
+  const slug = String(name || 'urun')
+    .toLocaleLowerCase('tr-TR')
+    .replace(/ı/g, 'i')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '');
+  return slug || 'urun';
+}
+
+export function getProductSlug(product, products = []) {
+  const slug = getBaseProductSlug(product?.name);
+  const matchingProducts = products.filter((item) => getBaseProductSlug(item.name) === slug);
+  return matchingProducts.length > 1 ? `${slug}-${product.id.slice(0, 8)}` : slug;
+}
+
+export function getProductPath(product, products = []) {
+  return `/product/${getProductSlug(product, products)}`;
+}
+
+export function getProductIdFromSlug(slug) {
+  const legacyMatch = String(slug || '').match(
+    /([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i
+  );
+  if (legacyMatch) return legacyMatch[1];
+  const match = String(slug || '').match(
+    /-([0-9a-f]{8})$/i
+  );
+  return match?.[1] || null;
+}
+
 function toProductRequest(product) {
   return {
     name: product.name,

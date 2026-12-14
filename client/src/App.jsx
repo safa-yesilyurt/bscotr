@@ -20,6 +20,7 @@ const AccountPage = lazy(() => import('./pages/AccountPage'));
 const AdminPage = lazy(() => import('./pages/AdminPage'));
 const CollectionPage = lazy(() => import('./pages/CollectionPage'));
 const LoginPage = lazy(() => import('./pages/LoginPage'));
+const ProductPage = lazy(() => import('./pages/ProductPage'));
 const RegisterPage = lazy(() => import('./pages/RegisterPage'));
 const UnsubscribePage = lazy(() => import('./pages/UnsubscribePage'));
 
@@ -35,23 +36,25 @@ function AppShell() {
   const announcementRef = useRef(null);
   const headerRef = useRef(null);
   const initialLayoutEnteredRef = useRef(false);
+  const previousPathRef = useRef(location.pathname);
+  const collectionScrollYRef = useRef(0);
 
   useEffect(() => {
     const routeSeo = {
       '/': {
-        title: 'BSCO | BS Collection - Özel Tasarım Abiye ve Balık Elbise',
+        title: 'BS Collection | Özel Tasarım Abiye ve Balık Elbise',
         description: "BSCO ve BSCollection; BS Collection kıyafet, abiye, nişan elbisesi, gece elbisesi, özel elbise ve balık abiye koleksiyonunu keşfedin.",
       },
       '/collection': {
-        title: 'BSCO Koleksiyon | Balık Elbise, Nişan ve Gece Elbisesi',
+        title: 'BS Collection | Balık Elbise, Nişan ve Gece Elbisesi',
         description: 'BS Collection balık elbise, balık abiye, nişan elbisesi ve özel tasarım gece elbisesi koleksiyonu.',
       },
       '/register': {
-        title: 'BSCO Üyelik | BS Collection',
+        title: 'BS Collection | Üyelik',
         description: 'BSCO koleksiyonu ve kampanyalarından haberdar olmak için üye olun.',
       },
       '/login': {
-        title: 'BSCO Giriş | BS Collection',
+        title: 'BS Collection | Giriş',
         description: 'BSCO hesabınıza giriş yapın.',
       },
     };
@@ -68,6 +71,7 @@ function AppShell() {
     };
 
     setMeta('meta[name="description"]', 'content', seo.description);
+    setMeta('meta[name="robots"]', 'content', 'index, follow, max-image-preview:large');
     setMeta('meta[property="og:title"]', 'property', 'og:title');
     setMeta('meta[property="og:title"]', 'content', seo.title);
     setMeta('meta[property="og:description"]', 'property', 'og:description');
@@ -123,7 +127,27 @@ function AppShell() {
   }, []);
 
   useEffect(() => {
-    window.scrollTo({ top: 0, behavior: 'auto' });
+    if (location.pathname !== '/collection') return undefined;
+    const rememberScrollPosition = () => {
+      collectionScrollYRef.current = window.scrollY;
+    };
+    rememberScrollPosition();
+    window.addEventListener('scroll', rememberScrollPosition, { passive: true });
+    return () => window.removeEventListener('scroll', rememberScrollPosition);
+  }, [location.pathname]);
+
+  useLayoutEffect(() => {
+    const previousPath = previousPathRef.current;
+    const returnedFromProduct = location.pathname === '/collection'
+      && (previousPath.startsWith('/product/') || previousPath.startsWith('/urun/'));
+    if (returnedFromProduct) {
+      document.documentElement.style.scrollBehavior = 'auto';
+      window.scrollTo(0, collectionScrollYRef.current);
+      document.documentElement.style.removeProperty('scroll-behavior');
+    } else {
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    }
+    previousPathRef.current = location.pathname;
     if (document.activeElement instanceof HTMLElement) {
       document.activeElement.blur();
     }
@@ -134,21 +158,40 @@ function AppShell() {
       initialLayoutEnteredRef.current = true;
       return;
     }
-    const page = document.querySelector('.app-root > main');
-    if (!page) return;
-    page.classList.remove('page-navigation-enter');
-    void page.offsetWidth;
-    page.classList.add('page-navigation-enter');
+    const root = document.querySelector('.app-root');
+    if (!root) return undefined;
+    let frameId;
+    const observer = new MutationObserver(() => {
+      if (animatePage()) observer.disconnect();
+    });
+    const animatePage = () => {
+      const page = root.querySelector(':scope > main');
+      if (!page) return false;
+      page.classList.remove('page-navigation-enter');
+      void page.offsetWidth;
+      page.classList.add('page-navigation-enter');
+      return true;
+    };
+    observer.observe(root, { childList: true });
+    frameId = window.requestAnimationFrame(() => {
+      if (animatePage()) observer.disconnect();
+    });
+    return () => {
+      window.cancelAnimationFrame(frameId);
+      observer.disconnect();
+    };
   }, [location.key]);
 
   return (
-    <div className="app-root">
+    <div className={`app-root${location.pathname.startsWith('/product/') || location.pathname.startsWith('/urun/') ? ' product-route' : ''}`}>
       <AnnouncementBar barRef={announcementRef} />
       <Header headerRef={headerRef} />
 
       <Routes>
         <Route path="/" element={<HomePage />} />
         <Route path="/collection" element={<Suspense fallback={null}><CollectionPage /></Suspense>} />
+        <Route path="/product/:slug" element={<Suspense fallback={null}><ProductPage /></Suspense>} />
+        <Route path="/urun/:slug" element={<Suspense fallback={null}><ProductPage /></Suspense>} />
         <Route path="/story" element={<Navigate to="/" replace />} />
         <Route path="/contact" element={<WhatsAppRedirect />} />
         <Route path="/login" element={<Suspense fallback={null}><LoginPage /></Suspense>} />
@@ -178,7 +221,10 @@ function AppShell() {
 
       <CartDrawer />
       <CartToast />
-      {!['/collection', '/account', '/admin', '/register'].includes(location.pathname) && <WhatsAppSupport />}
+      {!['/collection', '/account', '/admin', '/register'].includes(location.pathname)
+        && !location.pathname.startsWith('/product/')
+        && !location.pathname.startsWith('/urun/')
+        && <WhatsAppSupport />}
       <Footer />
     </div>
   );

@@ -240,7 +240,7 @@ export default function ProductModal({ product, onClose }) {
         <div className="product-modal-image">
           <img
             src={product.imageUrl || FALLBACK_IMAGE}
-            alt={`${product.name} balık abiye`}
+            alt={`${product.name} - BS Collection tasarımı`}
             onError={(e) => {
               if (e.currentTarget.src !== FALLBACK_IMAGE) {
                 e.currentTarget.src = FALLBACK_IMAGE;

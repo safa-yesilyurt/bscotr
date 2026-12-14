@@ -9,7 +9,7 @@ const SECTIONS = [
   { id: 'header', number: '01', label: 'Duyuru & Menü', desc: 'Üst şerit, logo yazısı ve navigasyon' },
   { id: 'hero', number: '02', label: 'Hero (Banner)', desc: 'Ana görsel, başlık, buton ve etiketler' },
   { id: 'atelier', number: '03', label: 'Atelier', desc: 'Atelier görseli, notlar ve dikey yazı' },
-  { id: 'collection', number: '04', label: 'Koleksiyon', desc: 'Arama kutusu metni' },
+  { id: 'collection', number: '04', label: 'Koleksiyon', desc: 'Arama kutusu ve ana sayfa koleksiyon açıklaması' },
   { id: 'quote', number: '05', label: 'Manifesto', desc: 'Ana sayfadaki alıntı bandı' },
   { id: 'faq', number: '06', label: 'Sıkça Sorulan Sorular', desc: 'Ana sayfadaki soru ve yanıtlar' },
   { id: 'footer', number: '07', label: 'Footer', desc: 'Alt bilgi, slogan ve sosyal bağlantılar' },
@@ -447,6 +447,14 @@ export default function SiteContentEditorTab() {
           <div className="cms-stack">
             <CmsCard title="Koleksiyon araması" description="Koleksiyon sayfasındaki ürün arama alanı.">
               <CmsField label="Arama Kutusu Placeholder" value={draft.collection?.searchPlaceholder} onChange={(v) => updateField('collection', 'searchPlaceholder', v)} />
+              <CmsField
+                label="Ana Sayfa Marka ve Koleksiyon Açıklaması"
+                multiline
+                rows={4}
+                maxLength={700}
+                value={draft.collection?.description}
+                onChange={(v) => updateField('collection', 'description', v)}
+              />
             </CmsCard>
 
           </div>

@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 import { useFavorites } from '../context/FavoritesContext';
+import { getProductPath } from '../api/products';
 import {
   FALLBACK_IMAGE,
   SIZES,
@@ -13,6 +14,7 @@ import {
 export default function ProductCard({
   product,
   index,
+  allProducts = [],
   onOpenDetail,
   suppressFavoriteToast = false,
   hideDiscountBadgeOnMobile = false,
@@ -31,6 +33,7 @@ export default function ProductCard({
   const stockForSelected = Number(product.stock?.[selectedSize] ?? 0);
   const reviewCount = Number(product.reviewCount || 0);
   const averageRating = Number(product.averageRating || 0);
+  const productPath = getProductPath(product, allProducts);
 
   useEffect(() => {
     if (Number(product.stock?.[selectedSize] ?? 0) <= 0) {
@@ -76,7 +79,7 @@ export default function ProductCard({
       <div className="product-image">
         <img
           src={product.imageUrl || FALLBACK_IMAGE}
-          alt={`${product.name} balık abiye`}
+          alt={`${product.name} - BS Collection tasarımı`}
           loading="lazy"
           decoding="async"
           onError={(e) => {
@@ -85,11 +88,10 @@ export default function ProductCard({
             }
           }}
         />
-        <button
+        <Link
           className="product-image-open"
-          type="button"
+          to={productPath}
           aria-label={`${product.name} ürün detaylarını aç`}
-          onClick={() => onOpenDetail(product)}
         />
         <span className="product-number">
           {String(index + 1).padStart(2, '0')}
@@ -126,19 +128,21 @@ export default function ProductCard({
       <div className="product-meta">
         <div className="product-title-row">
           <h3>
-            <button
+            <Link
               className="product-title-button"
-              type="button"
-              onClick={() => onOpenDetail(product)}
+              to={productPath}
             >
               {product.name}
-            </button>
+            </Link>
           </h3>
         </div>
         <button
           type="button"
           className="product-rating-summary"
-          onClick={() => onOpenDetail(product)}
+          onClick={() => {
+            if (onOpenDetail) onOpenDetail(product);
+            else navigate(productPath);
+          }}
           aria-label={`${product.name}: ${reviewCount > 0 ? `${averageRating.toFixed(1)} puan, ${reviewCount} yorum` : '0 yorum'}. Ürün yorumlarını aç`}
         >
           <span className="product-rating-stars" aria-hidden="true">

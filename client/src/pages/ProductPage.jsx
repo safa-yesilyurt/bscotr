@@ -1,0 +1,342 @@
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { getProduct, getProductIdFromSlug, getProductPath, getProductSlug, getProducts } from '../api/products';
+import { getProductComments } from '../api/customer';
+import { resolveMediaUrl } from '../api/client';
+import { useCart } from '../context/CartContext';
+import { FALLBACK_IMAGE, SIZES, formatCurrency, getFirstAvailableSize } from '../utils/format';
+
+function setMeta(selector, attribute, value) {
+  let meta = document.head.querySelector(selector);
+  if (!meta) {
+    meta = document.createElement('meta');
+    document.head.appendChild(meta);
+  }
+  meta.setAttribute(attribute, value);
+}
+
+export default function ProductPage() {
+  const { slug } = useParams();
+  const navigate = useNavigate();
+  const { addToCart } = useCart();
+  const productId = getProductIdFromSlug(slug);
+  const [product, setProduct] = useState(null);
+  const [loadError, setLoadError] = useState('');
+  const [selectedSize, setSelectedSize] = useState('');
+  const [canonicalPath, setCanonicalPath] = useState('');
+  const [comments, setComments] = useState(null);
+  const [commentsError, setCommentsError] = useState('');
+  const [reviewsOpened, setReviewsOpened] = useState(false);
+  const commentsRef = useRef(null);
+  const productPageRef = useRef(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    setProduct(null);
+    setLoadError('');
+    setCanonicalPath('');
+    getProducts()
+      .then(async (products) => {
+        if (cancelled) return;
+        const matchingProduct = products.find(
+          (item) => getProductSlug(item, products) === slug
+        );
+        const legacyId = productId
+          ? products.find((item) => item.id.toLowerCase().startsWith(productId.toLowerCase()))?.id
+          : null;
+        const resolvedId = matchingProduct?.id || legacyId;
+        if (!resolvedId) {
+          setLoadError('Ürün bulunamadı.');
+          return;
+        }
+        const loadedProduct = await getProduct(resolvedId);
+        if (cancelled) return;
+        setProduct(loadedProduct);
+        setSelectedSize(getFirstAvailableSize(loadedProduct.stock));
+        const resolvedPath = getProductPath(loadedProduct, products);
+        setCanonicalPath(resolvedPath);
+        if (window.location.pathname !== resolvedPath) {
+          navigate(resolvedPath, { replace: true });
+        }
+      })
+      .catch((error) => {
+        if (!cancelled) setLoadError(error.message);
+      });
+
+    return () => { cancelled = true; };
+  }, [productId, slug, navigate]);
+
+  useLayoutEffect(() => {
+    if (!product || !productPageRef.current) return;
+    const page = productPageRef.current;
+    page.classList.remove('product-detail-enter');
+    void page.offsetWidth;
+    page.classList.add('product-detail-enter');
+  }, [product?.id]);
+
+  useEffect(() => {
+    if (!product?.id || !reviewsOpened) return undefined;
+    let cancelled = false;
+    setComments(null);
+    setCommentsError('');
+    getProductComments(product.id)
+      .then((reviews) => {
+        if (!cancelled) setComments(Array.isArray(reviews) ? reviews : []);
+      })
+      .catch((error) => {
+        if (!cancelled) {
+          setCommentsError(error.message || 'Yorumlar yüklenemedi.');
+        }
+      });
+    return () => { cancelled = true; };
+  }, [product?.id, reviewsOpened]);
+
+  const description = useMemo(() => {
+    const text = product
+      ? `${product.name} | ${product.description?.trim() || 'BS Collection abiye ve gece elbisesi koleksiyonundan özel tasarım.'}`
+      : '';
+    return text.length > 155 ? `${text.slice(0, 152).trimEnd()}...` : text;
+  }, [product]);
+
+  useEffect(() => {
+    if (!product) {
+      if (loadError) {
+        document.title = 'BS Collection | Ürün bulunamadı';
+        setMeta('meta[name="robots"]', 'content', 'noindex, nofollow');
+      }
+      return undefined;
+    }
+
+    const canonicalUrl = `https://bsco.tr${canonicalPath || getProductPath(product)}`;
+    const title = `BS Collection | ${product.name}`;
+    const imageUrl = new URL(product.imageUrl || FALLBACK_IMAGE, window.location.origin).href;
+    document.title = title;
+    setMeta('meta[name="description"]', 'content', description);
+    setMeta('meta[name="robots"]', 'content', 'index, follow, max-image-preview:large');
+    setMeta('meta[property="og:title"]', 'content', title);
+    setMeta('meta[property="og:description"]', 'content', description);
+    setMeta('meta[property="og:url"]', 'content', canonicalUrl);
+    setMeta('meta[property="og:image"]', 'content', imageUrl);
+    setMeta('meta[name="twitter:title"]', 'content', title);
+    setMeta('meta[name="twitter:description"]', 'content', description);
+    setMeta('meta[name="twitter:image"]', 'content', imageUrl);
+
+    let canonical = document.head.querySelector('link[rel="canonical"]');
+    if (!canonical) {
+      canonical = document.createElement('link');
+      canonical.rel = 'canonical';
+      document.head.appendChild(canonical);
+    }
+    canonical.href = canonicalUrl;
+
+    const productSchema = document.createElement('script');
+    productSchema.type = 'application/ld+json';
+    productSchema.dataset.productSchema = 'true';
+    productSchema.textContent = JSON.stringify({
+      '@context': 'https://schema.org',
+      '@type': 'Product',
+      name: product.name,
+      description: product.description,
+      image: product.images?.length
+        ? product.images.map((image) => new URL(resolveMediaUrl(image), window.location.origin).href)
+        : [imageUrl],
+      sku: product.id,
+      brand: { '@type': 'Brand', name: 'BS Collection' },
+      ...(Number(product.reviewCount) > 0 && Number.isFinite(Number(product.averageRating)) && {
+        aggregateRating: {
+          '@type': 'AggregateRating',
+          ratingValue: Number(product.averageRating).toFixed(1),
+          reviewCount: Number(product.reviewCount),
+          bestRating: '5',
+          worstRating: '1',
+        },
+      }),
+      offers: {
+        '@type': 'Offer',
+        url: canonicalUrl,
+        priceCurrency: 'TRY',
+        price: Number(product.discountPrice || product.price).toFixed(2),
+        availability: Object.values(product.stock || {}).some((quantity) => Number(quantity) > 0)
+          ? 'https://schema.org/InStock'
+          : 'https://schema.org/OutOfStock',
+        itemCondition: 'https://schema.org/NewCondition',
+      },
+    });
+    document.head.querySelector('[data-product-schema]')?.remove();
+    document.head.appendChild(productSchema);
+    return () => productSchema.remove();
+  }, [canonicalPath, description, loadError, product]);
+
+  if (loadError) {
+    return (
+      <main className="product-detail-page section-pad">
+        <div className="state-box state-box-error">
+          <p className="eyebrow">Ürün yüklenemedi</p>
+          <p>{loadError}</p>
+          <Link className="button button-dark" to="/collection">Koleksiyona dön</Link>
+        </div>
+      </main>
+    );
+  }
+
+  if (!product) {
+    return (
+      <main className="product-detail-page section-pad">
+        <div className="state-box"><p className="muted-copy">Ürün bilgileri yükleniyor...</p></div>
+      </main>
+    );
+  }
+
+  const availableSizes = SIZES.filter((size) => Number(product.stock?.[size] || 0) > 0);
+  const currentPrice = Number(product.discountPrice || product.price);
+  const reviewCount = comments === null ? Number(product.reviewCount || 0) : comments.length;
+  const averageRating = comments?.length
+    ? comments.reduce((total, comment) => total + Number(comment.rating || 0), 0) / comments.length
+    : Number(product.averageRating || 0);
+
+  return (
+    <main className="product-detail-page" ref={productPageRef}>
+      <nav className="product-breadcrumb" aria-label="Sayfa konumu">
+        <Link to="/">Ana sayfa</Link>
+        <span aria-hidden="true">/</span>
+        <Link to="/collection">BS Collection</Link>
+        <span aria-hidden="true">/</span>
+        <span aria-current="page">{product.name}</span>
+      </nav>
+
+      <div className="product-detail-scroll">
+        <section className="product-detail">
+          <div className="product-detail-visual-column">
+            <div className="product-detail-image">
+              <img
+                src={product.imageUrl || FALLBACK_IMAGE}
+                alt={`${product.name} - BS Collection ürün görseli`}
+                fetchPriority="high"
+                onError={(event) => {
+                  if (event.currentTarget.src !== FALLBACK_IMAGE) event.currentTarget.src = FALLBACK_IMAGE;
+                }}
+              />
+            </div>
+            <section
+              id="product-detail-reviews"
+              className="product-detail-reviews"
+              ref={commentsRef}
+              aria-label="Müşteri yorumları"
+            >
+                <div className="product-rating-summary product-detail-reviews-heading" aria-label={`${reviewCount} değerlendirme`}>
+                  <span>Değerlendirmeler</span>
+                  <span className="product-rating-count">({reviewCount})</span>
+                </div>
+                {!reviewsOpened ? (
+                  <p className="muted-copy">Yorumları görüntülemek için yıldızlara dokunun.</p>
+                ) : commentsError ? (
+                  <p className="feedback-msg error" role="alert">{commentsError}</p>
+                ) : comments === null ? (
+                  <p className="muted-copy">Yorumlar yükleniyor...</p>
+                ) : comments.length === 0 ? (
+                  <p className="muted-copy">Bu tasarım için henüz yorum yapılmamış.</p>
+                ) : (
+                  <ul className="product-detail-reviews-list">
+                    {comments.map((comment) => (
+                      <li key={comment.id} className="product-detail-review">
+                        <div className="comment-head">
+                          <strong>{comment.author}</strong>
+                          <span className="comment-stars" aria-label={`${comment.rating} yıldız`}>
+                            {'★'.repeat(Number(comment.rating || 0))}
+                            {'☆'.repeat(Math.max(0, 5 - Number(comment.rating || 0)))}
+                          </span>
+                        </div>
+                        <p>{comment.text}</p>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+            </section>
+          </div>
+          <div className="product-detail-copy">
+          <p className="eyebrow">BS Collection / BSCO</p>
+          <h1>{product.name}</h1>
+          <button
+            className="product-rating-summary product-detail-reviews-trigger"
+            type="button"
+            aria-expanded={reviewsOpened}
+            aria-controls="product-detail-reviews"
+            onClick={() => {
+              setReviewsOpened(true);
+              commentsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }}
+          >
+            <span className="product-rating-stars" aria-hidden="true">
+              {averageRating > 0 ? '★'.repeat(Math.round(averageRating)) : '☆☆☆☆☆'}
+            </span>
+            <span className="product-rating-count">({reviewCount})</span>
+          </button>
+          <p className="product-detail-description">{product.description}</p>
+          <div className="product-detail-price">
+            {product.discountPrice && Number(product.discountPrice) < Number(product.price) && (
+              <del>{formatCurrency(product.price)}</del>
+            )}
+            <strong>{formatCurrency(currentPrice)}</strong>
+            {product.discountPrice && Number(product.discountPrice) < Number(product.price) && (
+              <small className="product-discount-badge">%{product.discountPercent} indirim</small>
+            )}
+          </div>
+
+          <div className="product-detail-sizes">
+            <span>Beden seçin</span>
+            {availableSizes.length ? (
+              <>
+                <div className="size-options" role="group" aria-label={`${product.name} beden seçimi`}>
+                  {availableSizes.map((size) => (
+                    <button
+                      key={size}
+                      type="button"
+                      className={`size-option${selectedSize === size ? ' selected' : ''}`}
+                      aria-pressed={selectedSize === size}
+                      onClick={() => setSelectedSize(size)}
+                    >
+                      {size}
+                    </button>
+                  ))}
+                </div>
+                <select
+                  className="product-detail-mobile-size-select"
+                  aria-label={`${product.name} beden seçimi`}
+                  value={selectedSize}
+                  onChange={(event) => setSelectedSize(event.target.value)}
+                >
+                  {SIZES.map((size) => {
+                    const outOfStock = Number(product.stock?.[size] || 0) <= 0;
+                    return (
+                      <option key={size} value={size} disabled={outOfStock}>
+                        {size} Beden
+                      </option>
+                    );
+                  })}
+                </select>
+              </>
+            ) : <p className="muted-copy">Bu ürün şu anda stokta bulunmuyor.</p>}
+          </div>
+
+          <div className="product-detail-actions">
+            <button
+              className="button button-dark product-detail-add"
+              type="button"
+              disabled={!availableSizes.length}
+              onClick={() => addToCart(product, selectedSize)}
+            >
+              {availableSizes.length ? 'Sepete ekle' : 'Stokta yok'}
+            </button>
+            <Link className="button button-outline product-detail-back" to="/collection" aria-label="Koleksiyona dön" title="Koleksiyona dön">
+              <span className="product-detail-back-label">Koleksiyona dön</span>
+              <svg className="product-detail-back-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M15 18l-6-6 6-6M9 12h12" />
+              </svg>
+            </Link>
+          </div>
+          </div>
+        </section>
+      </div>
+    </main>
+  );
+}

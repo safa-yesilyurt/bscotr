@@ -153,6 +153,7 @@ public class SecurityConfiguration {
 						.requestMatchers("/api/auth/**", "/api/marketing/unsubscribe", "/error", "/v3/api-docs/**", "/swagger-ui/**",
 								"/swagger-ui.html", "/api/site-content", "/api/contact", "/media/**").permitAll()
 						.requestMatchers(org.springframework.http.HttpMethod.POST, "/api/orders", "/api/coupons/validate").permitAll()
+						.requestMatchers(org.springframework.http.HttpMethod.GET, "/sitemap.xml").permitAll()
 						.requestMatchers(org.springframework.http.HttpMethod.GET, "/api/products/**").permitAll()
 						.requestMatchers(org.springframework.http.HttpMethod.GET, "/api/reviews/**").permitAll()
 						.anyRequest().authenticated())

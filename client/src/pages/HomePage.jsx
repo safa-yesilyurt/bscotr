@@ -11,6 +11,7 @@ import { FALLBACK_IMAGE, HERO_IMAGE } from '../utils/format';
 
 export default function HomePage() {
   const [featuredProducts, setFeaturedProducts] = useState([]);
+  const [allProducts, setAllProducts] = useState([]);
   const [featuredLoading, setFeaturedLoading] = useState(true);
   const [activeProduct, setActiveProduct] = useState(null);
   const { productsVersion } = useCart();
@@ -32,7 +33,11 @@ export default function HomePage() {
     let cancelled = false;
     getProducts()
       .then((data) => {
-        if (!cancelled) setFeaturedProducts(Array.isArray(data) ? data.slice(0, 4) : []);
+        if (!cancelled) {
+          const products = Array.isArray(data) ? data : [];
+          setAllProducts(products);
+          setFeaturedProducts(products.slice(0, 4));
+        }
       })
       .finally(() => {
         if (!cancelled) setFeaturedLoading(false);
@@ -149,6 +154,7 @@ export default function HomePage() {
                 key={product.id}
                 product={product}
                 index={index}
+                allProducts={allProducts}
                 onOpenDetail={setActiveProduct}
                 hideDiscountBadgeOnMobile
               />
@@ -159,6 +165,15 @@ export default function HomePage() {
             <p className="eyebrow">Yakında yeni tasarımlar</p>
           </div>
         )}
+      </section>
+
+      <section className="home-brand-intro section-pad">
+        <div className="home-brand-intro-copy">
+          <p className="eyebrow">BS Collection / BSCO</p>
+          <h2>Her adımda <em>kendine güven.</em></h2>
+          <p>{content.collection?.description}</p>
+          <Link className="text-link" to="/collection">Öne çıkan tasarımları inceleyin</Link>
+        </div>
       </section>
 
       <EditorialSections includeAtelier={false} />

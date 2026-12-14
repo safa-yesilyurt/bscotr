@@ -226,6 +226,7 @@ export default function CollectionPage() {
                 key={product.id}
                 product={product}
                 index={index}
+                allProducts={products}
                 onOpenDetail={setActiveProduct}
               />
             ))}

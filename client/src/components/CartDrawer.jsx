@@ -407,6 +407,20 @@ export default function CartDrawer() {
           </div>}
           </div>
 
+          {!orderResult && items.length === 0 && (
+            <div className="empty-cart">
+              <p className="eyebrow">Sepetiniz şu an boş</p>
+              <p>Size özel tasarımları keşfedin, beğendiklerinizi sepetinize ekleyin.</p>
+              <Link
+                to="/collection"
+                className="button button-dark empty-cart-continue"
+                onClick={closeCart}
+              >
+                Alışverişe devam et
+              </Link>
+            </div>
+          )}
+
           {items.length > 0 && (
             <form className={`checkout-form${!isAuthenticated ? ' guest-checkout-form' : ''}`} onSubmit={handleCheckout} noValidate>
             {isAuthenticated && (
