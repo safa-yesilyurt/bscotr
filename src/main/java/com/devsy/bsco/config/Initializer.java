@@ -20,6 +20,7 @@ import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.ObjectNode;
 
 import java.io.IOException;
@@ -45,6 +46,17 @@ public class Initializer implements ApplicationRunner {
 	private static final UUID HERO_IMAGE_ID = UUID.fromString("20000000-0000-4000-8000-000000000001");
 	private static final UUID ATELIER_IMAGE_ID = UUID.fromString("20000000-0000-4000-8000-000000000002");
 	private static final List<Integer> RETIRED_PRODUCT_IMAGE_NUMBERS = List.of(105, 106, 107);
+	private static final List<DefaultFaq> DEFAULT_FAQ = List.of(
+			new DefaultFaq("Siparişimle ilgili destek için size nasıl ulaşabilirim?",
+					"WhatsApp üzerinden sipariş numaranızla birlikte talebinizi iletin. Konuyu daha hızlı inceleyebilmemiz için mesajınıza sipariş numaranızı ekleyin."),
+			new DefaultFaq("Hangi ödeme yöntemlerini kullanabilirim?",
+					"Şu anda havale / EFT ile ödeme kabul ediyoruz. Bu yöntemde %5 indirim uygulanır; ödeme ve hesap bilgilerini sipariş sırasında ve Hesabım > Siparişlerim bölümünde görebilirsiniz."),
+			new DefaultFaq("Siparişimi nasıl takip edebilirim?",
+					"Siparişiniz kargoya verildiğinde takip numaranız e-posta adresinize gönderilir. Takip kodunu Hesabım > Siparişlerim bölümünde de görüntüleyebilirsiniz."),
+			new DefaultFaq("İade ve değişim koşulları nelerdir?",
+					"Tasarımlarımızın özel dikim ve siparişe göre hazırlanan ürünlerden oluşması nedeniyle iade kabul edemiyoruz. Değişim talebiniz için WhatsApp üzerinden bize ulaşın."),
+			new DefaultFaq("Beden seçerken nelere dikkat etmeliyim?",
+					"Her ürünün sayfasındaki beden ve stok seçeneklerini kontrol edin. Beden konusunda kararsız kalırsanız WhatsApp üzerinden bize danışabilirsiniz."));
 	private static final List<DefaultProduct> DEFAULT_PRODUCTS = List.of(
 			new DefaultProduct("Ivory Enigma", "İpeksi saten ve zarif dantel, gecenin yalın imzası.",
 					"18400.00", 101, List.of("Éclat", "Apolline", "Aveline", "Aurelia Pearl Gown"),
@@ -215,7 +227,7 @@ public class Initializer implements ApplicationRunner {
 		copyDefaultImages();
 		retireRemovedProducts();
 		seedDefaultProducts();
-		seedHomepageImages();
+		seedHomepageContent();
 	}
 
 	private void copyDefaultImages() {
@@ -299,7 +311,7 @@ public class Initializer implements ApplicationRunner {
 		}
 	}
 
-	private void seedHomepageImages() {
+	private void seedHomepageContent() {
 		SiteContent content = siteContentRepository.findById(SITE_CONTENT_ID).orElseGet(() -> {
 			SiteContent created = new SiteContent();
 			created.setId(SITE_CONTENT_ID);
@@ -314,13 +326,31 @@ public class Initializer implements ApplicationRunner {
 			}
 			boolean heroChanged = ensureImage(root, "hero", HERO_IMAGE_ID);
 			boolean atelierChanged = ensureImage(root, "atelier", ATELIER_IMAGE_ID);
-			if (heroChanged || atelierChanged) {
+			boolean faqChanged = ensureDefaultFaq(root);
+			if (heroChanged || atelierChanged || faqChanged) {
 				content.setContentJson(objectMapper.writeValueAsString(root));
 				siteContentRepository.save(content);
 			}
 		} catch (JacksonException exception) {
 			throw new IllegalStateException("Could not initialize default homepage images.", exception);
 		}
+	}
+
+	private boolean ensureDefaultFaq(ObjectNode root) {
+		JsonNode faqNode = root.get("faq");
+		ObjectNode faq = faqNode instanceof ObjectNode objectNode ? objectNode : root.putObject("faq");
+		JsonNode items = faq.get("items");
+		if (items instanceof ArrayNode arrayNode && arrayNode.size() > 0) {
+			return false;
+		}
+
+		ArrayNode defaultItems = faq.putArray("items");
+		for (DefaultFaq source : DEFAULT_FAQ) {
+			ObjectNode item = defaultItems.addObject();
+			item.put("question", source.question());
+			item.put("answer", source.answer());
+		}
+		return true;
 	}
 
 	private boolean ensureImage(ObjectNode root, String section, UUID imageId) {
@@ -366,5 +396,8 @@ public class Initializer implements ApplicationRunner {
 		private UUID imageId() {
 			return UUID.fromString("20000000-0000-4000-8000-" + String.format("%012d", imageNumber));
 		}
+	}
+
+	private record DefaultFaq(String question, String answer) {
 	}
 }

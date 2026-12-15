@@ -44,7 +44,7 @@ button:disabled { cursor: default; }
 .app-root > main > .atelier { order: 3; }
 .app-root > main > .featured-collection { order: 4; }
 .app-root > main > .quote-band { order: 5; }
-.app-root > main > .faq-section { order: 6; }
+.app-root > main > .faq-section { order: 7; }
 
 .announcement { background: var(--ink); color: var(--paper); position: sticky; text-align: center; padding: 9px 20px; font-size: 12px; letter-spacing: .14em; line-height: 1.25; text-transform: uppercase; top: 0; z-index: 12; }
 .announcement span { color: var(--warm); padding: 0 12px; }
@@ -1355,8 +1355,6 @@ blockquote em { color: var(--ink); font-style: italic; }
   .product-grid { gap: 42px; grid-template-columns: 1fr; }
   .product-image .add-label { display: none; }
   .product-image .add-to-cart { border-radius: 50%; bottom: 12px; height: 46px; padding: 0; right: 12px; width: 46px; }
-  .quote-band { min-height: 320px; padding: 96px 7vw 64px; }
-  .quote-mark { font-size: 64px; left: 5%; top: 10px; }
   .faq-section { align-content: center; gap: 14px; grid-template-columns: 1fr; padding: 32px 7vw; }
   .faq-heading { align-self: auto; }
   .faq-heading h2 { max-width: none; }
@@ -1688,12 +1686,12 @@ blockquote em { color: var(--ink); font-style: italic; }
   .size-picker-head { align-items: flex-start; flex-direction: column; gap: 4px; }
   .size-options { gap: 4px; }
   .size-option { height: 28px; width: 28px; }
-  .quote-band { display: flex; flex-direction: column; min-height: 0; padding: 40px 20px; }
-  .quote-mark { align-self: flex-start; font-size: 44px; left: auto; line-height: .7; margin: 0 0 4px; position: static; top: auto; }
-  blockquote { font-size: clamp(34px, 9vw, 58px); margin: 0; }
-  .quote-band p { margin: 22px 0 0; }
+  .quote-band { display: flex; flex-direction: column; justify-content: center; min-height: clamp(200px, 60vw, 280px); padding: clamp(30px, 8vw, 46px) clamp(24px, 9vw, 60px); }
+  .quote-mark { align-self: flex-start; font-size: 44px; left: auto; line-height: .7; margin: 0 0 8px; position: static; top: auto; }
+  blockquote { font-size: clamp(24px, 7.2vw, 44px); margin: 0 auto; width: 100%; }
+  .quote-band p { margin: 20px auto 0; width: 100%; }
   .faq-section { padding: 28px 20px; }
-  .faq-grid { gap: 8px; grid-template-columns: 1fr; grid-template-rows: auto auto; }
+  .faq-grid { gap: 18px; grid-template-columns: 1fr; grid-template-rows: auto auto; }
   .faq-list { max-height: none; overflow: visible; }
   .faq-answer-panel {
     height: auto;
@@ -1998,11 +1996,22 @@ blockquote em { color: var(--ink); font-style: italic; }
 }
 
 .home-brand-intro { background: #f7f4ef; }
-.app-root > main > .home-brand-intro { order: 5; }
+.app-root > main > .home-brand-intro { order: 6; }
+.app-root > main > .quote-band,
+.app-root > main > .home-brand-intro {
+  align-items: center;
+  display: flex;
+  height: clamp(340px, 40vw, 500px);
+  justify-content: center;
+  min-height: 0;
+}
+.app-root > main > .quote-band { padding-block: clamp(24px, 8vw, 120px); }
+.app-root > main > .home-brand-intro { padding-block: clamp(20px, 6vw, 64px); }
 .home-brand-intro-copy { margin: 0 auto; max-width: 760px; text-align: center; }
 .home-brand-intro-copy h2 { font-family: var(--display); font-size: clamp(30px, 4vw, 48px); font-weight: 500; margin: 10px 0 18px; }
 .home-brand-intro-copy h2 em { color: var(--clay); }
 .home-brand-intro-copy > p:not(.eyebrow) { color: #665e57; font-size: 14px; line-height: 1.8; margin: 0 auto 18px; max-width: 660px; }
+
 .product-detail-page { display: flex; flex: 1; flex-direction: column; min-height: calc(100vh - var(--announcement-height, 29px) - var(--header-height, 78px)); min-height: calc(100svh - var(--announcement-height, 29px) - var(--header-height, 78px)); }
 .product-breadcrumb { align-items: center; color: #766d64; display: flex; flex: 0 0 auto; flex-wrap: wrap; font-size: 10px; gap: 10px; letter-spacing: .08em; padding: 10px 5vw 4px; text-transform: uppercase; }
 .product-breadcrumb a,
@@ -2469,6 +2478,11 @@ blockquote em { color: var(--ink); font-style: italic; }
 @media (max-width: 700px) {
   :root {
     --editorial-section-space: 40px;
+  }
+
+  .faq-section {
+    padding-top: clamp(52px, 12vw, 72px);
+    row-gap: 20px;
   }
 
   .size-picker { margin-top: 9px; padding-top: 7px; }

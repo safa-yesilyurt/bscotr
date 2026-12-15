@@ -56,8 +56,8 @@ export const DEFAULT_SITE_CONTENT = {
   faq: {
     items: [
       {
-        question: 'Beden seçerken nelere dikkat etmeliyim?',
-        answer: 'Her ürünün sayfasındaki beden ve stok seçeneklerini kontrol edin. Beden konusunda kararsız kalırsanız WhatsApp üzerinden bize danışabilirsiniz.',
+        question: 'Siparişimle ilgili destek için size nasıl ulaşabilirim?',
+        answer: 'WhatsApp üzerinden sipariş numaranızla birlikte talebinizi iletin. Konuyu daha hızlı inceleyebilmemiz için mesajınıza sipariş numaranızı ekleyin.',
       },
       {
         question: 'Hangi ödeme yöntemlerini kullanabilirim?',
@@ -72,8 +72,8 @@ export const DEFAULT_SITE_CONTENT = {
         answer: 'Tasarımlarımızın özel dikim ve siparişe göre hazırlanan ürünlerden oluşması nedeniyle iade kabul edemiyoruz. Değişim talebiniz için WhatsApp üzerinden bize ulaşın.',
       },
       {
-        question: 'Siparişimle ilgili destek için size nasıl ulaşabilirim?',
-        answer: 'WhatsApp üzerinden sipariş numaranızla birlikte talebinizi iletin. Konuyu daha hızlı inceleyebilmemiz için mesajınıza sipariş numaranızı ekleyin.',
+        question: 'Beden seçerken nelere dikkat etmeliyim?',
+        answer: 'Her ürünün sayfasındaki beden ve stok seçeneklerini kontrol edin. Beden konusunda kararsız kalırsanız WhatsApp üzerinden bize danışabilirsiniz.',
       },
     ],
   },
