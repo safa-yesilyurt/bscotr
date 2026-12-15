@@ -58,6 +58,8 @@ export function AuthProvider({ children }) {
         detail: {
           title: 'Oturum süreniz doldu',
           message: 'Devam etmek için yeniden giriş yapın.',
+          variant: 'session-expired-toast',
+          duration: 4000,
         },
       }));
     }

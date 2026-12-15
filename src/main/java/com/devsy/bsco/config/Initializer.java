@@ -41,6 +41,7 @@ import java.util.concurrent.ThreadLocalRandom;
 public class Initializer implements ApplicationRunner {
 	private static final UUID SITE_CONTENT_ID = UUID.fromString("00000000-0000-0000-0000-000000000001");
 	private static final List<String> SIZES = List.of("36", "38", "40", "42", "44");
+	private static final UUID PREVIOUS_HERO_IMAGE_ID = UUID.fromString("20000000-0000-4000-8000-000000000003");
 	private static final UUID HERO_IMAGE_ID = UUID.fromString("20000000-0000-4000-8000-000000000001");
 	private static final UUID ATELIER_IMAGE_ID = UUID.fromString("20000000-0000-4000-8000-000000000002");
 	private static final List<Integer> RETIRED_PRODUCT_IMAGE_NUMBERS = List.of(105, 106, 107);
@@ -331,6 +332,11 @@ public class Initializer implements ApplicationRunner {
 			sectionObject = root.putObject(section);
 		}
 		JsonNode currentImage = sectionObject.get("imageUrl");
+		if ("hero".equals(section) && currentImage != null && currentImage.isTextual()
+				&& imageUrl(PREVIOUS_HERO_IMAGE_ID).equals(currentImage.asText())) {
+			sectionObject.put("imageUrl", imageUrl(imageId));
+			return true;
+		}
 		if (currentImage != null && currentImage.isTextual()
 				&& mediaStorageService.isStoredMediaUrl(currentImage.asText())) {
 			return false;

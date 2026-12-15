@@ -35,6 +35,9 @@ export default function ProductPage() {
     setProduct(null);
     setLoadError('');
     setCanonicalPath('');
+    setReviewsOpened(false);
+    setComments(null);
+    setCommentsError('');
     getProducts()
       .then(async (products) => {
         if (cancelled) return;
@@ -68,6 +71,7 @@ export default function ProductPage() {
 
   useLayoutEffect(() => {
     if (!product || !productPageRef.current) return;
+    window.scrollTo({ top: 0, behavior: 'auto' });
     const page = productPageRef.current;
     page.classList.remove('product-detail-enter');
     void page.offsetWidth;

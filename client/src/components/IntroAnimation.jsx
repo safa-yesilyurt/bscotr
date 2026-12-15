@@ -6,17 +6,13 @@ export default function IntroAnimation({ onComplete }) {
   useEffect(() => {
     document.body.classList.add('intro-open');
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const isMobile = window.matchMedia('(max-width: 900px)').matches;
     const exitDelay = 3500;
+    const exitDuration = reducedMotion ? 0 : 650;
     let exitAnimationTimer;
-    let exitTimer;
-
-    exitTimer = window.setTimeout(() => {
+    const exitTimer = window.setTimeout(() => {
       setLeaving(true);
-      exitAnimationTimer = window.setTimeout(() => {
-        document.body.classList.remove('intro-open');
-        onComplete();
-      }, reducedMotion ? 300 : isMobile ? 1200 : 1800);
+      document.body.classList.remove('intro-open');
+      exitAnimationTimer = window.setTimeout(onComplete, exitDuration);
     }, exitDelay);
 
     return () => {

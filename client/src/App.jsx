@@ -39,6 +39,14 @@ function AppShell() {
   const previousPathRef = useRef(location.pathname);
   const collectionScrollYRef = useRef(0);
 
+  useLayoutEffect(() => {
+    const previousRestoration = window.history.scrollRestoration;
+    window.history.scrollRestoration = 'manual';
+    return () => {
+      window.history.scrollRestoration = previousRestoration;
+    };
+  }, []);
+
   useEffect(() => {
     const routeSeo = {
       '/': {
