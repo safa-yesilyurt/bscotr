@@ -1588,9 +1588,9 @@ blockquote em { color: var(--ink); font-style: italic; }
     text-transform: none;
   }
   .main-nav > a.mobile-menu-collection { order: 0; }
-  .main-nav > a.mobile-menu-about { order: 2; }
-  .main-nav > a.mobile-menu-account { display: flex !important; }
-  .main-nav > a.mobile-menu-support { display: flex !important; order: 1; }
+  .main-nav > a.mobile-menu-about { order: 3; }
+  .main-nav > a.mobile-menu-account { display: flex !important; order: 1; }
+  .main-nav > a.mobile-menu-support { display: flex !important; order: 2; }
   .main-nav > a::after { display: none; }
   .main-nav > a::before {
     background: #b9a58a;
