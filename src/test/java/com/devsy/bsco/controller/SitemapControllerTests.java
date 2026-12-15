@@ -34,6 +34,7 @@ class SitemapControllerTests {
 		assertThat(response.getBody())
 				.contains("<loc>https://bsco.tr/</loc>")
 				.contains("<loc>https://bsco.tr/collection</loc>")
+				.contains("<loc>https://bsco.tr/about</loc>")
 				.contains("<loc>https://bsco.tr/product/sik-ozel-tasarim-a0a00000</loc>")
 				.contains("<loc>https://bsco.tr/product/sik-ozel-tasarim-b0b00000</loc>");
 	}

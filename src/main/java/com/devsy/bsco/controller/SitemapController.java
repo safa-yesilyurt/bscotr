@@ -31,7 +31,8 @@ public class SitemapController {
 				<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 				  <url><loc>%s/</loc><changefreq>weekly</changefreq><priority>1.0</priority></url>
 				  <url><loc>%s/collection</loc><changefreq>daily</changefreq><priority>0.9</priority></url>
-				""".formatted(baseUrl, baseUrl));
+				  <url><loc>%s/about</loc><changefreq>monthly</changefreq><priority>0.5</priority></url>
+				""".formatted(baseUrl, baseUrl, baseUrl));
 
 		List<Product> products = productService.findAll().stream()
 				.sorted((first, second) -> first.getId().compareTo(second.getId()))
