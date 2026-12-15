@@ -1,4 +1,4 @@
-const WHATSAPP_NUMBER = '905323691355';
+const WHATSAPP_NUMBER = '905309140206';
 
 export const WHATSAPP_MESSAGES = {
   general: 'Merhaba, BSCO hakkında bilgi almak istiyorum.',
