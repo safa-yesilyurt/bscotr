@@ -141,7 +141,7 @@ export default function AdminModerationTab({
       <header className="moderation-page-head">
         <div>
           <p className="eyebrow">Müşteri İletişimi</p>
-          <h2>Yorumlar &amp; Mesajlar</h2>
+          <h2>Yorumlar ve Mesajlar</h2>
           <p className="muted-copy">Müşteri mesajlarını yanıtlayın, ürün yorumlarını inceleyin.</p>
         </div>
         <button type="button" className="button button-outline" onClick={loadAll}>

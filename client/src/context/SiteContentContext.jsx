@@ -12,8 +12,8 @@ export const DEFAULT_SITE_CONTENT = {
   header: {
     brandName: 'BSCO',
     navLinks: [
+      { label: 'Hakkımızda', href: '/about' },
       { label: 'BS Collection', href: '/collection' },
-      { label: 'İletişim', href: getWhatsAppUrl(WHATSAPP_MESSAGES.contact) },
     ],
   },
   hero: {
@@ -22,7 +22,7 @@ export const DEFAULT_SITE_CONTENT = {
     imageLabelPrefix: 'BS COLLECTION / Look 01',
     imageCredit: 'Noir Élan / Special Event',
     kickerNumber: '01',
-    kickerText: 'Yeni sezon / 2026',
+    kickerText: 'Yeni sezon / 2027',
     eyebrow: 'Özel tasarım abiye',
     titleLine1: 'Gecenin',
     titleEmphasis: 'başrolü.',
@@ -34,7 +34,7 @@ export const DEFAULT_SITE_CONTENT = {
   atelier: {
     imageUrl: ATELIER_IMAGE,
     imageAlt: 'BSCO evening gown details',
-    imageBadge: 'BSCO / 2026',
+    imageBadge: 'BSCO / 2027',
     eyebrow: 'Atelier notes / 04',
     titleLine1: 'Kesim,',
     titleEmphasis: 'bir tavırdır.',
@@ -47,6 +47,21 @@ export const DEFAULT_SITE_CONTENT = {
   collection: {
     searchPlaceholder: 'Tasarım ara...',
     description: 'BS Collection özel günler için abiye ve gece elbisesi tasarımları sunar. Koleksiyonda nişan elbiseleri ve balık kesim modeller yer alır. Tasarımları inceleyerek size uygun modeli ve bedeni keşfedin.',
+  },
+  about: {
+    imageUrl: '',
+    imageAlt: 'BSCO özel tasarım abiye koleksiyonu',
+    imageLabelPrefix: 'BS COLLECTION / 2027',
+    eyebrow: 'Hakkımızda / BS Collection',
+    titleLine1: 'Özel anlara,',
+    titleEmphasis: 'özel bir imza.',
+    lead: 'Her davette kendini iyi hissettiren tasarımlar.',
+    description: '2027 yılında kurulan BSCO, özel davet ve gece giyimine odaklanan bir moda markasıdır. Seçkin abiye koleksiyonlarımızı dijital mağazamız aracılığıyla sunuyor; ürün seçkisinden sipariş sürecine uzanan alışveriş deneyimini özenli sunum, şeffaf iletişim ve müşteri memnuniyeti ilkeleriyle şekillendiriyoruz.',
+    faqEyebrow: 'Size yardımcı olalım',
+    faqTitleLine1: 'Sıkça sorulan',
+    faqTitleEmphasis: 'sorular',
+    faqDescription: 'Sipariş sürecinden teslimata, merak ettikleriniz.',
+    collectionLinkLabel: 'Öne çıkan tasarımları inceleyin',
   },
   quote: {
     line1: 'Bir BSCO kadını',
@@ -82,9 +97,9 @@ export const DEFAULT_SITE_CONTENT = {
     tagline: 'Geceye iz bırak.',
     links: [
       { label: 'Instagram', href: 'https://www.instagram.com/bscotr/' },
-      { label: 'hello@bsco.com', href: 'mailto:hello@bsco.com' },
+      { label: 'WhatsApp', href: getWhatsAppUrl(WHATSAPP_MESSAGES.support) },
     ],
-    copyright: '© 2026 BSCO',
+    copyright: '© 2027 BSCO',
   },
 };
 
@@ -104,6 +119,19 @@ function mergeContent(base, incoming) {
     } else {
       result[key] = incomingVal;
     }
+  }
+  const legacyFooterEmail = result.footer?.links?.find((item) =>
+    item?.label === 'hello@bsco.com' && item?.href === 'mailto:hello@bsco.com'
+  );
+  if (legacyFooterEmail) {
+    result.footer = {
+      ...result.footer,
+      links: result.footer.links.map((item) =>
+        item === legacyFooterEmail
+          ? { label: 'WhatsApp', href: getWhatsAppUrl(WHATSAPP_MESSAGES.support) }
+          : item
+      ),
+    };
   }
   if (/Açılışa özel (indirim|kampanya) kodu(?:nuz)?/i.test(result.announcement?.text || '')) {
     result.announcement = {

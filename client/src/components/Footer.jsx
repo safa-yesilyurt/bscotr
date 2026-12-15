@@ -13,20 +13,13 @@ export default function Footer() {
 
   const footer = content.footer || {};
   const links = Array.isArray(footer.links) ? footer.links : [];
-  const isInstagramLink = (item) =>
-    /instagram/i.test(`${item?.label || ''} ${item?.href || ''}`);
   const isEmailLink = (item) =>
     (item?.href || '').trim().startsWith('mailto:') || (item?.label || '').includes('@');
-  const instagramLinks = links.filter(isInstagramLink);
-  const otherLinks = links.filter((item) => !isInstagramLink(item) && !isEmailLink(item));
-  const emailLinks = links.filter(isEmailLink);
 
   function renderFooterLink(item, idx) {
     let href = (item?.href || '').trim();
     const isEmail = isEmailLink(item);
-    if (isEmail) {
-      href = getWhatsAppUrl(WHATSAPP_MESSAGES.support);
-    } else if (
+    if (
       href === '/contact' ||
       href.startsWith('/contact#') ||
       href === '/#iletisim' ||
@@ -36,7 +29,7 @@ export default function Footer() {
     }
     const isExternal = href.startsWith('http://') || href.startsWith('https://');
     const linkClassName = isEmail ? 'footer-email' : undefined;
-    const label = isEmail ? 'WhatsApp' : item?.label;
+    const label = item?.label;
     if (!item?.label) return null;
     if (!isExternal && href.startsWith('/')) {
       return (
@@ -74,14 +67,12 @@ export default function Footer() {
     <footer className="site-footer">
       <div className="site-footer-content">
         <button className="brand footer-home-button" type="button" onClick={goToHomeTop}>
-          BSCO
+          {footer.brandName || 'BSCO'}
         </button>
         <p>{footer.tagline}</p>
         <div className="footer-links">
-          {emailLinks.slice(0, 1).map(renderFooterLink)}
-          {instagramLinks.map(renderFooterLink)}
+          {links.map(renderFooterLink)}
           {footer.copyright && <span className="footer-copyright">{footer.copyright}</span>}
-          {otherLinks.map(renderFooterLink)}
         </div>
       </div>
     </footer>

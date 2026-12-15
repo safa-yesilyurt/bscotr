@@ -4,6 +4,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 import { useNotifications } from '../context/NotificationsContext';
+import { useSiteContent } from '../context/SiteContentContext';
 import { formatDate } from '../utils/format';
 import { getWhatsAppUrl, WHATSAPP_MESSAGES } from '../utils/whatsapp';
 
@@ -19,6 +20,7 @@ export default function Header({ headerRef }) {
   const { itemCount, toggleCart } = useCart();
   const location = useLocation();
   const navigate = useNavigate();
+  const { content } = useSiteContent();
   const {
     notifications,
     unreadCount,
@@ -59,9 +61,9 @@ export default function Header({ headerRef }) {
     };
   }, []);
 
-  const brandName = 'BSCO';
+  const brandName = content.header?.brandName || 'BSCO';
   const navLinks = [
-    { label: 'BS Collection', href: '/collection' },
+    ...(Array.isArray(content.header?.navLinks) ? content.header.navLinks : []),
     ...(isAuthenticated ? [{ label: 'Hesabım', href: '/account' }] : []),
   ];
 
@@ -190,7 +192,7 @@ export default function Header({ headerRef }) {
         aria-label="Ana navigasyon"
       >
         <div className="mobile-menu-heading" aria-hidden="true">
-          <span>BS COLLECTION</span>
+          <span>{brandName.toUpperCase()}</span>
           <small>Keşfet</small>
         </div>
         {navLinks.map(renderNavLink)}

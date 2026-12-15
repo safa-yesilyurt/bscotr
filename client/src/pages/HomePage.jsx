@@ -88,7 +88,7 @@ export default function HomePage() {
         <div className="hero-copy reveal">
           <div className="hero-kicker">
             <span>{hero.kickerNumber || '01'}</span>
-            <span>{hero.kickerText || 'Yeni sezon / 2026'}</span>
+            <span>{hero.kickerText || 'Yeni sezon / 2027'}</span>
           </div>
           <div className="hero-title-wrap">
             <p className="eyebrow">{hero.eyebrow}</p>
@@ -167,6 +167,8 @@ export default function HomePage() {
         )}
       </section>
 
+      <EditorialSections includeAtelier={false} />
+
       <section className="home-brand-intro section-pad">
         <div className="home-brand-intro-copy">
           <p className="eyebrow">BS Collection / BSCO</p>
@@ -175,8 +177,6 @@ export default function HomePage() {
           <Link className="text-link" to="/collection">Öne çıkan tasarımları inceleyin</Link>
         </div>
       </section>
-
-      <EditorialSections includeAtelier={false} />
 
       {activeProduct && (
         <ProductModal

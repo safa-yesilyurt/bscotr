@@ -60,4 +60,14 @@ class SiteContentServiceTests {
 				.isInstanceOf(org.springframework.web.server.ResponseStatusException.class)
 				.hasMessageContaining("must be uploaded");
 	}
+
+	@Test
+	void rejectsExternallyHostedAboutImages() {
+		var content = objectMapper.createObjectNode();
+		content.putObject("about").put("imageUrl", "https://example.com/about.jpg");
+
+		assertThatThrownBy(() -> service.update(content))
+				.isInstanceOf(org.springframework.web.server.ResponseStatusException.class)
+				.hasMessageContaining("must be uploaded");
+	}
 }

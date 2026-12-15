@@ -19,6 +19,7 @@ import HomePage from './pages/HomePage';
 const AccountPage = lazy(() => import('./pages/AccountPage'));
 const AdminPage = lazy(() => import('./pages/AdminPage'));
 const CollectionPage = lazy(() => import('./pages/CollectionPage'));
+const AboutPage = lazy(() => import('./pages/AboutPage'));
 const LoginPage = lazy(() => import('./pages/LoginPage'));
 const ProductPage = lazy(() => import('./pages/ProductPage'));
 const RegisterPage = lazy(() => import('./pages/RegisterPage'));
@@ -56,6 +57,10 @@ function AppShell() {
       '/collection': {
         title: 'BS Collection | Balık Elbise, Nişan ve Gece Elbisesi',
         description: 'BS Collection balık elbise, balık abiye, nişan elbisesi ve özel tasarım gece elbisesi koleksiyonu.',
+      },
+      '/about': {
+        title: 'BS Collection | Hakkımızda',
+        description: 'BSCO tasarım anlayışını, marka hikayesini ve sıkça sorulan soruların yanıtlarını keşfedin.',
       },
       '/register': {
         title: 'BS Collection | Üyelik',
@@ -198,9 +203,12 @@ function AppShell() {
       <Routes>
         <Route path="/" element={<HomePage />} />
         <Route path="/collection" element={<Suspense fallback={null}><CollectionPage /></Suspense>} />
+        <Route path="/about" element={<Suspense fallback={null}><AboutPage /></Suspense>} />
+        <Route path="/hakkimizda" element={<Navigate to="/about" replace />} />
+        <Route path="/faq" element={<Navigate to="/about" replace />} />
         <Route path="/product/:slug" element={<Suspense fallback={null}><ProductPage /></Suspense>} />
         <Route path="/urun/:slug" element={<Suspense fallback={null}><ProductPage /></Suspense>} />
-        <Route path="/story" element={<Navigate to="/" replace />} />
+        <Route path="/story" element={<Navigate to="/about" replace />} />
         <Route path="/contact" element={<WhatsAppRedirect />} />
         <Route path="/login" element={<Suspense fallback={null}><LoginPage /></Suspense>} />
         <Route path="/register" element={<Suspense fallback={null}><RegisterPage /></Suspense>} />

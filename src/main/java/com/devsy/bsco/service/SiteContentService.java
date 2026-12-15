@@ -32,6 +32,7 @@ public class SiteContentService {
 						JsonNode storedContent = objectMapper.readTree(content.getContentJson());
 						sanitizeImage(storedContent, "hero");
 						sanitizeImage(storedContent, "atelier");
+						sanitizeImage(storedContent, "about");
 						return storedContent;
 					} catch (JacksonException exception) {
 						throw new IllegalStateException("Stored site content is invalid JSON.", exception);
@@ -46,6 +47,7 @@ public class SiteContentService {
 		}
 		validateImage(content, "hero");
 		validateImage(content, "atelier");
+		validateImage(content, "about");
 
 		try {
 			String json = objectMapper.writeValueAsString(content);

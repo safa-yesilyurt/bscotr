@@ -6,13 +6,14 @@ import { useSiteContent } from '../../context/SiteContentContext';
 import { FALLBACK_IMAGE } from '../../utils/format';
 
 const SECTIONS = [
-  { id: 'header', number: '01', label: 'Duyuru & Menü', desc: 'Üst şerit, logo yazısı ve navigasyon' },
-  { id: 'hero', number: '02', label: 'Hero (Banner)', desc: 'Ana görsel, başlık, buton ve etiketler' },
-  { id: 'atelier', number: '03', label: 'Atelier', desc: 'Atelier görseli, notlar ve dikey yazı' },
-  { id: 'collection', number: '04', label: 'Koleksiyon', desc: 'Arama kutusu ve ana sayfa koleksiyon açıklaması' },
-  { id: 'quote', number: '05', label: 'Manifesto', desc: 'Ana sayfadaki alıntı bandı' },
-  { id: 'faq', number: '06', label: 'Sıkça Sorulan Sorular', desc: 'Ana sayfadaki soru ve yanıtlar' },
-  { id: 'footer', number: '07', label: 'Footer', desc: 'Alt bilgi, slogan ve sosyal bağlantılar' },
+  { id: 'header', number: '01', label: 'Duyuru ve Menü', desc: 'Üst şerit, logo yazısı ve navigasyon' },
+  { id: 'hero', number: '02', label: 'Ana Sayfa Açılışı', desc: 'Ana görsel, başlık, buton ve etiketler' },
+  { id: 'atelier', number: '03', label: 'Marka Bölümü', desc: 'Ana sayfa görseli, marka metni ve bağlantı' },
+  { id: 'collection', number: '04', label: 'Koleksiyon', desc: 'Koleksiyon araması ve ana sayfa marka açıklaması' },
+  { id: 'about', number: '05', label: 'Hakkımızda', desc: 'Hakkımızda sayfası metinleri ve görseli' },
+  { id: 'quote', number: '06', label: 'Manifesto', desc: 'Ana sayfadaki manifesto alanı' },
+  { id: 'faq', number: '07', label: 'Sıkça Sorulan Sorular', desc: 'Hakkımızda sayfasındaki sorular ve yanıtlar' },
+  { id: 'footer', number: '08', label: 'Sayfa Alt Bilgisi', desc: 'Alt bölümdeki slogan, telif ve bağlantılar' },
 ];
 
 function cloneContent(obj) {
@@ -199,7 +200,7 @@ export default function SiteContentEditorTab() {
   }
 
   async function handleReset() {
-    if (!window.confirm('Tüm site yazılarını, fotoğraflarını, menüyü ve footerı varsayılana sıfırlamak istediğinize emin misiniz?')) {
+    if (!window.confirm('Tüm sayfa yazılarını, fotoğraflarını, menüyü, SSS’yi ve alt bilgileri varsayılana sıfırlamak istediğinize emin misiniz?')) {
       return;
     }
     setSaving(true);
@@ -300,7 +301,7 @@ export default function SiteContentEditorTab() {
             <h2>{currentSection.label}</h2>
             <p className="muted-copy">{currentSection.desc}</p>
           </div>
-          <Link to="/" className="button button-outline cms-preview-link" target="_blank">
+          <Link to={activeSection === 'about' ? '/about' : activeSection === 'collection' ? '/collection' : '/'} className="button button-outline cms-preview-link" target="_blank">
             Siteyi Gör
           </Link>
         </header>
@@ -333,7 +334,7 @@ export default function SiteContentEditorTab() {
             </CmsCard>
 
             <CmsCard
-              title="Header & Menü"
+              title="Header ve Menü"
               description="Sol üstteki logo yazısı ve navigasyon bağlantıları."
               action={
                 <button
@@ -371,7 +372,7 @@ export default function SiteContentEditorTab() {
               <CmsField label="Sağ Alt Etiket (Credit)" value={draft.hero?.imageCredit} onChange={(v) => updateField('hero', 'imageCredit', v)} />
             </CmsCard>
 
-            <CmsCard title="Başlık & Açıklama" description="Hero sağ tarafındaki sezon bilgisi ve ana slogan.">
+            <CmsCard title="Başlık ve Açıklama" description="Hero sağ tarafındaki sezon bilgisi ve ana slogan.">
               <div className="cms-field-grid-3">
                 <CmsField label="Kicker No" value={draft.hero?.kickerNumber} onChange={(v) => updateField('hero', 'kickerNumber', v)} />
                 <CmsField label="Sezon Yazısı" value={draft.hero?.kickerText} onChange={(v) => updateField('hero', 'kickerText', v)} />
@@ -385,7 +386,7 @@ export default function SiteContentEditorTab() {
             </CmsCard>
 
             <CmsCard
-              title="Aksiyon Butonu & Etiketler"
+              title="Aksiyon Butonu ve Etiketler"
               description="Alt kısımdaki buton ve kategori etiketleri."
               action={
                 <button type="button" className="cms-add-btn" onClick={() => addArrayItem('hero', 'tags', 'Yeni Etiket')}>
@@ -414,9 +415,9 @@ export default function SiteContentEditorTab() {
 
         {activeSection === 'atelier' && (
           <div className="cms-stack">
-            <CmsCard title="Atelier Görseli" description="Editorial portre fotoğrafı ve kenar detayları.">
+            <CmsCard title="Marka Bölümü Görseli" description="Ana sayfada marka anlatımının yanında görünen görsel ve etiketler.">
               <CmsMediaPicker
-                label="Atelier Fotoğraf"
+                label="Marka Bölümü Fotoğrafı"
                 hint="Dikey portre önerilir"
                 imageUrl={draft.atelier?.imageUrl}
                 uploading={uploadingField === 'atelier.imageUrl'}
@@ -428,7 +429,7 @@ export default function SiteContentEditorTab() {
               </div>
             </CmsCard>
 
-            <CmsCard title="Atelier Metinleri" description="Bölüm başlığı, açıklama ve yönlendirme bağlantısı.">
+            <CmsCard title="Marka Bölümü Metinleri" description="Ana sayfadaki marka bölümünün başlığı, açıklaması ve bağlantısı.">
               <CmsField label="Üst Küçük Başlık (Eyebrow)" value={draft.atelier?.eyebrow} onChange={(v) => updateField('atelier', 'eyebrow', v)} />
               <div className="cms-field-grid">
                 <CmsField label="Başlık 1. Satır" value={draft.atelier?.titleLine1} onChange={(v) => updateField('atelier', 'titleLine1', v)} />
@@ -460,6 +461,44 @@ export default function SiteContentEditorTab() {
           </div>
         )}
 
+        {activeSection === 'about' && (
+          <div className="cms-stack">
+            <CmsCard title="Hakkımızda Görseli" description="Sayfanın giriş bölümünde gösterilen marka görseli. Boş bırakılırsa ana sayfa görseli kullanılır.">
+              <CmsMediaPicker
+                label="Hakkımızda Fotoğrafı"
+                hint="JPG, PNG veya WEBP"
+                imageUrl={draft.about?.imageUrl || draft.hero?.imageUrl}
+                uploading={uploadingField === 'about.imageUrl'}
+                onUpload={(file) => handleImageUpload('about', 'imageUrl', file)}
+              />
+              <div className="cms-field-grid">
+                <CmsField label="Görsel Alt Metni" value={draft.about?.imageAlt} onChange={(v) => updateField('about', 'imageAlt', v)} />
+                <CmsField label="Görsel Etiketi" value={draft.about?.imageLabelPrefix} onChange={(v) => updateField('about', 'imageLabelPrefix', v)} />
+              </div>
+            </CmsCard>
+
+            <CmsCard title="Marka Tanıtımı" description="Hakkımızda sayfasının başlık ve marka tanıtım metinleri.">
+              <CmsField label="Üst Küçük Başlık" value={draft.about?.eyebrow} onChange={(v) => updateField('about', 'eyebrow', v)} />
+              <div className="cms-field-grid">
+                <CmsField label="Ana Başlık" value={draft.about?.titleLine1} onChange={(v) => updateField('about', 'titleLine1', v)} />
+                <CmsField label="Vurgulu Başlık" value={draft.about?.titleEmphasis} onChange={(v) => updateField('about', 'titleEmphasis', v)} />
+              </div>
+              <CmsField label="Kısa Açıklama" multiline rows={2} value={draft.about?.lead} onChange={(v) => updateField('about', 'lead', v)} />
+              <CmsField label="Marka Hakkında" multiline rows={5} value={draft.about?.description} onChange={(v) => updateField('about', 'description', v)} />
+            </CmsCard>
+
+            <CmsCard title="SSS Başlığı ve Koleksiyon Bağlantısı" description="SSS metinleri SSS bölümünden; buradaki alanlardan bölüm başlığı ve alt bağlantı düzenlenir.">
+              <CmsField label="SSS Üst Başlığı" value={draft.about?.faqEyebrow} onChange={(v) => updateField('about', 'faqEyebrow', v)} />
+              <div className="cms-field-grid">
+                <CmsField label="SSS Başlığı" value={draft.about?.faqTitleLine1} onChange={(v) => updateField('about', 'faqTitleLine1', v)} />
+                <CmsField label="Vurgulu SSS Başlığı" value={draft.about?.faqTitleEmphasis} onChange={(v) => updateField('about', 'faqTitleEmphasis', v)} />
+              </div>
+              <CmsField label="SSS Açıklaması" value={draft.about?.faqDescription} onChange={(v) => updateField('about', 'faqDescription', v)} />
+              <CmsField label="Koleksiyon Bağlantısı Yazısı" value={draft.about?.collectionLinkLabel} onChange={(v) => updateField('about', 'collectionLinkLabel', v)} />
+            </CmsCard>
+          </div>
+        )}
+
         {activeSection === 'quote' && (
           <div className="cms-stack">
             <CmsCard title="Manifesto / Alıntı Bandı" description="Sayfa ortasında tam genişlikte görünen marka sözü.">
@@ -477,7 +516,7 @@ export default function SiteContentEditorTab() {
           <div className="cms-stack">
             <CmsCard
               title="Sıkça Sorulan Sorular"
-              description="Ana sayfadaki soru ve yanıtları düzenleyin, sıralayın veya yenilerini ekleyin."
+              description="Hakkımızda sayfasında görünen soru ve yanıtları düzenleyin, sıralayın veya yenilerini ekleyin."
               action={
                 <button
                   type="button"
@@ -520,7 +559,7 @@ export default function SiteContentEditorTab() {
 
         {activeSection === 'footer' && (
           <div className="cms-stack">
-            <CmsCard title="Footer Bilgileri" description="Sayfa altındaki koyu şeritte yer alan marka ve telif bilgisi.">
+            <CmsCard title="Alt Bilgi" description="Sayfanın en altındaki marka adı, slogan ve telif bilgisi.">
               <div className="cms-field-grid">
                 <CmsField label="Marka Adı" value={draft.footer?.brandName} onChange={(v) => updateField('footer', 'brandName', v)} />
                 <CmsField label="Slogan (Tagline)" value={draft.footer?.tagline} onChange={(v) => updateField('footer', 'tagline', v)} />
@@ -529,15 +568,15 @@ export default function SiteContentEditorTab() {
             </CmsCard>
 
             <CmsCard
-              title="Footer Bağlantıları"
-              description="Instagram, e-posta veya diğer hızlı bağlantılar."
+              title="Alt Bilgi Bağlantıları"
+              description="Bağlantılar sitede burada belirlediğiniz sırayla görünür. Ad ve hedef doğrudan kullanılır."
               action={
                 <button type="button" className="cms-add-btn" onClick={() => addArrayItem('footer', 'links', { label: 'Yeni Link', href: 'https://' })}>
                   + Bağlantı Ekle
                 </button>
               }
             >
-              {renderLinkRows('footer', 'links', 'URL (https://..., mailto:...)')}
+              {renderLinkRows('footer', 'links', 'Hedef (/about, https://..., mailto:...)')}
             </CmsCard>
           </div>
         )}

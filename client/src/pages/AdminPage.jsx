@@ -576,7 +576,7 @@ export default function AdminPage() {
           className={`filter-button${activeTab === 'moderation' ? ' active' : ''}`}
           onClick={() => switchAdminTab('moderation')}
         >
-          Yorumlar &amp; Mesajlar{' '}
+          Yorumlar ve Mesajlar{' '}
           {dashboard?.unreadMessages > 0 ? <span>{dashboard.unreadMessages}</span> : null}
         </button>
       </div>
@@ -688,7 +688,7 @@ export default function AdminPage() {
             </div>
 
             <label>
-              Açıklama / Kumaş &amp; Koleksiyon Detayı
+              Açıklama / Kumaş ve Koleksiyon Detayı
               <textarea
                 rows="3"
                 maxLength={2000}
@@ -916,7 +916,7 @@ export default function AdminPage() {
                   type="text"
                   required
                   maxLength={40}
-                  placeholder="Örn. YAZ2026"
+                  placeholder="Örn. YAZ2027"
                   value={couponForm.code}
                   onChange={(e) => setCouponForm((p) => ({ ...p, code: e.target.value.toUpperCase() }))}
                 />
