@@ -43,7 +43,7 @@ button:disabled { cursor: default; }
 .app-root > main > .collection { order: 2; }
 .app-root > main > .atelier { order: 3; }
 .app-root > main > .featured-collection { order: 4; }
-.app-root > main > .quote-band { order: 5; }
+.app-root > main > .quote-band { order: 6; }
 .app-root > main > .faq-section { order: 7; }
 
 .announcement { background: var(--ink); color: var(--paper); position: sticky; text-align: center; padding: 9px 20px; font-size: 12px; letter-spacing: .14em; line-height: 1.25; text-transform: uppercase; top: 0; z-index: 12; }
@@ -1588,9 +1588,9 @@ blockquote em { color: var(--ink); font-style: italic; }
     text-transform: none;
   }
   .main-nav > a.mobile-menu-collection { order: 0; }
-  .main-nav > a.mobile-menu-about { order: 1; }
+  .main-nav > a.mobile-menu-about { order: 2; }
   .main-nav > a.mobile-menu-account { display: flex !important; }
-  .main-nav > a.mobile-menu-support { display: flex !important; }
+  .main-nav > a.mobile-menu-support { display: flex !important; order: 1; }
   .main-nav > a::after { display: none; }
   .main-nav > a::before {
     background: #b9a58a;
@@ -2018,7 +2018,7 @@ blockquote em { color: var(--ink); font-style: italic; }
   justify-content: center;
   min-height: 0;
   overflow: visible;
-  order: 6;
+  order: 5;
   padding-block: clamp(28px, 4vw, 48px);
   position: relative;
 }
