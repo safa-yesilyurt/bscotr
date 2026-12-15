@@ -56,7 +56,7 @@ export const DEFAULT_SITE_CONTENT = {
     titleLine1: 'Özel anlara,',
     titleEmphasis: 'özel bir imza.',
     lead: 'Her davette kendini iyi hissettiren tasarımlar.',
-    description: '2027 yılında kurulan BSCO, özel davet ve gece giyimine odaklanan bir moda markasıdır. Seçkin abiye koleksiyonlarımızı dijital mağazamız aracılığıyla sunuyor; ürün seçkisinden sipariş sürecine uzanan alışveriş deneyimini özenli sunum, şeffaf iletişim ve müşteri memnuniyeti ilkeleriyle şekillendiriyoruz.',
+    description: 'BSCO, özel davet ve gece giyimine odaklanan bir moda markasıdır. Seçkin abiye koleksiyonlarımızı dijital mağazamız aracılığıyla sunuyor; ürün seçkisinden sipariş sürecine uzanan alışveriş deneyimini özenli sunum, şeffaf iletişim ve müşteri memnuniyeti ilkeleriyle şekillendiriyoruz.',
     faqEyebrow: 'Size yardımcı olalım',
     faqTitleLine1: 'Sıkça sorulan',
     faqTitleEmphasis: 'sorular',
@@ -184,9 +184,11 @@ function mergeContent(base, incoming) {
 
 const SiteContentContext = createContext(null);
 
-export function SiteContentProvider({ children }) {
-  const [content, setContent] = useState(DEFAULT_SITE_CONTENT);
-  const [loading, setLoading] = useState(true);
+export function SiteContentProvider({ children, initialContent }) {
+  const [content, setContent] = useState(() => (
+    initialContent ? mergeContent(DEFAULT_SITE_CONTENT, initialContent) : DEFAULT_SITE_CONTENT
+  ));
+  const [loading, setLoading] = useState(!initialContent);
   const [loadError, setLoadError] = useState('');
 
   const refreshContent = useCallback(async () => {

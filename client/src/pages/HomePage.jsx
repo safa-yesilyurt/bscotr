@@ -6,13 +6,15 @@ import EditorialSections from '../components/EditorialSections';
 import ProductCard from '../components/ProductCard';
 import ProductModal from '../components/ProductModal';
 import { useCart } from '../context/CartContext';
+import { useInitialData } from '../context/InitialDataContext';
 import { useSiteContent } from '../context/SiteContentContext';
 import { FALLBACK_IMAGE, HERO_IMAGE } from '../utils/format';
 
 export default function HomePage() {
-  const [featuredProducts, setFeaturedProducts] = useState([]);
-  const [allProducts, setAllProducts] = useState([]);
-  const [featuredLoading, setFeaturedLoading] = useState(true);
+  const initialData = useInitialData();
+  const [featuredProducts, setFeaturedProducts] = useState(() => initialData?.products?.slice(0, 4) || []);
+  const [allProducts, setAllProducts] = useState(() => initialData?.products || []);
+  const [featuredLoading, setFeaturedLoading] = useState(!initialData);
   const [activeProduct, setActiveProduct] = useState(null);
   const { productsVersion } = useCart();
   const { content } = useSiteContent();
@@ -21,6 +23,12 @@ export default function HomePage() {
 
   const hero = content.hero || {};
   const heroImageUrl = resolveMediaUrl(hero.imageUrl || HERO_IMAGE);
+
+  useEffect(() => {
+    if (!initialData) return;
+    setAllProducts(initialData.products || []);
+    setFeaturedProducts((initialData.products || []).slice(0, 4));
+  }, [initialData]);
 
   useEffect(() => {
     const productId = new URLSearchParams(location.search).get('productId');
@@ -69,7 +77,7 @@ export default function HomePage() {
             alt={hero.imageAlt || 'BSCO koleksiyon görseli'}
             loading="eager"
             decoding="async"
-            fetchPriority="high"
+            fetchpriority="high"
             onError={(event) => {
               if (event.currentTarget.src !== FALLBACK_IMAGE) {
                 event.currentTarget.src = FALLBACK_IMAGE;

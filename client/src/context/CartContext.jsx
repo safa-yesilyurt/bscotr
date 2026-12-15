@@ -19,21 +19,31 @@ function loadInitialCart() {
   }
 }
 
-export function CartProvider({ children }) {
-  const [items, setItems] = useState(loadInitialCart);
+export function CartProvider({ children, deferBrowserCart = false }) {
+  const [items, setItems] = useState(() => deferBrowserCart ? [] : loadInitialCart());
   const itemsRef = useRef(items);
+  const [cartRestored, setCartRestored] = useState(!deferBrowserCart);
   const [isOpen, setIsOpen] = useState(false);
   const [toast, setToast] = useState(null);
   const [productsVersion, setProductsVersion] = useState(0);
   const toastTimerRef = useRef(null);
 
   useEffect(() => {
+    if (!deferBrowserCart) return;
+    const restoredItems = loadInitialCart();
+    itemsRef.current = restoredItems;
+    setItems(restoredItems);
+    setCartRestored(true);
+  }, [deferBrowserCart]);
+
+  useEffect(() => {
+    if (!cartRestored) return;
     try {
       localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(items));
     } catch {
       // Ignore storage quota errors
     }
-  }, [items]);
+  }, [cartRestored, items]);
 
   const showToast = useCallback((message, subtext = 'Sepete eklendi', showAction = true, variant = 'success') => {
     setToast({ message, subtext, showAction, variant, visible: true });

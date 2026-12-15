@@ -15,14 +15,15 @@ export function resolveMediaUrl(path) {
 }
 
 export function getStoredToken() {
-  return localStorage.getItem(TOKEN_KEY);
+  return typeof window === 'undefined' ? null : window.localStorage.getItem(TOKEN_KEY);
 }
 
 export function setStoredToken(token) {
+  if (typeof window === 'undefined') return;
   if (token) {
-    localStorage.setItem(TOKEN_KEY, token);
+    window.localStorage.setItem(TOKEN_KEY, token);
   } else {
-    localStorage.removeItem(TOKEN_KEY);
+    window.localStorage.removeItem(TOKEN_KEY);
   }
 }
 

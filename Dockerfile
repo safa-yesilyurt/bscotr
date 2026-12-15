@@ -1,3 +1,10 @@
+FROM node:24-alpine AS client-build
+WORKDIR /client
+COPY client/package*.json ./
+RUN npm ci
+COPY client/ ./
+RUN npm run build
+
 FROM maven:3.9.11-eclipse-temurin-21 AS backend-build
 WORKDIR /build
 COPY pom.xml .
@@ -5,6 +12,7 @@ COPY .mvn .mvn
 COPY mvnw mvnw
 RUN chmod +x mvnw && ./mvnw -B -q dependency:go-offline
 COPY src src
+COPY --from=client-build /client/dist/ ./src/main/resources/static/
 RUN ./mvnw -B -q -DskipTests package
 
 FROM eclipse-temurin:21-jre-noble AS backend

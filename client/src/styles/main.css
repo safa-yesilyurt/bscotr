@@ -1575,6 +1575,7 @@ blockquote em { color: var(--ink); font-style: italic; }
   .mobile-menu-heading span { color: #9b856b; font-size: 9px; letter-spacing: .22em; }
   .mobile-menu-heading small { color: #51463f; font-family: var(--display); font-size: 32px; }
   .main-nav > a {
+    order: 2;
     align-items: center;
     border-bottom: 1px solid rgba(81, 70, 63, .13);
     display: flex;
@@ -1586,6 +1587,8 @@ blockquote em { color: var(--ink); font-style: italic; }
     padding: 12px 2px;
     text-transform: none;
   }
+  .main-nav > a.mobile-menu-collection { order: 0; }
+  .main-nav > a.mobile-menu-about { order: 1; }
   .main-nav > a.mobile-menu-account { display: flex !important; }
   .main-nav > a.mobile-menu-support { display: flex !important; }
   .main-nav > a::after { display: none; }

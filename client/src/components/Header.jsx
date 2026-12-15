@@ -156,6 +156,8 @@ export default function Header({ headerRef }) {
         className={[
           location.pathname === href ? 'nav-active' : '',
           href === '/account' ? 'mobile-menu-account' : '',
+          href === '/collection' ? 'mobile-menu-collection' : '',
+          href === '/about' ? 'mobile-menu-about' : '',
         ].filter(Boolean).join(' ')}
         onClick={() => setMenuOpen(false)}
       >

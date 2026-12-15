@@ -5,12 +5,14 @@ import ProductCard from '../components/ProductCard';
 import ProductModal from '../components/ProductModal';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
+import { useInitialData } from '../context/InitialDataContext';
 import { useSiteContent } from '../context/SiteContentContext';
 import { SIZES } from '../utils/format';
 
 export default function CollectionPage() {
-  const [products, setProducts] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const initialData = useInitialData();
+  const [products, setProducts] = useState(() => initialData?.products || []);
+  const [loading, setLoading] = useState(!initialData);
   const [error, setError] = useState('');
   const [sizeFilter, setSizeFilter] = useState('all');
   const [draftSizeFilter, setDraftSizeFilter] = useState('all');

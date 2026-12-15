@@ -4,7 +4,10 @@ import { getProduct, getProductIdFromSlug, getProductPath, getProductSlug, getPr
 import { getProductComments } from '../api/customer';
 import { resolveMediaUrl } from '../api/client';
 import { useCart } from '../context/CartContext';
+import { useInitialData } from '../context/InitialDataContext';
 import { FALLBACK_IMAGE, SIZES, formatCurrency, getFirstAvailableSize } from '../utils/format';
+
+const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
 
 function setMeta(selector, attribute, value) {
   let meta = document.head.querySelector(selector);
@@ -19,11 +22,13 @@ export default function ProductPage() {
   const { slug } = useParams();
   const navigate = useNavigate();
   const { addToCart } = useCart();
+  const initialData = useInitialData();
+  const initialProduct = initialData?.product?.slug === slug ? initialData.product : null;
   const productId = getProductIdFromSlug(slug);
-  const [product, setProduct] = useState(null);
-  const [loadError, setLoadError] = useState('');
+  const [product, setProduct] = useState(initialProduct);
+  const [loadError, setLoadError] = useState(initialData?.productError || '');
   const [selectedSize, setSelectedSize] = useState('');
-  const [canonicalPath, setCanonicalPath] = useState('');
+  const [canonicalPath, setCanonicalPath] = useState(initialProduct?.canonicalPath || '');
   const [comments, setComments] = useState(null);
   const [commentsError, setCommentsError] = useState('');
   const [reviewsOpened, setReviewsOpened] = useState(false);
@@ -31,8 +36,9 @@ export default function ProductPage() {
   const productPageRef = useRef(null);
 
   useEffect(() => {
+    if (initialData?.productError) return undefined;
     let cancelled = false;
-    setProduct(null);
+    if (!initialProduct) setProduct(null);
     setLoadError('');
     setCanonicalPath('');
     setReviewsOpened(false);
@@ -67,9 +73,9 @@ export default function ProductPage() {
       });
 
     return () => { cancelled = true; };
-  }, [productId, slug, navigate]);
+  }, [initialData?.productError, productId, slug, navigate]);
 
-  useLayoutEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     if (!product || !productPageRef.current) return;
     window.scrollTo({ top: 0, behavior: 'auto' });
     const page = productPageRef.current;
@@ -215,7 +221,7 @@ export default function ProductPage() {
               <img
                 src={product.imageUrl || FALLBACK_IMAGE}
                 alt={`${product.name} - BS Collection ürün görseli`}
-                fetchPriority="high"
+                fetchpriority="high"
                 onError={(event) => {
                   if (event.currentTarget.src !== FALLBACK_IMAGE) event.currentTarget.src = FALLBACK_IMAGE;
                 }}

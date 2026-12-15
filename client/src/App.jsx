@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import AnnouncementBar from './components/AnnouncementBar';
 import CartDrawer from './components/CartDrawer';
 import CartToast from './components/CartToast';
@@ -14,16 +14,19 @@ import { CartProvider } from './context/CartContext';
 import { FavoritesProvider } from './context/FavoritesContext';
 import { NotificationsProvider } from './context/NotificationsContext';
 import { SiteContentProvider } from './context/SiteContentContext';
+import { InitialDataProvider } from './context/InitialDataContext';
+import { DEFAULT_SEO_IMAGE, NO_INDEX_ROUTES, SEO_ROUTES } from './seo';
+import AboutPage from './pages/AboutPage';
+import CollectionPage from './pages/CollectionPage';
 import HomePage from './pages/HomePage';
+import ProductPage from './pages/ProductPage';
 
 const AccountPage = lazy(() => import('./pages/AccountPage'));
 const AdminPage = lazy(() => import('./pages/AdminPage'));
-const CollectionPage = lazy(() => import('./pages/CollectionPage'));
-const AboutPage = lazy(() => import('./pages/AboutPage'));
 const LoginPage = lazy(() => import('./pages/LoginPage'));
-const ProductPage = lazy(() => import('./pages/ProductPage'));
 const RegisterPage = lazy(() => import('./pages/RegisterPage'));
 const UnsubscribePage = lazy(() => import('./pages/UnsubscribePage'));
+const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
 
 function WhatsAppRedirect() {
   useEffect(() => {
@@ -32,7 +35,7 @@ function WhatsAppRedirect() {
   return null;
 }
 
-function AppShell() {
+export function AppShell() {
   const location = useLocation();
   const announcementRef = useRef(null);
   const headerRef = useRef(null);
@@ -40,7 +43,7 @@ function AppShell() {
   const previousPathRef = useRef(location.pathname);
   const collectionScrollYRef = useRef(0);
 
-  useLayoutEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     const previousRestoration = window.history.scrollRestoration;
     window.history.scrollRestoration = 'manual';
     return () => {
@@ -49,29 +52,28 @@ function AppShell() {
   }, []);
 
   useEffect(() => {
-    const routeSeo = {
-      '/': {
-        title: 'BS Collection | Özel Tasarım Abiye ve Balık Elbise',
-        description: "BSCO ve BSCollection; BS Collection kıyafet, abiye, nişan elbisesi, gece elbisesi, özel elbise ve balık abiye koleksiyonunu keşfedin.",
-      },
-      '/collection': {
-        title: 'BS Collection | Balık Elbise, Nişan ve Gece Elbisesi',
-        description: 'BS Collection balık elbise, balık abiye, nişan elbisesi ve özel tasarım gece elbisesi koleksiyonu.',
-      },
-      '/about': {
-        title: 'BS Collection | Hakkımızda',
-        description: 'BSCO tasarım anlayışını, marka hikayesini ve sıkça sorulan soruların yanıtlarını keşfedin.',
-      },
-      '/register': {
-        title: 'BS Collection | Üyelik',
-        description: 'BSCO koleksiyonu ve kampanyalarından haberdar olmak için üye olun.',
-      },
-      '/login': {
-        title: 'BS Collection | Giriş',
-        description: 'BSCO hesabınıza giriş yapın.',
-      },
+    if (location.pathname.startsWith('/product/')) {
+      return;
+    }
+
+    const canonicalPaths = {
+      '/hakkimizda': '/about',
+      '/faq': '/about',
+      '/story': '/about',
     };
-    const seo = routeSeo[location.pathname] || routeSeo['/'];
+    const canonicalPath = canonicalPaths[location.pathname] || location.pathname;
+    const seo = SEO_ROUTES[canonicalPath] || (
+      canonicalPath.startsWith('/product/')
+        ? {
+          title: 'Özel Tasarım Abiye | BS Collection',
+          description: 'BS Collection özel tasarım abiye ve gece elbisesi koleksiyonundan seçkin bir tasarımı keşfedin.',
+        }
+        : SEO_ROUTES['/']
+    );
+    const shouldIndex = !NO_INDEX_ROUTES.some((path) =>
+      location.pathname === path || location.pathname.startsWith(`${path}/`)
+    );
+    const defaultImage = DEFAULT_SEO_IMAGE;
     document.title = seo.title;
 
     const setMeta = (selector, attribute, value) => {
@@ -84,13 +86,35 @@ function AppShell() {
     };
 
     setMeta('meta[name="description"]', 'content', seo.description);
-    setMeta('meta[name="robots"]', 'content', 'index, follow, max-image-preview:large');
+    setMeta(
+      'meta[name="robots"]',
+      'content',
+      shouldIndex ? 'index, follow, max-image-preview:large' : 'noindex, nofollow'
+    );
     setMeta('meta[property="og:title"]', 'property', 'og:title');
     setMeta('meta[property="og:title"]', 'content', seo.title);
     setMeta('meta[property="og:description"]', 'property', 'og:description');
     setMeta('meta[property="og:description"]', 'content', seo.description);
+    setMeta('meta[property="og:type"]', 'property', 'og:type');
+    setMeta(
+      'meta[property="og:type"]',
+      'content',
+      canonicalPath.startsWith('/product/') ? 'product' : 'website'
+    );
     setMeta('meta[property="og:url"]', 'property', 'og:url');
-    setMeta('meta[property="og:url"]', 'content', `https://bsco.tr${location.pathname}`);
+    setMeta('meta[property="og:url"]', 'content', `https://bsco.tr${canonicalPath}`);
+    setMeta('meta[property="og:image"]', 'property', 'og:image');
+    setMeta('meta[property="og:image"]', 'content', defaultImage);
+    setMeta('meta[property="og:image:alt"]', 'property', 'og:image:alt');
+    setMeta('meta[property="og:image:alt"]', 'content', 'BS Collection özel tasarım abiye koleksiyonu');
+    setMeta('meta[name="twitter:card"]', 'name', 'twitter:card');
+    setMeta('meta[name="twitter:card"]', 'content', 'summary_large_image');
+    setMeta('meta[name="twitter:title"]', 'name', 'twitter:title');
+    setMeta('meta[name="twitter:title"]', 'content', seo.title);
+    setMeta('meta[name="twitter:description"]', 'name', 'twitter:description');
+    setMeta('meta[name="twitter:description"]', 'content', seo.description);
+    setMeta('meta[name="twitter:image"]', 'name', 'twitter:image');
+    setMeta('meta[name="twitter:image"]', 'content', defaultImage);
 
     let canonical = document.head.querySelector('link[rel="canonical"]');
     if (!canonical) {
@@ -98,7 +122,33 @@ function AppShell() {
       canonical.rel = 'canonical';
       document.head.appendChild(canonical);
     }
-    canonical.href = `https://bsco.tr${location.pathname === '/' ? '/' : location.pathname}`;
+    if (shouldIndex) {
+      canonical.href = `https://bsco.tr${canonicalPath === '/' ? '/' : canonicalPath}`;
+    } else {
+      canonical.remove();
+    }
+
+    document.head.querySelector('[data-page-schema]')?.remove();
+    if (shouldIndex && !canonicalPath.startsWith('/product/')) {
+      const pageType = canonicalPath === '/about'
+        ? 'AboutPage'
+        : canonicalPath === '/collection'
+          ? 'CollectionPage'
+          : 'WebPage';
+      const pageSchema = document.createElement('script');
+      pageSchema.type = 'application/ld+json';
+      pageSchema.dataset.pageSchema = 'true';
+      pageSchema.textContent = JSON.stringify({
+        '@context': 'https://schema.org',
+        '@type': pageType,
+        name: seo.title,
+        description: seo.description,
+        url: `https://bsco.tr${canonicalPath}`,
+        inLanguage: 'tr-TR',
+        isPartOf: { '@type': 'WebSite', name: 'BS Collection', url: 'https://bsco.tr/' },
+      });
+      document.head.appendChild(pageSchema);
+    }
   }, [location.pathname]);
 
   useEffect(() => {
@@ -149,10 +199,10 @@ function AppShell() {
     return () => window.removeEventListener('scroll', rememberScrollPosition);
   }, [location.pathname]);
 
-  useLayoutEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     const previousPath = previousPathRef.current;
     const returnedFromProduct = location.pathname === '/collection'
-      && (previousPath.startsWith('/product/') || previousPath.startsWith('/urun/'));
+      && previousPath.startsWith('/product/');
     if (returnedFromProduct) {
       document.documentElement.style.scrollBehavior = 'auto';
       window.scrollTo(0, collectionScrollYRef.current);
@@ -166,7 +216,7 @@ function AppShell() {
     }
   }, [location.pathname]);
 
-  useLayoutEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     if (!initialLayoutEnteredRef.current) {
       initialLayoutEnteredRef.current = true;
       return;
@@ -196,7 +246,7 @@ function AppShell() {
   }, [location.key]);
 
   return (
-    <div className={`app-root${location.pathname.startsWith('/product/') || location.pathname.startsWith('/urun/') ? ' product-route' : ''}`}>
+    <div className={`app-root${location.pathname.startsWith('/product/') ? ' product-route' : ''}`}>
       <AnnouncementBar barRef={announcementRef} />
       <Header headerRef={headerRef} />
 
@@ -207,7 +257,6 @@ function AppShell() {
         <Route path="/hakkimizda" element={<Navigate to="/about" replace />} />
         <Route path="/faq" element={<Navigate to="/about" replace />} />
         <Route path="/product/:slug" element={<Suspense fallback={null}><ProductPage /></Suspense>} />
-        <Route path="/urun/:slug" element={<Suspense fallback={null}><ProductPage /></Suspense>} />
         <Route path="/story" element={<Navigate to="/about" replace />} />
         <Route path="/contact" element={<WhatsAppRedirect />} />
         <Route path="/login" element={<Suspense fallback={null}><LoginPage /></Suspense>} />
@@ -239,38 +288,49 @@ function AppShell() {
       <CartToast />
       {!['/collection', '/account', '/admin', '/register'].includes(location.pathname)
         && !location.pathname.startsWith('/product/')
-        && !location.pathname.startsWith('/urun/')
         && <WhatsAppSupport />}
       <Footer />
     </div>
   );
 }
 
-export default function App() {
+export function AppProviders({ children, initialData }) {
+  return (
+    <InitialDataProvider value={initialData}>
+      <SiteContentProvider initialContent={initialData?.siteContent}>
+        <AuthProvider deferBrowserAuth>
+          <CartProvider deferBrowserCart>
+            <FavoritesProvider>
+              <NotificationsProvider>{children}</NotificationsProvider>
+            </FavoritesProvider>
+          </CartProvider>
+        </AuthProvider>
+      </SiteContentProvider>
+    </InitialDataProvider>
+  );
+}
+
+export default function App({ initialData } = {}) {
   const [showIntro, setShowIntro] = useState(() => {
+    if (initialData?.showIntro !== undefined) return initialData.showIntro;
     if (typeof window === 'undefined') return false;
     return window.sessionStorage.getItem('bsco-intro-seen') !== 'true';
   });
 
   const completeIntro = () => {
     window.sessionStorage.setItem('bsco-intro-seen', 'true');
+    document.cookie = 'bsco-intro-seen=true; Path=/; SameSite=Lax';
     setShowIntro(false);
   };
 
   return (
     <>
       {showIntro && <IntroAnimation onComplete={completeIntro} />}
-      <SiteContentProvider>
-        <AuthProvider>
-          <CartProvider>
-            <FavoritesProvider>
-              <NotificationsProvider>
-                <AppShell />
-              </NotificationsProvider>
-            </FavoritesProvider>
-          </CartProvider>
-        </AuthProvider>
-      </SiteContentProvider>
+      <AppProviders initialData={initialData}>
+        <BrowserRouter>
+          <AppShell />
+        </BrowserRouter>
+      </AppProviders>
     </>
   );
 }

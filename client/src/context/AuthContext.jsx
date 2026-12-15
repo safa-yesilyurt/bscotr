@@ -5,10 +5,17 @@ import { getCurrentUser } from '../api/users';
 
 const AuthContext = createContext(null);
 
-export function AuthProvider({ children }) {
-  const [token, setToken] = useState(() => getStoredToken());
+export function AuthProvider({ children, deferBrowserAuth = false }) {
+  const [token, setToken] = useState(() => (deferBrowserAuth ? null : getStoredToken()));
   const [user, setUser] = useState(null);
-  const [loading, setLoading] = useState(() => Boolean(getStoredToken()));
+  const [authReady, setAuthReady] = useState(!deferBrowserAuth);
+  const [loading, setLoading] = useState(() => deferBrowserAuth || Boolean(getStoredToken()));
+
+  useEffect(() => {
+    if (!deferBrowserAuth) return;
+    setToken(getStoredToken());
+    setAuthReady(true);
+  }, [deferBrowserAuth]);
 
   const logout = useCallback(() => {
     setStoredToken(null);
@@ -36,6 +43,7 @@ export function AuthProvider({ children }) {
   }, [logout]);
 
   useEffect(() => {
+    if (!authReady) return;
     if (token) {
       setLoading(true);
       refreshUser();
@@ -43,7 +51,7 @@ export function AuthProvider({ children }) {
       setUser(null);
       setLoading(false);
     }
-  }, [token, refreshUser]);
+  }, [authReady, token, refreshUser]);
 
   useEffect(() => {
     if (!token) return undefined;

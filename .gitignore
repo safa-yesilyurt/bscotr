@@ -39,6 +39,7 @@ build/
 /ui/dist/
 /ui/node_modules/
 /client/dist/
+/client/dist-ssr/
 /client/node_modules/
 /uploads/
 /ui/node_modules/@babel/parser/
