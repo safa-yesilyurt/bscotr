@@ -6,6 +6,8 @@ export default function ImageZoom() {
   const [closing, setClosing] = useState(false);
   const [scale, setScale] = useState(1);
   const [offset, setOffset] = useState({ x: 0, y: 0 });
+  const [stageSize, setStageSize] = useState(null);
+  const [closePosition, setClosePosition] = useState({ top: 18, right: 18 });
   const pointersRef = useRef(new Map());
   const gestureRef = useRef({ distance: 0, scale: 1 });
   const dragRef = useRef(null);
@@ -22,6 +24,7 @@ export default function ImageZoom() {
       setClosing(false);
       setScale(1);
       setOffset({ x: 0, y: 0 });
+      setStageSize(null);
     };
     document.addEventListener('click', openFromImage);
     return () => document.removeEventListener('click', openFromImage);
@@ -31,6 +34,25 @@ export default function ImageZoom() {
     if (closeTimerRef.current) window.clearTimeout(closeTimerRef.current);
   }, []);
 
+  useEffect(() => {
+    if (!stageSize) return undefined;
+    const positionCloseButton = () => {
+      const stage = document.querySelector('.image-zoom-stage');
+      if (!stage) return;
+      const rect = stage.getBoundingClientRect();
+      setClosePosition({
+        top: rect.top + 8,
+        right: window.innerWidth - rect.right + 8,
+      });
+    };
+    const frameId = window.requestAnimationFrame(positionCloseButton);
+    window.addEventListener('resize', positionCloseButton);
+    return () => {
+      window.cancelAnimationFrame(frameId);
+      window.removeEventListener('resize', positionCloseButton);
+    };
+  }, [stageSize]);
+
   function close() {
     if (closing) return;
     setClosing(true);
@@ -39,6 +61,7 @@ export default function ImageZoom() {
       setClosing(false);
       setScale(1);
       setOffset({ x: 0, y: 0 });
+      setStageSize(null);
     }, 280);
   }
 
@@ -124,15 +147,32 @@ export default function ImageZoom() {
           event.stopPropagation();
           close();
         }}
+        style={{ top: closePosition.top, right: closePosition.right }}
       >
-        ×
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="m6 6 12 12M18 6 6 18" />
+        </svg>
       </button>
-      <div className="image-zoom-stage" onWheel={handleWheel}>
+      <div
+        className="image-zoom-stage"
+        onWheel={handleWheel}
+        style={stageSize ? { width: stageSize.width, height: stageSize.height } : undefined}
+      >
         <img
           src={image.src}
           alt={image.alt}
           draggable="false"
           style={{ transform: `translate(${offset.x}px, ${offset.y}px) scale(${scale})` }}
+          onLoad={(event) => {
+            const { naturalWidth, naturalHeight } = event.currentTarget;
+            const maxWidth = Math.min(window.innerWidth * 0.92, 920);
+            const maxHeight = window.innerHeight * 0.78;
+            const fit = Math.min(maxWidth / naturalWidth, maxHeight / naturalHeight);
+            setStageSize({
+              width: Math.round(naturalWidth * fit),
+              height: Math.round(naturalHeight * fit),
+            });
+          }}
           onPointerDown={(event) => {
             handlePointerDown(event);
             handleTap(event);
