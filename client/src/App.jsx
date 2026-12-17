@@ -8,6 +8,7 @@ import Header from './components/Header';
 import IntroAnimation from './components/IntroAnimation';
 import ProtectedRoute from './components/ProtectedRoute';
 import WhatsAppSupport from './components/WhatsAppSupport';
+import ImageZoom from './components/ImageZoom';
 import { getWhatsAppUrl, WHATSAPP_MESSAGES } from './utils/whatsapp';
 import { AuthProvider } from './context/AuthContext';
 import { CartProvider } from './context/CartContext';
@@ -286,6 +287,7 @@ export function AppShell() {
 
       <CartDrawer />
       <CartToast />
+      <ImageZoom />
       {!['/collection', '/account', '/admin', '/register'].includes(location.pathname)
         && !location.pathname.startsWith('/product/')
         && <WhatsAppSupport />}
