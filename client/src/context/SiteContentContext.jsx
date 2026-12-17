@@ -1,9 +1,12 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { getSiteContent } from '../api/siteContent';
-import { getWhatsAppUrl, WHATSAPP_MESSAGES } from '../utils/whatsapp';
+import { getWhatsAppUrl, setWhatsAppNumber, WHATSAPP_MESSAGES } from '../utils/whatsapp';
 import { ATELIER_IMAGE, HERO_IMAGE } from '../utils/format';
 
 export const DEFAULT_SITE_CONTENT = {
+  whatsapp: {
+    number: '905309140206',
+  },
   announcement: {
     visible: true,
     text: 'Açılışa özel indirim kodu: BS10',
@@ -179,6 +182,34 @@ function mergeContent(base, incoming) {
       );
     }
   }
+  const whatsappNumber = String(result.whatsapp?.number || DEFAULT_SITE_CONTENT.whatsapp.number).replace(/\D/g, '');
+  setWhatsAppNumber(whatsappNumber);
+  if (result.atelier?.linkHref?.includes('wa.me/') || result.atelier?.linkHref?.includes('api.whatsapp.com')) {
+    result.atelier = {
+      ...result.atelier,
+      linkHref: getWhatsAppUrl(WHATSAPP_MESSAGES.customDesign),
+    };
+  }
+  if (Array.isArray(result.header?.navLinks)) {
+    result.header = {
+      ...result.header,
+      navLinks: result.header.navLinks.map((item) =>
+        item?.label === 'WhatsApp'
+          ? { ...item, href: getWhatsAppUrl(WHATSAPP_MESSAGES.support) }
+          : item
+      ),
+    };
+  }
+  if (Array.isArray(result.footer?.links)) {
+    result.footer = {
+      ...result.footer,
+      links: result.footer.links.map((item) =>
+        item?.label === 'WhatsApp'
+          ? { ...item, href: getWhatsAppUrl(WHATSAPP_MESSAGES.support) }
+          : item
+      ),
+    };
+  }
   return result;
 }
 
@@ -190,6 +221,10 @@ export function SiteContentProvider({ children, initialContent }) {
   ));
   const [loading, setLoading] = useState(!initialContent);
   const [loadError, setLoadError] = useState('');
+
+  useEffect(() => {
+    setWhatsAppNumber(content?.whatsapp?.number);
+  }, [content]);
 
   const refreshContent = useCallback(async () => {
     setLoading(true);

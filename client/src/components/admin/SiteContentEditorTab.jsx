@@ -181,11 +181,21 @@ export default function SiteContentEditorTab() {
 
   async function handleSave(e) {
     if (e) e.preventDefault();
+    const whatsappNumber = String(draft.whatsapp?.number || '').replace(/\D/g, '');
+    if (whatsappNumber.length < 8) {
+      setFeedback({ type: 'error', text: 'Geçerli bir WhatsApp numarası girin. Örnek: 905309140206' });
+      setActiveSection('header');
+      return;
+    }
+    const normalizedDraft = {
+      ...draft,
+      whatsapp: { number: whatsappNumber },
+    };
     setSaving(true);
     setFeedback({ type: '', text: '' });
     try {
-      const saved = await updateSiteContent(draft);
-      applyContent(saved || draft);
+      const saved = await updateSiteContent(normalizedDraft);
+      applyContent(saved || normalizedDraft);
       setFeedback({ type: 'success', text: 'Site içeriği kaydedildi ve tüm sayfalarda güncellendi.' });
     } catch (err) {
       setFeedback({ type: 'error', text: err.message });
@@ -331,6 +341,19 @@ export default function SiteContentEditorTab() {
                 <CmsField label="Duyuru Metni" value={draft.announcement?.text} onChange={(v) => updateField('announcement', 'text', v)} />
                 <CmsField label="Marka Soneki (• sonrası)" value={draft.announcement?.brandSuffix} onChange={(v) => updateField('announcement', 'brandSuffix', v)} />
               </div>
+            </CmsCard>
+
+            <CmsCard
+              title="WhatsApp İletişim Numarası"
+              description="Bu numara tüm WhatsApp yönlendirmelerinde tek merkezden kullanılır."
+            >
+              <CmsField
+                label="WhatsApp Numarası"
+                value={draft.whatsapp?.number}
+                placeholder="905309140206"
+                onChange={(v) => updateField('whatsapp', 'number', v)}
+              />
+              <p className="muted-copy">Ülke kodu dahil sadece rakamlardan oluşan numarayı girin. Örnek: 905309140206</p>
             </CmsCard>
 
             <CmsCard

@@ -1,4 +1,11 @@
-const WHATSAPP_NUMBER = '905309140206';
+let WHATSAPP_NUMBER = '905309140206';
+
+export function setWhatsAppNumber(number) {
+  const normalized = String(number || '').replace(/\D/g, '');
+  if (normalized.length >= 8) {
+    WHATSAPP_NUMBER = normalized;
+  }
+}
 
 export const WHATSAPP_MESSAGES = {
   general: 'Merhaba, BSCO hakkında bilgi almak istiyorum.',
