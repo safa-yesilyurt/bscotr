@@ -45,6 +45,8 @@ public class Initializer implements ApplicationRunner {
 	private static final UUID PREVIOUS_HERO_IMAGE_ID = UUID.fromString("20000000-0000-4000-8000-000000000003");
 	private static final UUID HERO_IMAGE_ID = UUID.fromString("20000000-0000-4000-8000-000000000001");
 	private static final UUID ATELIER_IMAGE_ID = UUID.fromString("20000000-0000-4000-8000-000000000002");
+	private static final UUID ABOUT_IMAGE_ID = UUID.fromString("20000000-0000-4000-8000-000000000108");
+	private static final String ABOUT_IMAGE_EXTENSION = ".png";
 	private static final List<Integer> RETIRED_PRODUCT_IMAGE_NUMBERS = List.of(105, 106, 107);
 	private static final List<DefaultFaq> DEFAULT_FAQ = List.of(
 			new DefaultFaq("Siparişimle ilgili destek için size nasıl ulaşabilirim?",
@@ -234,6 +236,7 @@ public class Initializer implements ApplicationRunner {
 		List<String> filenames = new ArrayList<>();
 		filenames.add(imageFilename(HERO_IMAGE_ID));
 		filenames.add(imageFilename(ATELIER_IMAGE_ID));
+		filenames.add(imageFilename(ABOUT_IMAGE_ID, ABOUT_IMAGE_EXTENSION));
 		for (DefaultProduct product : DEFAULT_PRODUCTS) {
 			filenames.add(imageFilename(product.imageId()));
 		}
@@ -326,8 +329,9 @@ public class Initializer implements ApplicationRunner {
 			}
 			boolean heroChanged = ensureImage(root, "hero", HERO_IMAGE_ID);
 			boolean atelierChanged = ensureImage(root, "atelier", ATELIER_IMAGE_ID);
+			boolean aboutChanged = ensureImage(root, "about", ABOUT_IMAGE_ID, ABOUT_IMAGE_EXTENSION);
 			boolean faqChanged = ensureDefaultFaq(root);
-			if (heroChanged || atelierChanged || faqChanged) {
+			if (heroChanged || atelierChanged || aboutChanged || faqChanged) {
 				content.setContentJson(objectMapper.writeValueAsString(root));
 				siteContentRepository.save(content);
 			}
@@ -354,6 +358,10 @@ public class Initializer implements ApplicationRunner {
 	}
 
 	private boolean ensureImage(ObjectNode root, String section, UUID imageId) {
+		return ensureImage(root, section, imageId, ".jpg");
+	}
+
+	private boolean ensureImage(ObjectNode root, String section, UUID imageId, String extension) {
 		JsonNode sectionNode = root.get(section);
 		ObjectNode sectionObject;
 		if (sectionNode instanceof ObjectNode objectNode) {
@@ -364,14 +372,14 @@ public class Initializer implements ApplicationRunner {
 		JsonNode currentImage = sectionObject.get("imageUrl");
 		if ("hero".equals(section) && currentImage != null && currentImage.isTextual()
 				&& imageUrl(PREVIOUS_HERO_IMAGE_ID).equals(currentImage.asText())) {
-			sectionObject.put("imageUrl", imageUrl(imageId));
+			sectionObject.put("imageUrl", imageUrl(imageId, extension));
 			return true;
 		}
 		if (currentImage != null && currentImage.isTextual()
 				&& mediaStorageService.isStoredMediaUrl(currentImage.asText())) {
 			return false;
 		}
-		sectionObject.put("imageUrl", imageUrl(imageId));
+		sectionObject.put("imageUrl", imageUrl(imageId, extension));
 		return true;
 	}
 
@@ -379,8 +387,16 @@ public class Initializer implements ApplicationRunner {
 		return "/media/" + imageFilename(imageId);
 	}
 
+	private String imageUrl(UUID imageId, String extension) {
+		return "/media/" + imageFilename(imageId, extension);
+	}
+
 	private String imageFilename(UUID imageId) {
 		return imageId + ".jpg";
+	}
+
+	private String imageFilename(UUID imageId, String extension) {
+		return imageId + extension;
 	}
 
 	private String imageUrl(int imageNumber) {
