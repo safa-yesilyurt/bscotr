@@ -46,7 +46,9 @@ public class Initializer implements ApplicationRunner {
 	private static final UUID HERO_IMAGE_ID = UUID.fromString("20000000-0000-4000-8000-000000000001");
 	private static final UUID ATELIER_IMAGE_ID = UUID.fromString("20000000-0000-4000-8000-000000000002");
 	private static final UUID ABOUT_IMAGE_ID = UUID.fromString("20000000-0000-4000-8000-000000000108");
-	private static final String ABOUT_IMAGE_EXTENSION = ".png";
+	private static final String ABOUT_IMAGE_EXTENSION = ".jpg";
+	private static final String PREVIOUS_ABOUT_IMAGE_URL =
+			"/media/20000000-0000-4000-8000-000000000108.png";
 	private static final List<Integer> RETIRED_PRODUCT_IMAGE_NUMBERS = List.of(105, 106, 107);
 	private static final List<DefaultFaq> DEFAULT_FAQ = List.of(
 			new DefaultFaq("Siparişimle ilgili destek için size nasıl ulaşabilirim?",
@@ -372,6 +374,11 @@ public class Initializer implements ApplicationRunner {
 		JsonNode currentImage = sectionObject.get("imageUrl");
 		if ("hero".equals(section) && currentImage != null && currentImage.isTextual()
 				&& imageUrl(PREVIOUS_HERO_IMAGE_ID).equals(currentImage.asText())) {
+			sectionObject.put("imageUrl", imageUrl(imageId, extension));
+			return true;
+		}
+		if ("about".equals(section) && currentImage != null && currentImage.isTextual()
+				&& PREVIOUS_ABOUT_IMAGE_URL.equals(currentImage.asText())) {
 			sectionObject.put("imageUrl", imageUrl(imageId, extension));
 			return true;
 		}
