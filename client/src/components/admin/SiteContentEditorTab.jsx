@@ -14,6 +14,7 @@ const SECTIONS = [
   { id: 'quote', number: '06', label: 'Manifesto', desc: 'Ana sayfadaki manifesto alanı' },
   { id: 'faq', number: '07', label: 'Sıkça Sorulan Sorular', desc: 'Hakkımızda sayfasındaki sorular ve yanıtlar' },
   { id: 'footer', number: '08', label: 'Sayfa Alt Bilgisi', desc: 'Alt bölümdeki slogan, telif ve bağlantılar' },
+  { id: 'contact', number: '09', label: 'İletişim', desc: 'WhatsApp numarası ve Instagram adresi' },
 ];
 
 function cloneContent(obj) {
@@ -181,15 +182,24 @@ export default function SiteContentEditorTab() {
 
   async function handleSave(e) {
     if (e) e.preventDefault();
-    const whatsappNumber = String(draft.whatsapp?.number || '').replace(/\D/g, '');
+    const whatsappNumber = String(draft.contact?.whatsappNumber || '').replace(/\D/g, '');
     if (whatsappNumber.length < 8) {
-      setFeedback({ type: 'error', text: 'Geçerli bir WhatsApp numarası girin. Örnek: 905309140206' });
-      setActiveSection('header');
+      setFeedback({ type: 'error', text: 'Geçerli bir WhatsApp numarası girin.' });
+      setActiveSection('contact');
+      return;
+    }
+    const instagramUrl = String(draft.contact?.instagramUrl || '').trim();
+    if (!instagramUrl) {
+      setFeedback({ type: 'error', text: 'Instagram adresini girin.' });
+      setActiveSection('contact');
       return;
     }
     const normalizedDraft = {
       ...draft,
-      whatsapp: { number: whatsappNumber },
+      contact: {
+        whatsappNumber,
+        instagramUrl,
+      },
     };
     setSaving(true);
     setFeedback({ type: '', text: '' });
@@ -341,19 +351,6 @@ export default function SiteContentEditorTab() {
                 <CmsField label="Duyuru Metni" value={draft.announcement?.text} onChange={(v) => updateField('announcement', 'text', v)} />
                 <CmsField label="Marka Soneki (• sonrası)" value={draft.announcement?.brandSuffix} onChange={(v) => updateField('announcement', 'brandSuffix', v)} />
               </div>
-            </CmsCard>
-
-            <CmsCard
-              title="WhatsApp İletişim Numarası"
-              description="Bu numara tüm WhatsApp yönlendirmelerinde tek merkezden kullanılır."
-            >
-              <CmsField
-                label="WhatsApp Numarası"
-                value={draft.whatsapp?.number}
-                placeholder="905309140206"
-                onChange={(v) => updateField('whatsapp', 'number', v)}
-              />
-              <p className="muted-copy">Ülke kodu dahil sadece rakamlardan oluşan numarayı girin. Örnek: 905309140206</p>
             </CmsCard>
 
             <CmsCard
@@ -580,6 +577,29 @@ export default function SiteContentEditorTab() {
           </div>
         )}
 
+        {activeSection === 'contact' && (
+          <div className="cms-stack">
+            <CmsCard
+              title="Sosyal İletişim"
+              description="WhatsApp ve Instagram adresleri tüm sitede tek yerden yönetilir."
+            >
+              <CmsField
+                label="WhatsApp Numarası"
+                value={draft.contact?.whatsappNumber}
+                placeholder="908503056993"
+                onChange={(v) => updateField('contact', 'whatsappNumber', v)}
+              />
+              <p className="muted-copy">Ülke kodu dahil sadece rakamlardan oluşan numarayı girin. Örnek: 908503056993</p>
+              <CmsField
+                label="Instagram Adresi"
+                value={draft.contact?.instagramUrl}
+                placeholder="https://www.instagram.com/bscotr/"
+                onChange={(v) => updateField('contact', 'instagramUrl', v)}
+              />
+            </CmsCard>
+          </div>
+        )}
+
         {activeSection === 'footer' && (
           <div className="cms-stack">
             <CmsCard title="Alt Bilgi" description="Sayfanın en altındaki marka adı, slogan ve telif bilgisi.">
@@ -590,17 +610,6 @@ export default function SiteContentEditorTab() {
               <CmsField label="Telif Hakkı (Copyright)" value={draft.footer?.copyright} onChange={(v) => updateField('footer', 'copyright', v)} />
             </CmsCard>
 
-            <CmsCard
-              title="Alt Bilgi Bağlantıları"
-              description="Bağlantılar sitede burada belirlediğiniz sırayla görünür. Ad ve hedef doğrudan kullanılır."
-              action={
-                <button type="button" className="cms-add-btn" onClick={() => addArrayItem('footer', 'links', { label: 'Yeni Link', href: 'https://' })}>
-                  + Bağlantı Ekle
-                </button>
-              }
-            >
-              {renderLinkRows('footer', 'links', 'Hedef (/about, https://..., mailto:...)')}
-            </CmsCard>
           </div>
         )}
 

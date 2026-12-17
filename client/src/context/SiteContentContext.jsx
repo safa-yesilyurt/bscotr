@@ -4,8 +4,12 @@ import { getWhatsAppUrl, setWhatsAppNumber, WHATSAPP_MESSAGES } from '../utils/w
 import { ATELIER_IMAGE, HERO_IMAGE } from '../utils/format';
 
 export const DEFAULT_SITE_CONTENT = {
+  contact: {
+    whatsappNumber: '908503056993',
+    instagramUrl: 'https://www.instagram.com/bscotr/',
+  },
   whatsapp: {
-    number: '905309140206',
+    number: '908503056993',
   },
   announcement: {
     visible: true,
@@ -182,7 +186,19 @@ function mergeContent(base, incoming) {
       );
     }
   }
-  const whatsappNumber = String(result.whatsapp?.number || DEFAULT_SITE_CONTENT.whatsapp.number).replace(/\D/g, '');
+  const whatsappNumber = String(
+    result.contact?.whatsappNumber ||
+    result.whatsapp?.number ||
+    DEFAULT_SITE_CONTENT.contact.whatsappNumber
+  ).replace(/\D/g, '');
+  const instagramUrl = String(
+    result.contact?.instagramUrl ||
+    DEFAULT_SITE_CONTENT.contact.instagramUrl
+  ).trim();
+  result.contact = {
+    whatsappNumber,
+    instagramUrl,
+  };
   setWhatsAppNumber(whatsappNumber);
   if (result.atelier?.linkHref?.includes('wa.me/') || result.atelier?.linkHref?.includes('api.whatsapp.com')) {
     result.atelier = {
@@ -206,7 +222,9 @@ function mergeContent(base, incoming) {
       links: result.footer.links.map((item) =>
         item?.label === 'WhatsApp'
           ? { ...item, href: getWhatsAppUrl(WHATSAPP_MESSAGES.support) }
-          : item
+          : item?.label === 'Instagram'
+            ? { ...item, href: instagramUrl }
+            : item
       ),
     };
   }
