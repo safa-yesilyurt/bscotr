@@ -20,7 +20,7 @@ export default function AboutPage() {
           <p className="about-lead">{about.lead}</p>
           <p className="about-founded">{about.description}</p>
         </div>
-        <div className="about-image">
+        <div className="about-image" data-no-image-zoom>
           <img
             src={resolveMediaUrl(about.imageUrl || hero.imageUrl || HERO_IMAGE)}
             alt={about.imageAlt || 'BSCO özel tasarım abiye koleksiyonu'}
