@@ -1,13 +1,11 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { getProduct, getProductIdFromSlug, getProductPath, getProductSlug, getProducts } from '../api/products';
 import { getProductComments } from '../api/customer';
 import { resolveMediaUrl } from '../api/client';
 import { useCart } from '../context/CartContext';
 import { useInitialData } from '../context/InitialDataContext';
 import { FALLBACK_IMAGE, SIZES, formatCurrency, getFirstAvailableSize } from '../utils/format';
-
-const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
 
 function setMeta(selector, attribute, value) {
   let meta = document.head.querySelector(selector);
@@ -20,6 +18,7 @@ function setMeta(selector, attribute, value) {
 
 export default function ProductPage() {
   const { slug } = useParams();
+  const location = useLocation();
   const navigate = useNavigate();
   const { addToCart } = useCart();
   const initialData = useInitialData();
@@ -33,7 +32,16 @@ export default function ProductPage() {
   const [commentsError, setCommentsError] = useState('');
   const [reviewsOpened, setReviewsOpened] = useState(false);
   const commentsRef = useRef(null);
-  const productPageRef = useRef(null);
+
+  useLayoutEffect(() => {
+    if (!product || !location.state?.openReviews || !commentsRef.current) return;
+    setReviewsOpened(true);
+    const previousScrollBehavior = document.documentElement.style.scrollBehavior;
+    document.documentElement.style.scrollBehavior = 'auto';
+    const top = commentsRef.current.getBoundingClientRect().top + window.scrollY - 18;
+    window.scrollTo(0, top);
+    document.documentElement.style.scrollBehavior = previousScrollBehavior;
+  }, [location.state, product?.id]);
 
   useEffect(() => {
     if (initialData?.productError) return undefined;
@@ -65,7 +73,7 @@ export default function ProductPage() {
         const resolvedPath = getProductPath(loadedProduct, products);
         setCanonicalPath(resolvedPath);
         if (window.location.pathname !== resolvedPath) {
-          navigate(resolvedPath, { replace: true });
+          navigate(resolvedPath, { replace: true, state: location.state });
         }
       })
       .catch((error) => {
@@ -73,16 +81,7 @@ export default function ProductPage() {
       });
 
     return () => { cancelled = true; };
-  }, [initialData?.productError, productId, slug, navigate]);
-
-  useIsomorphicLayoutEffect(() => {
-    if (!product || !productPageRef.current) return;
-    window.scrollTo({ top: 0, behavior: 'auto' });
-    const page = productPageRef.current;
-    page.classList.remove('product-detail-enter');
-    void page.offsetWidth;
-    page.classList.add('product-detail-enter');
-  }, [product?.id]);
+  }, [initialData?.productError, location.state, productId, slug, navigate]);
 
   useEffect(() => {
     if (!product?.id || !reviewsOpened) return undefined;
@@ -205,7 +204,7 @@ export default function ProductPage() {
     : Number(product.averageRating || 0);
 
   return (
-    <main className="product-detail-page" ref={productPageRef}>
+    <main className="product-detail-page">
       <nav className="product-breadcrumb" aria-label="Sayfa konumu">
         <Link to="/">Ana sayfa</Link>
         <span aria-hidden="true">/</span>
@@ -229,7 +228,7 @@ export default function ProductPage() {
             </div>
             <section
               id="product-detail-reviews"
-              className="product-detail-reviews"
+              className={`product-detail-reviews${reviewsOpened ? ' is-open' : ''}`}
               ref={commentsRef}
               aria-label="Müşteri yorumları"
             >
@@ -237,30 +236,32 @@ export default function ProductPage() {
                   <span>Değerlendirmeler</span>
                   <span className="product-rating-count">({reviewCount})</span>
                 </div>
-                {!reviewsOpened ? (
-                  <p className="muted-copy">Yorumları görüntülemek için yıldızlara dokunun.</p>
-                ) : commentsError ? (
-                  <p className="feedback-msg error" role="alert">{commentsError}</p>
-                ) : comments === null ? (
-                  <p className="muted-copy">Yorumlar yükleniyor...</p>
-                ) : comments.length === 0 ? (
-                  <p className="muted-copy">Bu tasarım için henüz yorum yapılmamış.</p>
-                ) : (
-                  <ul className="product-detail-reviews-list">
-                    {comments.map((comment) => (
-                      <li key={comment.id} className="product-detail-review">
-                        <div className="comment-head">
-                          <strong>{comment.author}</strong>
-                          <span className="comment-stars" aria-label={`${comment.rating} yıldız`}>
-                            {'★'.repeat(Number(comment.rating || 0))}
-                            {'☆'.repeat(Math.max(0, 5 - Number(comment.rating || 0)))}
-                          </span>
-                        </div>
-                        <p>{comment.text}</p>
-                      </li>
-                    ))}
-                  </ul>
-                )}
+                <div className="product-detail-reviews-content">
+                  {!reviewsOpened ? (
+                    <p className="muted-copy">Yorumları görüntülemek için yıldızlara dokunun.</p>
+                  ) : commentsError ? (
+                    <p className="feedback-msg error" role="alert">{commentsError}</p>
+                  ) : comments === null ? (
+                    <p className="muted-copy">Yorumlar yükleniyor...</p>
+                  ) : comments.length === 0 ? (
+                    <p className="muted-copy">Bu tasarım için henüz yorum yapılmamış.</p>
+                  ) : (
+                    <ul className="product-detail-reviews-list">
+                      {comments.map((comment) => (
+                        <li key={comment.id} className="product-detail-review">
+                          <div className="comment-head">
+                            <strong>{comment.author}</strong>
+                            <span className="comment-stars" aria-label={`${comment.rating} yıldız`}>
+                              {'★'.repeat(Number(comment.rating || 0))}
+                              {'☆'.repeat(Math.max(0, 5 - Number(comment.rating || 0)))}
+                            </span>
+                          </div>
+                          <p>{comment.text}</p>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
             </section>
           </div>
           <div className="product-detail-copy">
@@ -273,7 +274,6 @@ export default function ProductPage() {
             aria-controls="product-detail-reviews"
             onClick={() => {
               setReviewsOpened(true);
-              commentsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
             }}
           >
             <span className="product-rating-stars" aria-hidden="true">

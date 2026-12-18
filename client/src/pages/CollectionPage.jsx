@@ -1,8 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { getProducts } from '../api/products';
 import ProductCard from '../components/ProductCard';
-import ProductModal from '../components/ProductModal';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 import { useInitialData } from '../context/InitialDataContext';
@@ -20,10 +19,7 @@ export default function CollectionPage() {
   const [draftSortBy, setDraftSortBy] = useState('featured');
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
-  const [activeProduct, setActiveProduct] = useState(null);
   const filterRef = useRef(null);
-  const openedProductId = useRef(null);
-  const [searchParams, setSearchParams] = useSearchParams();
   const { isAdmin } = useAuth();
   const { productsVersion } = useCart();
   const { content } = useSiteContent();
@@ -60,20 +56,6 @@ export default function CollectionPage() {
     };
   }, [productsVersion]);
 
-  useEffect(() => {
-    const productId = searchParams.get('productId');
-    if (!productId) {
-      openedProductId.current = null;
-      return;
-    }
-    if (openedProductId.current === productId) return;
-    const product = products.find((item) => item.id === productId);
-    if (product) {
-      openedProductId.current = productId;
-      setActiveProduct(product);
-    }
-  }, [products, searchParams]);
-
   const filteredProducts = useMemo(() => {
     const query = searchTerm.trim().toLowerCase();
     const filtered = products.filter((product) => {
@@ -103,16 +85,6 @@ export default function CollectionPage() {
       return 0;
     });
   }, [products, sizeFilter, searchTerm, sortBy]);
-
-  function closeProductModal() {
-    setActiveProduct(null);
-    openedProductId.current = null;
-    if (searchParams.has('productId')) {
-      const nextParams = new URLSearchParams(searchParams);
-      nextParams.delete('productId');
-      setSearchParams(nextParams, { replace: true });
-    }
-  }
 
   return (
     <main className="collection-page">
@@ -229,7 +201,6 @@ export default function CollectionPage() {
                 product={product}
                 index={index}
                 allProducts={products}
-                onOpenDetail={setActiveProduct}
               />
             ))}
           </div>
@@ -241,9 +212,6 @@ export default function CollectionPage() {
         )}
       </section>
 
-      {activeProduct && (
-        <ProductModal product={activeProduct} onClose={closeProductModal} />
-      )}
     </main>
   );
 }

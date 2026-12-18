@@ -208,14 +208,14 @@ export function AppShell() {
       document.documentElement.style.scrollBehavior = 'auto';
       window.scrollTo(0, collectionScrollYRef.current);
       document.documentElement.style.removeProperty('scroll-behavior');
-    } else {
+    } else if (!location.state?.openReviews) {
       window.scrollTo({ top: 0, behavior: 'auto' });
     }
     previousPathRef.current = location.pathname;
     if (document.activeElement instanceof HTMLElement) {
       document.activeElement.blur();
     }
-  }, [location.pathname]);
+  }, [location.pathname, location.state]);
 
   useIsomorphicLayoutEffect(() => {
     if (!initialLayoutEnteredRef.current) {

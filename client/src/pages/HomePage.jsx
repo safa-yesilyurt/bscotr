@@ -4,7 +4,6 @@ import { resolveMediaUrl } from '../api/client';
 import { getProducts } from '../api/products';
 import EditorialSections from '../components/EditorialSections';
 import ProductCard from '../components/ProductCard';
-import ProductModal from '../components/ProductModal';
 import { useCart } from '../context/CartContext';
 import { useInitialData } from '../context/InitialDataContext';
 import { useSiteContent } from '../context/SiteContentContext';
@@ -15,7 +14,6 @@ export default function HomePage() {
   const [featuredProducts, setFeaturedProducts] = useState(() => initialData?.products?.slice(0, 4) || []);
   const [allProducts, setAllProducts] = useState(() => initialData?.products || []);
   const [featuredLoading, setFeaturedLoading] = useState(!initialData);
-  const [activeProduct, setActiveProduct] = useState(null);
   const { productsVersion } = useCart();
   const { content } = useSiteContent();
   const location = useLocation();
@@ -29,13 +27,6 @@ export default function HomePage() {
     setAllProducts(initialData.products || []);
     setFeaturedProducts((initialData.products || []).slice(0, 4));
   }, [initialData]);
-
-  useEffect(() => {
-    const productId = new URLSearchParams(location.search).get('productId');
-    if (location.pathname === '/' && productId) {
-      navigate(`/collection${location.search}`, { replace: true });
-    }
-  }, [location.pathname, location.search, navigate]);
 
   useEffect(() => {
     let cancelled = false;
@@ -163,7 +154,6 @@ export default function HomePage() {
                 product={product}
                 index={index}
                 allProducts={allProducts}
-                onOpenDetail={setActiveProduct}
                 hideDiscountBadgeOnMobile
               />
             ))}
@@ -186,12 +176,6 @@ export default function HomePage() {
         </div>
       </section>
 
-      {activeProduct && (
-        <ProductModal
-          product={activeProduct}
-          onClose={() => setActiveProduct(null)}
-        />
-      )}
     </main>
   );
 }

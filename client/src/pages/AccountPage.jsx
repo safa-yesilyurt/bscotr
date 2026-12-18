@@ -2,9 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { getPurchases } from '../api/customer';
 import { deleteCurrentUser, updateCurrentUser, updateMarketingPreference } from '../api/users';
-import { getProduct } from '../api/products';
+import { getProduct, getProductPath, getProducts } from '../api/products';
 import ProductCard from '../components/ProductCard';
-import ProductModal from '../components/ProductModal';
 import PhoneInput, { isValidPhoneNumber } from '../components/PhoneInput';
 import SearchableSelect from '../components/SearchableSelect';
 import { getMyMessages } from '../api/siteContent';
@@ -57,7 +56,6 @@ export default function AccountPage() {
   const [ordersError, setOrdersError] = useState('');
   const ordersLoaded = useRef(false);
 
-  const [activeProduct, setActiveProduct] = useState(null);
   const [reviewError, setReviewError] = useState('');
   const [messages, setMessages] = useState([]);
   const [messagesLoading, setMessagesLoading] = useState(false);
@@ -314,7 +312,8 @@ export default function AccountPage() {
   async function openReview(productId) {
     setReviewError('');
     try {
-      setActiveProduct(await getProduct(productId));
+      const [product, products] = await Promise.all([getProduct(productId), getProducts()]);
+      navigate(getProductPath(product, products), { state: { openReviews: true } });
     } catch (err) {
       setReviewError(err.message);
     }
@@ -688,7 +687,6 @@ export default function AccountPage() {
                   key={product.id}
                   product={product}
                   index={index}
-                  onOpenDetail={setActiveProduct}
                   suppressFavoriteToast
                 />
               ))}
@@ -812,12 +810,6 @@ export default function AccountPage() {
         </section>
       )}
 
-      {activeProduct && (
-        <ProductModal
-          product={activeProduct}
-          onClose={() => setActiveProduct(null)}
-        />
-      )}
     </main>
   );
 }

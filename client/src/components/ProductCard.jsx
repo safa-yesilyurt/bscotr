@@ -15,7 +15,6 @@ export default function ProductCard({
   product,
   index,
   allProducts = [],
-  onOpenDetail,
   suppressFavoriteToast = false,
   hideDiscountBadgeOnMobile = false,
 }) {
@@ -139,10 +138,7 @@ export default function ProductCard({
         <button
           type="button"
           className="product-rating-summary"
-          onClick={() => {
-            if (onOpenDetail) onOpenDetail(product);
-            else navigate(productPath);
-          }}
+          onClick={() => navigate(productPath, { state: { openReviews: true } })}
           aria-label={`${product.name}: ${reviewCount > 0 ? `${averageRating.toFixed(1)} puan, ${reviewCount} yorum` : '0 yorum'}. Ürün yorumlarını aç`}
         >
           <span className="product-rating-stars" aria-hidden="true">
