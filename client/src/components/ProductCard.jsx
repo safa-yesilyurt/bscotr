@@ -23,7 +23,7 @@ export default function ProductCard({
   const [favBusy, setFavBusy] = useState(false);
 
   const { isAuthenticated } = useAuth();
-  const { addToCart, showToast } = useCart();
+  const { addToCart, items: cartItems, openCart, showToast } = useCart();
   const { isFavorite, toggleFavorite } = useFavorites();
   const navigate = useNavigate();
 
@@ -41,7 +41,17 @@ export default function ProductCard({
 
   function handleAdd(e) {
     e.stopPropagation();
-    addToCart(product, selectedSize);
+    const alreadyInCart = cartItems.some(
+      (item) => item.productId === product.id && item.size === selectedSize
+    );
+    if (alreadyInCart) {
+      openCart();
+      return;
+    }
+
+    if (addToCart(product, selectedSize, { showNotification: false })) {
+      openCart();
+    }
   }
 
   async function handleFavorite(e) {

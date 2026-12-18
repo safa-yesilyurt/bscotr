@@ -6,6 +6,7 @@ export default function ImageZoom() {
 
   useEffect(() => {
     const zoomedImages = new Set();
+    const overlayPointers = new Map();
 
     const openImage = (image) => {
       if (!image || image.closest('[data-no-image-zoom]')) return;
@@ -40,6 +41,9 @@ export default function ImageZoom() {
 
     const closeOnEscape = (event) => {
       if (event.key === 'Escape') {
+        zoomedImages.forEach((img) => {
+          if (img.closest('.image-zoom-overlay')) resetImageZoom(img);
+        });
         setActiveImage(null);
       } else if (event.key === 'ArrowRight') {
         setActiveImage((current) => current && ({
@@ -129,6 +133,8 @@ export default function ImageZoom() {
       if (hoveredElement?.closest?.('button')) return;
       const img = hoveredElement?.closest?.('img');
       if (!img || img.closest('[data-no-image-zoom]')) return;
+      if (window.matchMedia('(max-width: 700px)').matches
+        && !img.closest('.image-zoom-overlay')) return;
       event.preventDefault();
       const zoomState = imageZoomStatesRef.current.get(img) || {
         scale: 1,
@@ -164,6 +170,129 @@ export default function ImageZoom() {
       }
     };
 
+    const updateOverlayZoom = (img, zoomState) => {
+      if (zoomState.scale <= 1) {
+        img.style.translate = '';
+        img.style.scale = '';
+        img.style.transformOrigin = '';
+        img.classList.remove('image-in-place-zoom', 'image-in-place-zoomed');
+        zoomedImages.delete(img);
+        const hasActivePointers = [...overlayPointers.values()].some((pointer) => pointer.img === img);
+        if (zoomState.pinch || hasActivePointers) {
+          imageZoomStatesRef.current.set(img, zoomState);
+        } else {
+          imageZoomStatesRef.current.delete(img);
+        }
+        return;
+      }
+
+      const pan = clampPan(img, zoomState.scale, zoomState.x, zoomState.y);
+      zoomState.x = pan.x;
+      zoomState.y = pan.y;
+      img.style.transformOrigin = 'center center';
+      img.style.translate = `${pan.x}px ${pan.y}px`;
+      img.style.scale = String(zoomState.scale);
+      img.classList.add('image-in-place-zoom', 'image-in-place-zoomed');
+      imageZoomStatesRef.current.set(img, zoomState);
+      zoomedImages.add(img);
+    };
+
+    const startOverlayZoom = (event) => {
+      if (event.pointerType !== 'touch') return;
+      const img = event.target.closest?.('.image-zoom-stage img');
+      if (!img) return;
+
+      const pointers = [...overlayPointers.values()].filter((pointer) => pointer.img === img);
+      pointers.push({ img, x: event.clientX, y: event.clientY });
+      overlayPointers.set(event.pointerId, pointers[pointers.length - 1]);
+      img.setPointerCapture(event.pointerId);
+      const zoomState = imageZoomStatesRef.current.get(img) || {
+        scale: 1,
+        x: 0,
+        y: 0,
+        drag: null,
+      };
+
+      if (pointers.length >= 2) {
+        const [first, second] = pointers;
+        zoomState.drag = null;
+        zoomState.pinch = {
+          startDistance: Math.hypot(second.x - first.x, second.y - first.y),
+          startScale: zoomState.scale,
+        };
+        imageZoomStatesRef.current.set(img, zoomState);
+        event.preventDefault();
+      } else if (zoomState.scale > 1) {
+        zoomState.drag = {
+          pointerId: event.pointerId,
+          startX: event.clientX,
+          startY: event.clientY,
+          offsetX: zoomState.x,
+          offsetY: zoomState.y,
+        };
+        imageZoomStatesRef.current.set(img, zoomState);
+        event.preventDefault();
+      }
+    };
+
+    const moveOverlayZoom = (event) => {
+      const pointer = overlayPointers.get(event.pointerId);
+      if (!pointer) return;
+      const { img } = pointer;
+      pointer.x = event.clientX;
+      pointer.y = event.clientY;
+      const pointers = [...overlayPointers.values()].filter((item) => item.img === img);
+      const zoomState = imageZoomStatesRef.current.get(img);
+      if (!zoomState) return;
+
+      if (pointers.length >= 2 && zoomState.pinch) {
+        const [first, second] = pointers;
+        const distance = Math.hypot(second.x - first.x, second.y - first.y);
+        zoomState.scale = Math.min(4, Math.max(1,
+          zoomState.pinch.startScale * distance / Math.max(1, zoomState.pinch.startDistance)));
+        updateOverlayZoom(img, zoomState);
+        event.preventDefault();
+      } else if (zoomState.scale > 1 && zoomState.drag?.pointerId === event.pointerId) {
+        const pan = clampPan(
+          img,
+          zoomState.scale,
+          zoomState.drag.offsetX + event.clientX - zoomState.drag.startX,
+          zoomState.drag.offsetY + event.clientY - zoomState.drag.startY,
+        );
+        zoomState.x = pan.x;
+        zoomState.y = pan.y;
+        img.style.translate = `${pan.x}px ${pan.y}px`;
+        event.preventDefault();
+      }
+    };
+
+    const endOverlayZoom = (event) => {
+      const pointer = overlayPointers.get(event.pointerId);
+      if (!pointer) return;
+      const { img } = pointer;
+      overlayPointers.delete(event.pointerId);
+      const remainingPointers = [...overlayPointers.values()].filter((item) => item.img === img);
+      const zoomState = imageZoomStatesRef.current.get(img);
+      if (!zoomState) return;
+
+      zoomState.pinch = null;
+      if (remainingPointers.length === 1 && zoomState.scale > 1) {
+        const remaining = remainingPointers[0];
+        const remainingPointerId = [...overlayPointers.entries()]
+          .find(([, item]) => item === remaining)?.[0];
+        zoomState.drag = {
+          pointerId: remainingPointerId,
+          startX: remaining.x,
+          startY: remaining.y,
+          offsetX: zoomState.x,
+          offsetY: zoomState.y,
+        };
+      } else {
+        zoomState.drag = null;
+      }
+      updateOverlayZoom(img, zoomState);
+    };
+
     const resetZoomOnOutsidePress = (event) => {
       zoomedImages.forEach((img) => {
         if (!img.parentElement?.contains(event.target)) resetImageZoom(img);
@@ -176,6 +305,10 @@ export default function ImageZoom() {
 
     const startImagePan = (event) => {
       const img = event.target.closest?.('img');
+      if (event.pointerType === 'touch' && img?.closest('.image-zoom-stage')) return;
+      if (event.pointerType === 'touch'
+        && window.matchMedia('(max-width: 700px)').matches
+        && !img?.closest('.image-zoom-overlay')) return;
       const zoomState = img && imageZoomStatesRef.current.get(img);
       if (!zoomState || zoomState.scale <= 1 || event.button !== 0) return;
       zoomState.drag = {
@@ -220,6 +353,10 @@ export default function ImageZoom() {
     document.addEventListener('pointermove', moveImagePan, true);
     document.addEventListener('pointerup', endImagePan, true);
     document.addEventListener('pointercancel', endImagePan, true);
+    document.addEventListener('pointerdown', startOverlayZoom, true);
+    document.addEventListener('pointermove', moveOverlayZoom, true);
+    document.addEventListener('pointerup', endOverlayZoom, true);
+    document.addEventListener('pointercancel', endOverlayZoom, true);
     return () => {
       document.removeEventListener('click', openImageOnClick, true);
       document.removeEventListener('keydown', closeOnEscape);
@@ -230,6 +367,10 @@ export default function ImageZoom() {
       document.removeEventListener('pointermove', moveImagePan, true);
       document.removeEventListener('pointerup', endImagePan, true);
       document.removeEventListener('pointercancel', endImagePan, true);
+      document.removeEventListener('pointerdown', startOverlayZoom, true);
+      document.removeEventListener('pointermove', moveOverlayZoom, true);
+      document.removeEventListener('pointerup', endOverlayZoom, true);
+      document.removeEventListener('pointercancel', endOverlayZoom, true);
     };
   }, []);
 

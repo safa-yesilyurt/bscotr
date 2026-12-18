@@ -237,7 +237,11 @@ export default function CartDrawer() {
 
   return (
     <>
-      <div className="cart-overlay" hidden={!isOpen} onClick={closeCart}></div>
+      <div
+        className={`cart-overlay${isOpen ? ' is-open' : ''}`}
+        aria-hidden={!isOpen}
+        onClick={closeCart}
+      />
       <aside
         ref={panelRef}
         className={`cart-panel${isOpen ? ' is-open' : ''}${scrolled ? ' is-scrolled' : ''}${orderResult ? ' is-order-success' : ''}`}

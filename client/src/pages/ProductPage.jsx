@@ -20,7 +20,7 @@ export default function ProductPage() {
   const { slug } = useParams();
   const location = useLocation();
   const navigate = useNavigate();
-  const { addToCart } = useCart();
+  const { addToCart, items: cartItems, openCart } = useCart();
   const initialData = useInitialData();
   const initialProduct = initialData?.product?.slug === slug ? initialData.product : null;
   const productId = getProductIdFromSlug(slug);
@@ -65,6 +65,20 @@ export default function ProductPage() {
   function openReviewsAndScroll() {
     setReviewsOpened(true);
     scrollToReviews();
+  }
+
+  function handleAddToCart() {
+    const alreadyInCart = cartItems.some(
+      (item) => item.productId === product.id && item.size === selectedSize
+    );
+    if (alreadyInCart) {
+      openCart();
+      return;
+    }
+
+    if (addToCart(product, selectedSize, { showNotification: false })) {
+      openCart();
+    }
   }
 
   useEffect(() => {
@@ -425,7 +439,7 @@ export default function ProductPage() {
               className="button button-dark product-detail-add"
               type="button"
               disabled={!availableSizes.length}
-              onClick={() => addToCart(product, selectedSize)}
+              onClick={handleAddToCart}
             >
               {availableSizes.length ? 'Sepete ekle' : 'Stokta yok'}
             </button>
