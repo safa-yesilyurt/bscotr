@@ -12,6 +12,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.UUID;
 
@@ -19,6 +21,9 @@ import java.util.UUID;
 @Transactional
 @RequiredArgsConstructor
 public class ProductService {
+	public static final String PRODUCT_SIZE_GUIDE_IMAGE =
+			"/media/20000000-0000-4000-8000-000000000109.jpg";
+
 	private final ProductRepository productRepository;
 	private final FavoriteRepository favoriteRepository;
 	private final MediaStorageService mediaStorageService;
@@ -137,6 +142,14 @@ public class ProductService {
 			throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
 					"Product images must be uploaded through the media upload endpoint.");
 		}
+		List<String> images = new ArrayList<>(new LinkedHashSet<>(request.images().stream()
+				.map(String::trim)
+				.filter(image -> !image.equalsIgnoreCase(PRODUCT_SIZE_GUIDE_IMAGE))
+				.toList()));
+		if (!mediaStorageService.isStoredMediaUrl(PRODUCT_SIZE_GUIDE_IMAGE)) {
+			throw new IllegalStateException("Default product size guide image is missing from media storage.");
+		}
+		images.add(PRODUCT_SIZE_GUIDE_IMAGE);
 		product.setName(request.name().trim());
 		product.setDescription(request.description().trim());
 		product.setPrice(request.price());
@@ -145,7 +158,7 @@ public class ProductService {
 					"İndirimli fiyat, normal fiyattan düşük olmalıdır.");
 		}
 		product.setDiscountPrice(request.discountPrice());
-		product.setImages(request.images().stream().map(String::trim).toList());
+		product.setImages(images);
 		product.setSizesAndStocks(request.sizesAndStocks());
 		return product;
 	}

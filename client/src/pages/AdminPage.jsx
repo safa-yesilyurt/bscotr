@@ -15,6 +15,7 @@ import {
   deactivateProduct,
   updateProduct,
 } from '../api/products';
+import { resolveMediaUrl } from '../api/client';
 import { uploadMedia } from '../api/siteContent';
 import { deleteUser, getAllUsers } from '../api/users';
 import AdminModerationTab from '../components/admin/AdminModerationTab';
@@ -49,8 +50,7 @@ const EMPTY_PRODUCT_FORM = {
   discountPrice: '',
   discountPercent: '',
   description: '',
-  imagePath: '',
-  imageUrl: '',
+  imagePaths: [],
   stock: { '34': 0, '36': 2, '38': 2, '40': 1, '42': 0 },
 };
 
@@ -205,8 +205,7 @@ export default function AdminPage() {
       discountPrice,
       discountPercent,
       description: product.description || '',
-      imagePath: product.images?.[0]?.startsWith('/media/') ? product.images[0] : '',
-      imageUrl: product.imageUrl || '',
+      imagePaths: product.images?.filter((image) => image.startsWith('/media/')) || [],
       stock: SIZES.reduce(
         (acc, size) => ({ ...acc, [size]: Number(product.stock?.[size] ?? 0) }),
         {}
@@ -222,20 +221,30 @@ export default function AdminPage() {
     setProductFeedback({ type: '', text: '' });
   }
 
-  async function handleProductImageUpload(file) {
-    if (!file) return;
-    if (file.size > MAX_PRODUCT_IMAGE_SIZE) {
+  async function handleProductImageUpload(fileList) {
+    const files = Array.from(fileList || []);
+    if (!files.length) return;
+    if (files.some((file) => file.size > MAX_PRODUCT_IMAGE_SIZE)) {
       setProductFeedback({ type: 'error', text: 'Görsel dosyası 5 MB veya daha küçük olmalıdır.' });
       return;
     }
     setProductUploading(true);
     setProductFeedback({ type: '', text: '' });
     try {
-      const res = await uploadMedia(file);
-      if (res?.path) {
-        setProductForm((p) => ({ ...p, imagePath: res.path, imageUrl: res.url }));
-        setProductFeedback({ type: 'success', text: 'Ürün görseli yüklendi.' });
+      let uploadedCount = 0;
+      for (const file of files) {
+        const res = await uploadMedia(file);
+        if (!res?.path) throw new Error('Görsel yükleme yanıtı geçersiz.');
+        setProductForm((current) => ({
+          ...current,
+          imagePaths: [...current.imagePaths, res.path],
+        }));
+        uploadedCount += 1;
       }
+      setProductFeedback({
+        type: 'success',
+        text: `${uploadedCount} ürün görseli yüklendi.`,
+      });
     } catch (err) {
       setProductFeedback({ type: 'error', text: err.message });
     } finally {
@@ -243,9 +252,26 @@ export default function AdminPage() {
     }
   }
 
+  function moveProductImage(index, offset) {
+    setProductForm((current) => {
+      const targetIndex = index + offset;
+      if (targetIndex < 0 || targetIndex >= current.imagePaths.length) return current;
+      const imagePaths = [...current.imagePaths];
+      [imagePaths[index], imagePaths[targetIndex]] = [imagePaths[targetIndex], imagePaths[index]];
+      return { ...current, imagePaths };
+    });
+  }
+
+  function removeProductImage(index) {
+    setProductForm((current) => ({
+      ...current,
+      imagePaths: current.imagePaths.filter((_, imageIndex) => imageIndex !== index),
+    }));
+  }
+
   async function handleProductSubmit(e) {
     e.preventDefault();
-    if (!productForm.imagePath) {
+    if (!productForm.imagePaths.length) {
       setProductFeedback({ type: 'error', text: 'Ürün kaydetmeden önce görsel dosyası yükleyin.' });
       return;
     }
@@ -267,7 +293,7 @@ export default function AdminPage() {
       price,
       discountPrice,
       description: productForm.description.trim(),
-      images: productForm.imagePath ? [productForm.imagePath] : [],
+      images: productForm.imagePaths,
       stock: SIZES.reduce(
         (acc, size) => ({
           ...acc,
@@ -285,6 +311,7 @@ export default function AdminPage() {
         await createProduct(payload);
         setProductFeedback({ type: 'success', text: 'Yeni ürün koleksiyona eklendi.' });
       }
+
       resetProductForm();
       await Promise.all([loadProducts(), loadDashboard()]);
       notifyProductsChanged();
@@ -701,42 +728,70 @@ export default function AdminPage() {
               />
             </label>
 
-            <div className="cms-media-box">
-              <div className="cms-media-thumb">
-                <img
-                  src={productForm.imageUrl || FALLBACK_IMAGE}
-                  alt="Ürün görseli önizlemesi"
-                  onError={(e) => {
-                    e.currentTarget.src = FALLBACK_IMAGE;
-                  }}
-                />
-              </div>
-              <div className="cms-media-controls">
+            <div className="product-admin-gallery">
+              <div className="product-admin-gallery-head">
                 <span className="cms-field">
-                  <span>Ürün görseli</span>
+                  <span>Ürün görselleri</span>
                   <span className="muted-copy">
-                    {productForm.imagePath ? 'Yüklenmiş görsel' : 'Henüz görsel yüklenmedi'}
+                    {productForm.imagePaths.length
+                      ? `${productForm.imagePaths.length} görsel · Sıralamayı oklarla değiştirebilirsiniz`
+                      : 'Henüz görsel yüklenmedi'}
                   </span>
                 </span>
-                <div className="cms-media-actions">
-                  <label className="cms-upload-btn">
-                    <svg viewBox="0 0 24 24" aria-hidden="true">
-                      <path d="M12 16V4M7 9l5-5 5 5M5 20h14" />
-                    </svg>
-                    {productUploading ? 'Yükleniyor...' : 'Görsel Seç'}
-                    <input
-                      type="file"
-                      accept="image/jpeg,image/png,image/webp,image/gif"
-                      hidden
-                      onChange={(e) => {
-                        handleProductImageUpload(e.target.files?.[0]);
-                        e.target.value = '';
-                      }}
-                    />
-                  </label>
-                  <span className="muted-copy">JPG, PNG, WEBP veya GIF · En fazla 5 MB</span>
-                </div>
+                <label className={`cms-upload-btn${productUploading ? ' is-disabled' : ''}`}>
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M12 16V4M7 9l5-5 5 5M5 20h14" />
+                  </svg>
+                  {productUploading ? 'Yükleniyor...' : 'Görsel ekle'}
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp,image/gif"
+                    multiple
+                    disabled={productUploading}
+                    hidden
+                    onChange={(e) => {
+                      handleProductImageUpload(e.target.files);
+                      e.target.value = '';
+                    }}
+                  />
+                </label>
               </div>
+              {productForm.imagePaths.length > 0 && (
+                <div className="product-admin-gallery-list" role="list" aria-label="Ürün görsel sıralaması">
+                  {productForm.imagePaths.map((imagePath, index) => (
+                    <div className="product-admin-gallery-item" key={`${imagePath}-${index}`} role="listitem">
+                      <img src={resolveMediaUrl(imagePath) || FALLBACK_IMAGE} alt={`Ürün görseli ${index + 1}`} />
+                      <span>{String(index + 1).padStart(2, '0')}</span>
+                      <div className="product-admin-gallery-actions">
+                        <button
+                          type="button"
+                          aria-label={`${index + 1}. görseli öne taşı`}
+                          disabled={index === 0}
+                          onClick={() => moveProductImage(index, -1)}
+                        >
+                          ↑
+                        </button>
+                        <button
+                          type="button"
+                          aria-label={`${index + 1}. görseli arkaya taşı`}
+                          disabled={index === productForm.imagePaths.length - 1}
+                          onClick={() => moveProductImage(index, 1)}
+                        >
+                          ↓
+                        </button>
+                        <button
+                          type="button"
+                          aria-label={`${index + 1}. görseli kaldır`}
+                          onClick={() => removeProductImage(index)}
+                        >
+                          ×
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+              <span className="muted-copy">JPG, PNG, WEBP veya GIF · Her görsel en fazla 5 MB</span>
             </div>
 
             <div className="admin-stock-group">

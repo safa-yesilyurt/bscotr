@@ -52,29 +52,40 @@ function toProductRequest(product) {
   };
 }
 
-export async function getProducts() {
+export async function getProducts({ refresh = false } = {}) {
   const cacheKey = 'bsco_products_cache';
-  const cacheMaxAge = 5 * 60 * 1000;
+  let cached = null;
   try {
-    const cached = JSON.parse(localStorage.getItem(cacheKey) || 'null');
-    if (
-      Array.isArray(cached?.data)
-      && cached.data.every((product) => Number.isFinite(Number(product.unitsSold)))
-      && Date.now() - Number(cached.timestamp) < cacheMaxAge
-    ) {
-      return cached.data.map(normalizeProduct);
-    }
-    if (Array.isArray(cached) && cached.every((product) => Number.isFinite(Number(product.unitsSold)))) {
-      return cached.map(normalizeProduct);
-    }
+    const stored = JSON.parse(localStorage.getItem(cacheKey) || 'null');
+    cached = Array.isArray(stored?.data)
+      && stored.data.every((product) => Number.isFinite(Number(product.unitsSold)))
+      ? stored
+      : null;
   } catch {
     // Ignore malformed cache data.
   }
-  const products = await apiRequest('/api/products', { auth: false });
+
+  let etag = null;
+  const response = await apiRequest('/api/products', {
+    auth: false,
+    allowNotModified: true,
+    headers: !refresh && cached?.etag ? { 'If-None-Match': cached.etag } : {},
+    onResponse: (result) => {
+      etag = result.headers.get('ETag');
+    },
+  });
+  if (response?.notModified && cached) {
+    return cached.data.map(normalizeProduct);
+  }
+  if (response?.notModified) {
+    return getProducts({ refresh: true });
+  }
+
+  const products = response;
   const normalized = Array.isArray(products) ? products.map(normalizeProduct) : products;
   if (Array.isArray(products)) {
     try {
-      localStorage.setItem(cacheKey, JSON.stringify({ timestamp: Date.now(), data: products }));
+      localStorage.setItem(cacheKey, JSON.stringify({ etag, data: products }));
     } catch {
       // Ignore storage quota errors.
     }
@@ -87,21 +98,35 @@ export async function getProduct(id) {
 }
 
 export async function createProduct(payload) {
-  return normalizeProduct(await apiRequest('/api/products', {
+  const product = await apiRequest('/api/products', {
     method: 'POST',
     body: toProductRequest(payload),
-  }));
+  });
+  invalidateProductCache();
+  return normalizeProduct(product);
 }
 
 export async function updateProduct(id, payload) {
-  return normalizeProduct(await apiRequest(`/api/products/${id}`, {
+  const product = await apiRequest(`/api/products/${id}`, {
     method: 'PUT',
     body: toProductRequest(payload),
-  }));
+  });
+  invalidateProductCache();
+  return normalizeProduct(product);
 }
 
-export function deactivateProduct(id) {
-  return apiRequest(`/api/products/${id}`, {
+export async function deactivateProduct(id) {
+  const result = await apiRequest(`/api/products/${id}`, {
     method: 'DELETE',
   });
+  invalidateProductCache();
+  return result;
+}
+
+export function invalidateProductCache() {
+  try {
+    localStorage.removeItem('bsco_products_cache');
+  } catch {
+    // Ignore unavailable browser storage.
+  }
 }

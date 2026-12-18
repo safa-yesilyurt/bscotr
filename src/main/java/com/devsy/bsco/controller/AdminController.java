@@ -81,20 +81,20 @@ public class AdminController {
 	}
 
 	@PutMapping("/products/{id}/activate")
-	public ProductResponse activateProduct(@PathVariable UUID id) {
+	public ProductResponse activateProduct(@PathVariable("id") UUID id) {
 		Product product = productService.activate(id);
 		return ProductResponse.from(product, reviewService.ratingStats(product.getId()));
 	}
 
 	@GetMapping("/orders")
 	public List<AdminOrderResponse> orders(
-			@RequestParam(required = false) OrderStatus status) {
+			@RequestParam(name = "status", required = false) OrderStatus status) {
 		return orderService.findAdminOrders(status);
 	}
 
 	@PatchMapping("/orders/{id}/status")
 	public AdminOrderResponse updateOrderStatus(
-			@PathVariable UUID id,
+			@PathVariable("id") UUID id,
 			@Valid @RequestBody OrderStatusRequest request) {
 		return orderService.updateStatusForAdmin(id, request);
 	}
@@ -106,7 +106,7 @@ public class AdminController {
 
 	@DeleteMapping("/comments/{id}")
 	@ResponseStatus(HttpStatus.NO_CONTENT)
-	public void deleteComment(@PathVariable UUID id) {
+	public void deleteComment(@PathVariable("id") UUID id) {
 		reviewService.delete(id);
 	}
 
@@ -117,26 +117,26 @@ public class AdminController {
 
 	@PutMapping("/messages/{id}/read")
 	public ContactMessageResponse setMessageRead(
-			@PathVariable UUID id,
-			@RequestParam boolean read) {
+			@PathVariable("id") UUID id,
+			@RequestParam("read") boolean read) {
 		return contactMessageService.setRead(id, read);
 	}
 
 	@DeleteMapping("/messages/{id}")
 	@ResponseStatus(HttpStatus.NO_CONTENT)
-	public void deleteMessage(@PathVariable UUID id) {
+	public void deleteMessage(@PathVariable("id") UUID id) {
 		contactMessageService.delete(id);
 	}
 
 	@PatchMapping("/messages/{id}/reply")
 	public ContactMessageResponse replyMessage(
-			@PathVariable UUID id,
+			@PathVariable("id") UUID id,
 			@RequestBody java.util.Map<String, String> body) {
 		return contactMessageService.reply(id, body.get("reply"));
 	}
 
 	@PutMapping("/users/{id}")
-	public UserResponse updateUser(@PathVariable UUID id, @Valid @RequestBody UserRequest request) {
+	public UserResponse updateUser(@PathVariable("id") UUID id, @Valid @RequestBody UserRequest request) {
 		return UserResponse.from(userService.update(id, request));
 	}
 
@@ -163,14 +163,14 @@ public class AdminController {
 
 	@PutMapping("/coupons/{id}")
 	public DiscountCouponResponse updateCoupon(
-			@PathVariable UUID id,
+			@PathVariable("id") UUID id,
 			@Valid @RequestBody DiscountCouponRequest request) {
 		return discountCouponService.update(id, request);
 	}
 
 	@DeleteMapping("/coupons/{id}")
 	@ResponseStatus(HttpStatus.NO_CONTENT)
-	public void deleteCoupon(@PathVariable UUID id) {
+	public void deleteCoupon(@PathVariable("id") UUID id) {
 		discountCouponService.delete(id);
 	}
 

@@ -39,7 +39,7 @@ public class UserController {
 
 	@GetMapping("/{id}")
 	@PreAuthorize("hasRole('ADMIN')")
-	public UserResponse findById(@PathVariable UUID id) {
+	public UserResponse findById(@PathVariable("id") UUID id) {
 		return UserResponse.from(userService.findById(id));
 	}
 
@@ -50,13 +50,13 @@ public class UserController {
 
 	@PutMapping("/{id}")
 	@PreAuthorize("hasRole('ADMIN')")
-	public UserResponse update(@PathVariable UUID id, @Valid @RequestBody UserRequest request) {
+	public UserResponse update(@PathVariable("id") UUID id, @Valid @RequestBody UserRequest request) {
 		return UserResponse.from(userService.update(id, request));
 	}
 
 	@DeleteMapping("/{id}")
 	@PreAuthorize("hasRole('ADMIN')")
-	public ResponseEntity<Void> delete(@PathVariable UUID id) {
+	public ResponseEntity<Void> delete(@PathVariable("id") UUID id) {
 		userService.delete(id);
 		return ResponseEntity.status(HttpStatus.NO_CONTENT).build();
 	}

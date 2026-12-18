@@ -37,7 +37,8 @@ public class MediaStorageService {
 	private static final int MAX_IMAGE_DIMENSION = 2000;
 	private static final float JPEG_QUALITY = 0.82f;
 	private static final Pattern MEDIA_URL =
-			Pattern.compile("^/media/(?:[0-9a-fA-F-]{36}|[0-9a-fA-F]{64})\\.(?:jpg|png|gif|webp)$");
+			Pattern.compile("^/media/(?:[0-9a-f-]{36}|[0-9a-f]{64})\\.(?:jpg|png|gif|webp)$",
+					Pattern.CASE_INSENSITIVE);
 
 	private final Path uploadDirectory;
 

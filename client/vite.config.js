@@ -5,6 +5,9 @@ export default defineConfig({
   plugins: [react()],
   server: {
     port: 5173,
+    watch: {
+      ignored: ['**/dist/**', '**/dist-ssr/**'],
+    },
     proxy: {
       '/api': {
         target: 'http://localhost:8080',

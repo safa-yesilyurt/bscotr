@@ -43,7 +43,7 @@ public class ProductSeoController {
 	private String appBaseUrl;
 
 	@GetMapping(value = "/product/{slug}", produces = MediaType.TEXT_HTML_VALUE)
-	public ResponseEntity<String> productPage(@PathVariable String slug) {
+	public ResponseEntity<String> productPage(@PathVariable("slug") String slug) {
 		List<Product> products = productService.findAll().stream()
 				.sorted((first, second) -> first.getId().compareTo(second.getId()))
 				.toList();

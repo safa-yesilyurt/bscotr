@@ -50,20 +50,20 @@ public class OrderController {
 	@SecurityRequirement(name = "bearerAuth")
 	public List<OrderResponse> findMineOrAll(
 			@AuthenticationPrincipal Jwt principal,
-			@RequestParam(required = false) OrderStatus status) {
+			@RequestParam(name = "status", required = false) OrderStatus status) {
 		return orderService.findOrders(userService.findByEmail(principal.getSubject()), status);
 	}
 
 	@GetMapping("/{id}")
 	@PreAuthorize("hasRole('CUSTOMER')")
 	@SecurityRequirement(name = "bearerAuth")
-	public OrderResponse findById(@AuthenticationPrincipal Jwt principal, @PathVariable UUID id) {
+	public OrderResponse findById(@AuthenticationPrincipal Jwt principal, @PathVariable("id") UUID id) {
 		return orderService.findById(userService.findByEmail(principal.getSubject()), id);
 	}
 
 	@PatchMapping("/{id}/status")
 	@PreAuthorize("hasRole('ADMIN')")
-	public OrderResponse updateStatus(@PathVariable UUID id, @Valid @RequestBody OrderStatusRequest request) {
+	public OrderResponse updateStatus(@PathVariable("id") UUID id, @Valid @RequestBody OrderStatusRequest request) {
 		return orderService.updateStatus(id, request);
 	}
 }

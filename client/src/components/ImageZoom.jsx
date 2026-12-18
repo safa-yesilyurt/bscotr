@@ -1,10 +1,58 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 export default function ImageZoom() {
   const imageZoomStatesRef = useRef(new WeakMap());
+  const [activeImage, setActiveImage] = useState(null);
 
   useEffect(() => {
     const zoomedImages = new Set();
+
+    const openImage = (image) => {
+      if (!image || image.closest('[data-no-image-zoom]')) return;
+      const gallery = image.closest('.product-detail-image');
+      const mainImage = gallery?.querySelector('img');
+      const thumbnails = gallery?.parentElement?.querySelectorAll('.product-gallery-thumbnail img');
+      const images = thumbnails?.length
+        ? Array.from(thumbnails, (thumbnail) => thumbnail.currentSrc || thumbnail.src)
+        : [image.currentSrc || image.src];
+      const currentSrc = mainImage?.currentSrc || mainImage?.src || image.currentSrc || image.src;
+      const imageIndex = Math.max(0, images.indexOf(currentSrc));
+      setActiveImage({
+        images,
+        index: imageIndex,
+        alt: image.alt || '',
+      });
+    };
+
+    const openImageOnClick = (event) => {
+      if (event.button !== 0 || event.target.closest('button')) return;
+      const target = event.target;
+      if (target.closest('.image-zoom-overlay')) return;
+      const image = target.closest('img')
+        || target.closest('.product-image-open')?.parentElement?.querySelector('img')
+        || target.closest('a')?.querySelector('img');
+      if (!image || image.closest('[data-no-image-zoom]')) return;
+      if (!image.closest('.product-detail-image')) return;
+      event.preventDefault();
+      event.stopPropagation();
+      openImage(image);
+    };
+
+    const closeOnEscape = (event) => {
+      if (event.key === 'Escape') {
+        setActiveImage(null);
+      } else if (event.key === 'ArrowRight') {
+        setActiveImage((current) => current && ({
+          ...current,
+          index: (current.index + 1) % current.images.length,
+        }));
+      } else if (event.key === 'ArrowLeft') {
+        setActiveImage((current) => current && ({
+          ...current,
+          index: (current.index - 1 + current.images.length) % current.images.length,
+        }));
+      }
+    };
 
     const getImageContentBounds = (img) => {
       const container = img.parentElement;
@@ -163,6 +211,8 @@ export default function ImageZoom() {
       if (!hoveredElement || !img.parentElement?.contains(hoveredElement)) resetImageZoom(img);
     };
 
+    document.addEventListener('click', openImageOnClick, true);
+    document.addEventListener('keydown', closeOnEscape);
     document.addEventListener('wheel', zoomImageInPlace, { capture: true, passive: false });
     document.addEventListener('pointerdown', resetZoomOnOutsidePress, true);
     window.addEventListener('scroll', resetZoomOnPageScroll, { passive: true });
@@ -171,6 +221,8 @@ export default function ImageZoom() {
     document.addEventListener('pointerup', endImagePan, true);
     document.addEventListener('pointercancel', endImagePan, true);
     return () => {
+      document.removeEventListener('click', openImageOnClick, true);
+      document.removeEventListener('keydown', closeOnEscape);
       document.removeEventListener('wheel', zoomImageInPlace, true);
       document.removeEventListener('pointerdown', resetZoomOnOutsidePress, true);
       window.removeEventListener('scroll', resetZoomOnPageScroll);
@@ -181,5 +233,88 @@ export default function ImageZoom() {
     };
   }, []);
 
-  return null;
+  useEffect(() => {
+    if (!activeImage) return undefined;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [activeImage]);
+
+  if (!activeImage) return null;
+  const changeImage = (direction) => {
+    setActiveImage((current) => current && ({
+      ...current,
+      index: direction === 'next'
+        ? (current.index + 1) % current.images.length
+        : (current.index - 1 + current.images.length) % current.images.length,
+    }));
+  };
+
+  return (
+    <div
+      className="image-zoom-overlay"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Görsel önizleme"
+      onClick={() => setActiveImage(null)}
+    >
+    <div className="image-zoom-frame">
+      <button
+        className="image-zoom-close"
+        type="button"
+        aria-label="Görseli kapat"
+        onClick={() => setActiveImage(null)}
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="m6 6 12 12M18 6 6 18" />
+        </svg>
+      </button>
+      <figure
+          className="image-zoom-stage"
+          onClick={(event) => {
+            if (event.target === event.currentTarget) {
+              setActiveImage(null);
+            } else {
+              event.stopPropagation();
+            }
+          }}
+        >
+          <img src={activeImage.images[activeImage.index]} alt={activeImage.alt} />
+        </figure>
+      </div>
+      {activeImage.images.length > 1 && (
+        <>
+          <button
+            className="image-zoom-arrow is-previous"
+            type="button"
+            aria-label="Önceki ürün görseli"
+            onClick={(event) => {
+              event.stopPropagation();
+              changeImage('previous');
+            }}
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg>
+          </button>
+          <button
+            className="image-zoom-arrow is-next"
+            type="button"
+            aria-label="Sonraki ürün görseli"
+            onClick={(event) => {
+              event.stopPropagation();
+              changeImage('next');
+            }}
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6" /></svg>
+          </button>
+          <span className="image-zoom-count" aria-live="polite">
+            {String(activeImage.index + 1).padStart(2, '0')}
+            <i>/</i>
+            {String(activeImage.images.length).padStart(2, '0')}
+          </span>
+        </>
+      )}
+    </div>
+  );
 }

@@ -62,8 +62,16 @@ export default function Header({ headerRef }) {
   }, []);
 
   const brandName = content.header?.brandName || 'BSCO';
+  const publicNavLinks = Array.isArray(content.header?.navLinks)
+    ? content.header.navLinks.filter((link) => {
+      const path = String(link?.href || '').split(/[?#]/, 1)[0].replace(/\/+$/, '');
+      return !['/account', '/admin'].some(
+        (restrictedPath) => path === restrictedPath || path.startsWith(`${restrictedPath}/`)
+      );
+    })
+    : [];
   const navLinks = [
-    ...(Array.isArray(content.header?.navLinks) ? content.header.navLinks : []),
+    ...publicNavLinks,
     ...(isAuthenticated ? [{ label: 'Hesabım', href: '/account' }] : []),
   ];
 

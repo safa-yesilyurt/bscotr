@@ -16,7 +16,6 @@ export default function ProductCard({
   index,
   allProducts = [],
   suppressFavoriteToast = false,
-  hideDiscountBadgeOnMobile = false,
 }) {
   const [selectedSize, setSelectedSize] = useState(() =>
     getFirstAvailableSize(product.stock)
@@ -70,11 +69,7 @@ export default function ProductCard({
   }
 
   return (
-    <article
-      className={`product-card ${index % 3 === 1 ? 'product-card-offset' : ''}${
-        hideDiscountBadgeOnMobile ? ' product-card-hide-mobile-discount' : ''
-      }`}
-    >
+    <article className={`product-card ${index % 3 === 1 ? 'product-card-offset' : ''}`}>
       <div className="product-image">
         <img
           src={product.imageUrl || FALLBACK_IMAGE}
@@ -149,11 +144,15 @@ export default function ProductCard({
         <p>{product.description || 'Özel tasarım koleksiyon'}</p>
         <span className="price">
           {product.discountPrice && Number(product.discountPrice) < Number(product.price) ? (
-            <>
-              <span className="product-price-original">{formatCurrency(product.price)}</span>
-              <strong className="product-price-discount">{formatCurrency(product.discountPrice)}</strong>
-              <small className="product-discount-badge">%{product.discountPercent} indirim</small>
-            </>
+            <span className="product-price-row">
+              <span className="product-price-main">
+                <span className="product-price-original">{formatCurrency(product.price)}</span>
+                <strong className="product-price-discount">{formatCurrency(product.discountPrice)}</strong>
+              </span>
+              <small className="product-discount-badge">
+                %{product.discountPercent} indirim
+              </small>
+            </span>
           ) : formatCurrency(product.price)}
         </span>
         <div className="size-picker">

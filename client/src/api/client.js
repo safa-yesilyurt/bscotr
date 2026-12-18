@@ -61,7 +61,14 @@ export function getApiErrorMessage(status, path, authenticated = false) {
 }
 
 export async function apiRequest(path, options = {}) {
-  const { method = 'GET', body, auth = true, headers = {} } = options;
+  const {
+    method = 'GET',
+    body,
+    auth = true,
+    headers = {},
+    allowNotModified = false,
+    onResponse,
+  } = options;
   const requestHeaders = {
     Accept: 'application/json',
     ...headers,
@@ -87,6 +94,11 @@ export async function apiRequest(path, options = {}) {
     });
   } catch {
     throw new ApiError('Sunucuya bağlanılamadı. Backend servisinin çalıştığından emin olun.', 0);
+  }
+
+  onResponse?.(response);
+  if (response.status === 304 && allowNotModified) {
+    return { notModified: true };
   }
 
   if (response.status === 204) {

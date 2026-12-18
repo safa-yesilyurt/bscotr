@@ -36,7 +36,7 @@ public class NotificationController {
 	}
 
 	@PatchMapping("/{id}/read")
-	public NotificationResponse markRead(@AuthenticationPrincipal Jwt principal, @PathVariable UUID id) {
+	public NotificationResponse markRead(@AuthenticationPrincipal Jwt principal, @PathVariable("id") UUID id) {
 		var user = userService.findByEmail(principal.getSubject());
 		return notificationService.markRead(user, id);
 	}

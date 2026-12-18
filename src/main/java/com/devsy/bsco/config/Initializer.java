@@ -8,6 +8,7 @@ import com.devsy.bsco.repository.ProductRepository;
 import com.devsy.bsco.repository.SiteContentRepository;
 import com.devsy.bsco.repository.UserRepository;
 import com.devsy.bsco.service.MediaStorageService;
+import com.devsy.bsco.service.ProductService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.ApplicationArguments;
@@ -31,6 +32,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -45,10 +47,11 @@ public class Initializer implements ApplicationRunner {
 	private static final UUID PREVIOUS_HERO_IMAGE_ID = UUID.fromString("20000000-0000-4000-8000-000000000003");
 	private static final UUID HERO_IMAGE_ID = UUID.fromString("20000000-0000-4000-8000-000000000001");
 	private static final UUID ATELIER_IMAGE_ID = UUID.fromString("20000000-0000-4000-8000-000000000002");
-	private static final UUID ABOUT_IMAGE_ID = UUID.fromString("20000000-0000-4000-8000-000000000108");
+	private static final UUID ABOUT_IMAGE_ID = UUID.fromString("20000000-0000-4000-8000-000000000110");
 	private static final String ABOUT_IMAGE_EXTENSION = ".jpg";
-	private static final String PREVIOUS_ABOUT_IMAGE_URL =
-			"/media/20000000-0000-4000-8000-000000000108.png";
+	private static final List<String> PREVIOUS_ABOUT_IMAGE_URLS = List.of(
+			"/media/20000000-0000-4000-8000-000000000108.jpg",
+			"/media/20000000-0000-4000-8000-000000000108.png");
 	private static final List<Integer> RETIRED_PRODUCT_IMAGE_NUMBERS = List.of(105, 106, 107);
 	private static final List<DefaultFaq> DEFAULT_FAQ = List.of(
 			new DefaultFaq("Siparişimle ilgili destek için size nasıl ulaşabilirim?",
@@ -231,6 +234,7 @@ public class Initializer implements ApplicationRunner {
 		copyDefaultImages();
 		retireRemovedProducts();
 		seedDefaultProducts();
+		ensureProductSizeGuideImage();
 		seedHomepageContent();
 	}
 
@@ -239,6 +243,7 @@ public class Initializer implements ApplicationRunner {
 		filenames.add(imageFilename(HERO_IMAGE_ID));
 		filenames.add(imageFilename(ATELIER_IMAGE_ID));
 		filenames.add(imageFilename(ABOUT_IMAGE_ID, ABOUT_IMAGE_EXTENSION));
+		filenames.add(imageFilename(109));
 		for (DefaultProduct product : DEFAULT_PRODUCTS) {
 			filenames.add(imageFilename(product.imageId()));
 		}
@@ -284,6 +289,7 @@ public class Initializer implements ApplicationRunner {
 	private void seedDefaultProducts() {
 		for (DefaultProduct source : DEFAULT_PRODUCTS) {
 			String imageUrl = imageUrl(source.imageId());
+			List<String> images = List.of(imageUrl, ProductService.PRODUCT_SIZE_GUIDE_IMAGE);
 			var existing = productRepository.findByImageUrl(imageUrl);
 			if (existing.isPresent()) {
 				Product product = existing.get();
@@ -296,6 +302,10 @@ public class Initializer implements ApplicationRunner {
 					product.setDescription(source.description());
 					changed = true;
 				}
+				if (!product.getImages().equals(images)) {
+					product.setImages(images);
+					changed = true;
+				}
 				if (changed) {
 					productRepository.save(product);
 				}
@@ -306,13 +316,28 @@ public class Initializer implements ApplicationRunner {
 			product.setName(source.name());
 			product.setDescription(source.description());
 			product.setPrice(new BigDecimal(source.price()));
-			product.setImages(List.of(imageUrl));
+			product.setImages(images);
 			Map<String, Integer> stocks = new LinkedHashMap<>();
 			for (String size : SIZES) {
 				stocks.put(size, ThreadLocalRandom.current().nextInt(2, 9));
 			}
 			product.setSizesAndStocks(stocks);
 			productRepository.save(product);
+		}
+	}
+
+	private void ensureProductSizeGuideImage() {
+		for (Product product : productRepository.findAll()) {
+			LinkedHashSet<String> uniqueImages = new LinkedHashSet<>(product.getImages().stream()
+					.filter(image -> !image.equalsIgnoreCase(ProductService.PRODUCT_SIZE_GUIDE_IMAGE)
+							&& mediaStorageService.isStoredMediaUrl(image))
+					.toList());
+			uniqueImages.add(ProductService.PRODUCT_SIZE_GUIDE_IMAGE);
+			List<String> images = List.copyOf(uniqueImages);
+			if (!product.getImages().equals(images)) {
+				product.setImages(images);
+				productRepository.save(product);
+			}
 		}
 	}
 
@@ -378,7 +403,7 @@ public class Initializer implements ApplicationRunner {
 			return true;
 		}
 		if ("about".equals(section) && currentImage != null && currentImage.isTextual()
-				&& PREVIOUS_ABOUT_IMAGE_URL.equals(currentImage.asText())) {
+				&& PREVIOUS_ABOUT_IMAGE_URLS.contains(currentImage.asText())) {
 			sectionObject.put("imageUrl", imageUrl(imageId, extension));
 			return true;
 		}

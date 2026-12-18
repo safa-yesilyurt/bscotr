@@ -30,7 +30,7 @@ public class ReviewController {
 	private final UserService userService;
 
 	@GetMapping
-	public List<ReviewResponse> findByProduct(@PathVariable UUID productId) {
+	public List<ReviewResponse> findByProduct(@PathVariable("productId") UUID productId) {
 		return reviewService.findByProduct(productId);
 	}
 
@@ -39,7 +39,7 @@ public class ReviewController {
 	@SecurityRequirement(name = "bearerAuth")
 	public ReviewResponse create(
 			@AuthenticationPrincipal Jwt principal,
-			@PathVariable UUID productId,
+			@PathVariable("productId") UUID productId,
 			@Valid @RequestBody ReviewRequest request) {
 		return reviewService.create(userService.findByEmail(principal.getSubject()), productId, request);
 	}
@@ -49,7 +49,7 @@ public class ReviewController {
 	@SecurityRequirement(name = "bearerAuth")
 	public ResponseEntity<ReviewResponse> findMine(
 			@AuthenticationPrincipal Jwt principal,
-			@PathVariable UUID productId) {
+			@PathVariable("productId") UUID productId) {
 		var review = reviewService.findMine(userService.findByEmail(principal.getSubject()), productId);
 		if (review.isPresent()) {
 			return ResponseEntity.ok(review.get());
@@ -62,7 +62,7 @@ public class ReviewController {
 	@SecurityRequirement(name = "bearerAuth")
 	public ReviewResponse updateMine(
 			@AuthenticationPrincipal Jwt principal,
-			@PathVariable UUID productId,
+			@PathVariable("productId") UUID productId,
 			@Valid @RequestBody ReviewRequest request) {
 		return reviewService.update(userService.findByEmail(principal.getSubject()), productId, request);
 	}

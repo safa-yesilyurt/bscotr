@@ -33,7 +33,7 @@ public class FavoriteController {
 	}
 
 	@PostMapping("/{productId}")
-	public FavoriteResponse toggle(@AuthenticationPrincipal Jwt principal, @PathVariable UUID productId) {
+	public FavoriteResponse toggle(@AuthenticationPrincipal Jwt principal, @PathVariable("productId") UUID productId) {
 		boolean favorited = favoriteService.toggle(userService.findByEmail(principal.getSubject()), productId);
 		return new FavoriteResponse(favorited);
 	}

@@ -50,7 +50,7 @@ public class AuthController {
 	}
 
 	@GetMapping("/password-reset/validate")
-	public ResponseEntity<Void> validatePasswordReset(@RequestParam String token) {
+	public ResponseEntity<Void> validatePasswordReset(@RequestParam("token") String token) {
 		authService.validatePasswordReset(token);
 		return ResponseEntity.noContent().build();
 	}

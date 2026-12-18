@@ -31,20 +31,59 @@ export default function ProductPage() {
   const [comments, setComments] = useState(null);
   const [commentsError, setCommentsError] = useState('');
   const [reviewsOpened, setReviewsOpened] = useState(false);
+  const [activeImageIndex, setActiveImageIndex] = useState(0);
+  const [galleryDirection, setGalleryDirection] = useState('next');
   const commentsRef = useRef(null);
+  const galleryTouchStartX = useRef(null);
+
+  const productImages = product?.images?.length
+    ? product.images
+    : product?.imageUrl
+      ? [product.imageUrl]
+      : [];
+  const hasReviews = Number(product?.reviewCount || 0) > 0;
+  const activeImage = productImages[activeImageIndex] || productImages[0];
+
+  function changeGalleryImage(direction) {
+    setGalleryDirection(direction);
+    setActiveImageIndex((index) => (
+      direction === 'next'
+        ? (index + 1) % productImages.length
+        : (index - 1 + productImages.length) % productImages.length
+    ));
+  }
+
+  function scrollToReviews() {
+    window.requestAnimationFrame(() => {
+      commentsRef.current?.scrollIntoView({
+        behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+        block: 'start',
+      });
+    });
+  }
+
+  function openReviewsAndScroll() {
+    setReviewsOpened(true);
+    scrollToReviews();
+  }
+
+  useEffect(() => {
+    setActiveImageIndex(0);
+  }, [product?.id]);
 
   useLayoutEffect(() => {
     if (!product || !location.state?.openReviews || !commentsRef.current) return;
     setReviewsOpened(true);
-    const previousScrollBehavior = document.documentElement.style.scrollBehavior;
-    document.documentElement.style.scrollBehavior = 'auto';
-    const top = commentsRef.current.getBoundingClientRect().top + window.scrollY - 18;
-    window.scrollTo(0, top);
-    document.documentElement.style.scrollBehavior = previousScrollBehavior;
+    const frame = window.requestAnimationFrame(() => {
+      commentsRef.current?.scrollIntoView({
+        behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+        block: 'start',
+      });
+    });
+    return () => window.cancelAnimationFrame(frame);
   }, [location.state, product?.id]);
 
   useEffect(() => {
-    if (initialData?.productError) return undefined;
     let cancelled = false;
     if (!initialProduct) setProduct(null);
     setLoadError('');
@@ -55,18 +94,38 @@ export default function ProductPage() {
     getProducts()
       .then(async (products) => {
         if (cancelled) return;
-        const matchingProduct = products.find(
-          (item) => getProductSlug(item, products) === slug
-        );
-        const legacyId = productId
-          ? products.find((item) => item.id.toLowerCase().startsWith(productId.toLowerCase()))?.id
-          : null;
-        const resolvedId = matchingProduct?.id || legacyId;
-        if (!resolvedId) {
+        const findMatchingProduct = (items) => {
+          const matchingProduct = items.find(
+            (item) => getProductSlug(item, items) === slug
+          );
+          const legacyProduct = productId
+            ? items.find((item) => item.id.toLowerCase().startsWith(productId.toLowerCase()))
+            : null;
+          return matchingProduct || legacyProduct || null;
+        };
+        let matchingProduct = findMatchingProduct(products);
+        if (!matchingProduct) {
+          products = await getProducts({ refresh: true });
+          matchingProduct = findMatchingProduct(products);
+        }
+        if (!matchingProduct) {
           setLoadError('Ürün bulunamadı.');
           return;
         }
-        const loadedProduct = await getProduct(resolvedId);
+
+        let loadedProduct;
+        try {
+          loadedProduct = await getProduct(matchingProduct.id);
+        } catch (error) {
+          if (error.status !== 404) throw error;
+          products = await getProducts({ refresh: true });
+          matchingProduct = findMatchingProduct(products);
+          if (!matchingProduct) {
+            setLoadError('Ürün bulunamadı.');
+            return;
+          }
+          loadedProduct = matchingProduct;
+        }
         if (cancelled) return;
         setProduct(loadedProduct);
         setSelectedSize(getFirstAvailableSize(loadedProduct.stock));
@@ -84,7 +143,7 @@ export default function ProductPage() {
   }, [initialData?.productError, location.state, productId, slug, navigate]);
 
   useEffect(() => {
-    if (!product?.id || !reviewsOpened) return undefined;
+    if (!product?.id || !reviewsOpened || !hasReviews) return undefined;
     let cancelled = false;
     setComments(null);
     setCommentsError('');
@@ -98,7 +157,7 @@ export default function ProductPage() {
         }
       });
     return () => { cancelled = true; };
-  }, [product?.id, reviewsOpened]);
+  }, [hasReviews, product?.id, reviewsOpened]);
 
   const description = useMemo(() => {
     const text = product
@@ -214,55 +273,87 @@ export default function ProductPage() {
       </nav>
 
       <div className="product-detail-scroll">
-        <section className="product-detail">
+        <section className={`product-detail${productImages.length > 1 ? ' has-gallery' : ''}`}>
           <div className="product-detail-visual-column">
-            <div className="product-detail-image">
+            <div
+              className="product-detail-image"
+              role="group"
+              aria-label="Ürün görselleri"
+              onTouchStart={(event) => {
+                galleryTouchStartX.current = event.touches[0]?.clientX ?? null;
+              }}
+              onTouchEnd={(event) => {
+                const startX = galleryTouchStartX.current;
+                const endX = event.changedTouches[0]?.clientX;
+                galleryTouchStartX.current = null;
+                if (productImages.length < 2 || startX === null || endX === undefined || Math.abs(endX - startX) < 40) return;
+                changeGalleryImage(endX < startX ? 'next' : 'previous');
+              }}
+            >
               <img
-                src={product.imageUrl || FALLBACK_IMAGE}
+                key={`${product.id}-${activeImageIndex}-${activeImage}`}
+                className={`product-gallery-slide is-${galleryDirection}`}
+                src={resolveMediaUrl(activeImage) || FALLBACK_IMAGE}
                 alt={`${product.name} - BS Collection ürün görseli`}
                 fetchpriority="high"
                 onError={(event) => {
                   if (event.currentTarget.src !== FALLBACK_IMAGE) event.currentTarget.src = FALLBACK_IMAGE;
                 }}
               />
+              {productImages.length > 1 && (
+                <>
+                  <button
+                    className="product-gallery-arrow is-previous"
+                    type="button"
+                    aria-label="Önceki ürün görseli"
+                    onClick={() => changeGalleryImage('previous')}
+                  >
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg>
+                  </button>
+                  <button
+                    className="product-gallery-arrow is-next"
+                    type="button"
+                    aria-label="Sonraki ürün görseli"
+                    onClick={() => changeGalleryImage('next')}
+                  >
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6" /></svg>
+                  </button>
+                </>
+              )}
             </div>
-            <section
-              id="product-detail-reviews"
-              className={`product-detail-reviews${reviewsOpened ? ' is-open' : ''}`}
-              ref={commentsRef}
-              aria-label="Müşteri yorumları"
-            >
-                <div className="product-rating-summary product-detail-reviews-heading" aria-label={`${reviewCount} değerlendirme`}>
-                  <span>Değerlendirmeler</span>
-                  <span className="product-rating-count">({reviewCount})</span>
-                </div>
-                <div className="product-detail-reviews-content">
-                  {!reviewsOpened ? (
-                    <p className="muted-copy">Yorumları görüntülemek için yıldızlara dokunun.</p>
-                  ) : commentsError ? (
-                    <p className="feedback-msg error" role="alert">{commentsError}</p>
-                  ) : comments === null ? (
-                    <p className="muted-copy">Yorumlar yükleniyor...</p>
-                  ) : comments.length === 0 ? (
-                    <p className="muted-copy">Bu tasarım için henüz yorum yapılmamış.</p>
-                  ) : (
-                    <ul className="product-detail-reviews-list">
-                      {comments.map((comment) => (
-                        <li key={comment.id} className="product-detail-review">
-                          <div className="comment-head">
-                            <strong>{comment.author}</strong>
-                            <span className="comment-stars" aria-label={`${comment.rating} yıldız`}>
-                              {'★'.repeat(Number(comment.rating || 0))}
-                              {'☆'.repeat(Math.max(0, 5 - Number(comment.rating || 0)))}
-                            </span>
-                          </div>
-                          <p>{comment.text}</p>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </div>
-            </section>
+            {productImages.length > 1 && (
+              <div className="product-gallery-navigation">
+                <span className="product-gallery-count" aria-live="polite">
+                  <strong>{String(activeImageIndex + 1).padStart(2, '0')}</strong>
+                  <i aria-hidden="true">/</i>
+                  <span>{String(productImages.length).padStart(2, '0')}</span>
+                </span>
+                <span className="product-gallery-progress" aria-hidden="true">
+                  <i style={{ width: `${((activeImageIndex + 1) / productImages.length) * 100}%` }} />
+                </span>
+                <span className="product-gallery-navigation-label">GÖRSELLER</span>
+              </div>
+            )}
+            {productImages.length > 1 && (
+              <div className="product-gallery-thumbnails" role="group" aria-label="Ürün görseli seç">
+                {productImages.map((image, index) => (
+                  <button
+                    className={`product-gallery-thumbnail${index === activeImageIndex ? ' is-active' : ''}`}
+                    key={`${image}-${index}`}
+                    type="button"
+                    aria-label={`${index + 1}. görseli göster`}
+                    aria-pressed={index === activeImageIndex}
+                    onClick={() => {
+                      setGalleryDirection(index > activeImageIndex ? 'next' : 'previous');
+                      setActiveImageIndex(index);
+                    }}
+                  >
+                    <img src={resolveMediaUrl(image)} alt="" loading="lazy" />
+                    <span>{String(index + 1).padStart(2, '0')}</span>
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
           <div className="product-detail-copy">
           <p className="eyebrow">BS Collection / BSCO</p>
@@ -272,9 +363,7 @@ export default function ProductPage() {
             type="button"
             aria-expanded={reviewsOpened}
             aria-controls="product-detail-reviews"
-            onClick={() => {
-              setReviewsOpened(true);
-            }}
+            onClick={openReviewsAndScroll}
           >
             <span className="product-rating-stars" aria-hidden="true">
               {averageRating > 0 ? '★'.repeat(Math.round(averageRating)) : '☆☆☆☆☆'}
@@ -294,38 +383,41 @@ export default function ProductPage() {
 
           <div className="product-detail-sizes">
             <span>Beden seçin</span>
-            {availableSizes.length ? (
-              <>
-                <div className="size-options" role="group" aria-label={`${product.name} beden seçimi`}>
-                  {availableSizes.map((size) => (
-                    <button
-                      key={size}
-                      type="button"
-                      className={`size-option${selectedSize === size ? ' selected' : ''}`}
-                      aria-pressed={selectedSize === size}
-                      onClick={() => setSelectedSize(size)}
-                    >
-                      {size}
-                    </button>
-                  ))}
-                </div>
-                <select
-                  className="product-detail-mobile-size-select"
-                  aria-label={`${product.name} beden seçimi`}
-                  value={selectedSize}
-                  onChange={(event) => setSelectedSize(event.target.value)}
-                >
-                  {SIZES.map((size) => {
-                    const outOfStock = Number(product.stock?.[size] || 0) <= 0;
-                    return (
-                      <option key={size} value={size} disabled={outOfStock}>
-                        {size} Beden
-                      </option>
-                    );
-                  })}
-                </select>
-              </>
-            ) : <p className="muted-copy">Bu ürün şu anda stokta bulunmuyor.</p>}
+            <div className="size-options" role="group" aria-label={`${product.name} beden seçimi`}>
+              {SIZES.map((size) => {
+                const outOfStock = Number(product.stock?.[size] || 0) <= 0;
+                return (
+                  <button
+                    key={size}
+                    type="button"
+                    disabled={outOfStock}
+                    className={`size-option${selectedSize === size ? ' selected' : ''}${
+                      outOfStock ? ' is-disabled' : ''
+                    }`}
+                    aria-pressed={selectedSize === size}
+                    onClick={() => setSelectedSize(size)}
+                  >
+                    {size}
+                  </button>
+                );
+              })}
+            </div>
+            <select
+              className="product-detail-mobile-size-select"
+              aria-label={`${product.name} beden seçimi`}
+              value={selectedSize}
+              onChange={(event) => setSelectedSize(event.target.value)}
+            >
+              {SIZES.map((size) => {
+                const outOfStock = Number(product.stock?.[size] || 0) <= 0;
+                return (
+                  <option key={size} value={size} disabled={outOfStock}>
+                    {size} Beden
+                  </option>
+                );
+              })}
+            </select>
+            {!availableSizes.length && <p className="muted-copy">Bu ürün şu anda stokta bulunmuyor.</p>}
           </div>
 
           <div className="product-detail-actions">
@@ -344,6 +436,48 @@ export default function ProductPage() {
               </svg>
             </Link>
           </div>
+          </div>
+        </section>
+        <section
+          id="product-detail-reviews"
+          className={`product-detail-reviews${reviewsOpened ? ' is-open' : ''}`}
+          ref={commentsRef}
+          aria-labelledby="product-detail-reviews-heading"
+        >
+          <h2 id="product-detail-reviews-heading" className="product-detail-reviews-label">Değerlendirmeler</h2>
+          <div className="product-detail-reviews-content">
+            {!hasReviews || (reviewsOpened && comments?.length === 0) ? (
+              <p className="muted-copy">Bu tasarım için henüz yorum yapılmamış.</p>
+            ) : !reviewsOpened ? (
+              <button
+                className="muted-copy product-detail-reviews-open-trigger"
+                type="button"
+                onClick={openReviewsAndScroll}
+              >
+                Yorumları görüntülemek için tıklayın.
+              </button>
+            ) : commentsError ? (
+              <p className="feedback-msg error" role="alert">{commentsError}</p>
+            ) : comments === null ? (
+              <p className="muted-copy">Yorumlar yükleniyor...</p>
+            ) : comments.length === 0 ? (
+              <p className="muted-copy">Bu tasarım için henüz yorum yapılmamış.</p>
+            ) : (
+              <ul className="product-detail-reviews-list">
+                {comments.map((comment) => (
+                  <li key={comment.id} className="product-detail-review">
+                    <div className="comment-head">
+                      <strong>{comment.author}</strong>
+                      <span className="comment-stars" aria-label={`${comment.rating} yıldız`}>
+                        {'★'.repeat(Number(comment.rating || 0))}
+                        {'☆'.repeat(Math.max(0, 5 - Number(comment.rating || 0)))}
+                      </span>
+                    </div>
+                    <p>{comment.text}</p>
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
         </section>
       </div>

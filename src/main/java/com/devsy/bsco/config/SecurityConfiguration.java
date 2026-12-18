@@ -134,8 +134,8 @@ public class SecurityConfiguration {
 			configuration.setAllowedOriginPatterns(List.of("http://localhost:*", "http://127.0.0.1:*"));
 		}
 		configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
-		configuration.setAllowedHeaders(List.of("Authorization", "Content-Type"));
-		configuration.setExposedHeaders(List.of("Location"));
+		configuration.setAllowedHeaders(List.of("Authorization", "Content-Type", "If-None-Match"));
+		configuration.setExposedHeaders(List.of("Location", "ETag"));
 		configuration.setAllowCredentials(false);
 		UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
 		source.registerCorsConfiguration("/**", configuration);

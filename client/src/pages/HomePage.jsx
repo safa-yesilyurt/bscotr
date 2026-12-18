@@ -154,7 +154,6 @@ export default function HomePage() {
                 product={product}
                 index={index}
                 allProducts={allProducts}
-                hideDiscountBadgeOnMobile
               />
             ))}
           </div>
