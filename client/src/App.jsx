@@ -318,6 +318,28 @@ export default function App({ initialData } = {}) {
     if (typeof window === 'undefined') return false;
     return window.sessionStorage.getItem('bsco-intro-seen') !== 'true';
   });
+  const pendingSessionNotificationsRef = useRef([]);
+
+  useIsomorphicLayoutEffect(() => {
+    if (!showIntro) {
+      pendingSessionNotificationsRef.current.forEach((detail) => {
+        window.dispatchEvent(new CustomEvent('bsco-live-notification', { detail }));
+      });
+      pendingSessionNotificationsRef.current = [];
+      return undefined;
+    }
+
+    function deferSessionExpiration(event) {
+      if (event.detail?.variant !== 'session-expired-toast') return;
+      event.stopImmediatePropagation();
+      pendingSessionNotificationsRef.current.push(event.detail);
+    }
+
+    window.addEventListener('bsco-live-notification', deferSessionExpiration, true);
+    return () => {
+      window.removeEventListener('bsco-live-notification', deferSessionExpiration, true);
+    };
+  }, [showIntro]);
 
   const completeIntro = () => {
     window.sessionStorage.setItem('bsco-intro-seen', 'true');
