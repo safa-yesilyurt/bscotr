@@ -2,12 +2,10 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { resolveMediaUrl } from '../api/client';
 import { useSiteContent } from '../context/SiteContentContext';
-import { HERO_IMAGE } from '../utils/format';
 
 export default function AboutPage() {
   const [activeFaqIndex, setActiveFaqIndex] = useState(0);
   const { content } = useSiteContent();
-  const hero = content.hero || {};
   const about = content.about || {};
   const faqItems = content.faq?.items || [];
 
@@ -20,14 +18,16 @@ export default function AboutPage() {
           <p className="about-lead">{about.lead}</p>
           <p className="about-founded">{about.description}</p>
         </div>
-        <div className="about-image" data-no-image-zoom>
-          <img
-            src={resolveMediaUrl(about.imageUrl || hero.imageUrl || HERO_IMAGE)}
-            alt={about.imageAlt || 'BSCO özel tasarım abiye koleksiyonu'}
-            loading="eager"
-          />
-          {about.imageLabelPrefix && <span>{about.imageLabelPrefix}</span>}
-        </div>
+        {about.imageUrl && (
+          <div className="about-image" data-no-image-zoom>
+            <img
+              src={resolveMediaUrl(about.imageUrl)}
+              alt={about.imageAlt || 'BSCO özel tasarım abiye koleksiyonu'}
+              loading="eager"
+            />
+            {about.imageLabelPrefix && <span>{about.imageLabelPrefix}</span>}
+          </div>
+        )}
       </section>
 
       <section className="about-faq section-pad" id="sikca-sorulan-sorular" aria-labelledby="about-faq-title">

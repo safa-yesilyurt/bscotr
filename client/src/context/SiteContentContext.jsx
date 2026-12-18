@@ -56,7 +56,7 @@ export const DEFAULT_SITE_CONTENT = {
     description: 'BS Collection özel günler için abiye ve gece elbisesi tasarımları sunar. Koleksiyonda nişan elbiseleri ve balık kesim modeller yer alır. Tasarımları inceleyerek size uygun modeli ve bedeni keşfedin.',
   },
   about: {
-    imageUrl: '',
+    imageUrl: '/media/20000000-0000-4000-8000-000000000108.jpg',
     imageAlt: 'BSCO özel tasarım abiye koleksiyonu',
     imageLabelPrefix: 'BS COLLECTION / 2027',
     eyebrow: 'Hakkımızda / BS Collection',

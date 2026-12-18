@@ -483,11 +483,11 @@ export default function SiteContentEditorTab() {
 
         {activeSection === 'about' && (
           <div className="cms-stack">
-            <CmsCard title="Hakkımızda Görseli" description="Sayfanın giriş bölümünde gösterilen marka görseli. Boş bırakılırsa ana sayfa görseli kullanılır.">
+            <CmsCard title="Hakkımızda Görseli" description="Sayfanın giriş bölümünde gösterilen marka görseli. Boş bırakılırsa görsel gösterilmez.">
               <CmsMediaPicker
                 label="Hakkımızda Fotoğrafı"
                 hint="JPG, PNG veya WEBP"
-                imageUrl={draft.about?.imageUrl || draft.hero?.imageUrl}
+                imageUrl={draft.about?.imageUrl}
                 uploading={uploadingField === 'about.imageUrl'}
                 onUpload={(file) => handleImageUpload('about', 'imageUrl', file)}
               />
