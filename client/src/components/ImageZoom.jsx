@@ -283,31 +283,35 @@ export default function ImageZoom() {
         >
           <img src={activeImage.images[activeImage.index]} alt={activeImage.alt} />
         </figure>
+        {activeImage.images.length > 1 && (
+          <>
+            <button
+              className="image-zoom-arrow is-previous"
+              type="button"
+              aria-label="Önceki ürün görseli"
+              onClick={(event) => {
+                event.stopPropagation();
+                changeImage('previous');
+              }}
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg>
+            </button>
+            <button
+              className="image-zoom-arrow is-next"
+              type="button"
+              aria-label="Sonraki ürün görseli"
+              onClick={(event) => {
+                event.stopPropagation();
+                changeImage('next');
+              }}
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6" /></svg>
+            </button>
+          </>
+        )}
       </div>
       {activeImage.images.length > 1 && (
         <>
-          <button
-            className="image-zoom-arrow is-previous"
-            type="button"
-            aria-label="Önceki ürün görseli"
-            onClick={(event) => {
-              event.stopPropagation();
-              changeImage('previous');
-            }}
-          >
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg>
-          </button>
-          <button
-            className="image-zoom-arrow is-next"
-            type="button"
-            aria-label="Sonraki ürün görseli"
-            onClick={(event) => {
-              event.stopPropagation();
-              changeImage('next');
-            }}
-          >
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6" /></svg>
-          </button>
           <span className="image-zoom-count" aria-live="polite">
             {String(activeImage.index + 1).padStart(2, '0')}
             <i>/</i>
