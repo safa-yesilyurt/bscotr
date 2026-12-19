@@ -7,6 +7,8 @@ export default function ImageZoom() {
   useEffect(() => {
     const zoomedImages = new Set();
     const overlayPointers = new Map();
+    const productPointers = new Map();
+    let suppressProductImageClick = false;
 
     const openImage = (image) => {
       if (!image || image.closest('[data-no-image-zoom]')) return;
@@ -27,6 +29,7 @@ export default function ImageZoom() {
 
     const openImageOnClick = (event) => {
       if (event.button !== 0 || event.target.closest('button')) return;
+      if (suppressProductImageClick) return;
       const target = event.target;
       if (target.closest('.image-zoom-overlay')) return;
       const image = target.closest('img')
@@ -40,6 +43,20 @@ export default function ImageZoom() {
     };
 
     const closeOnEscape = (event) => {
+      if (
+        event.ctrlKey
+        || event.metaKey
+        || event.altKey
+      ) {
+        if (
+          ['+', '=', '-', '0', 'Add', 'Subtract'].includes(event.key)
+          || (event.key === '+' || event.key === '=')
+        ) {
+          event.preventDefault();
+          event.stopPropagation();
+          return;
+        }
+      }
       if (event.key === 'Escape') {
         zoomedImages.forEach((img) => {
           if (img.closest('.image-zoom-overlay')) resetImageZoom(img);
@@ -128,13 +145,46 @@ export default function ImageZoom() {
     };
 
     const zoomImageInPlace = (event) => {
-      if (!event.ctrlKey) return;
       const hoveredElement = document.elementFromPoint(event.clientX, event.clientY);
-      if (hoveredElement?.closest?.('button')) return;
       const img = hoveredElement?.closest?.('img');
-      if (!img || img.closest('[data-no-image-zoom]')) return;
-      if (window.matchMedia('(max-width: 700px)').matches
-        && !img.closest('.image-zoom-overlay')) return;
+      if (img?.closest('.product-detail-image')) {
+        event.preventDefault();
+        event.stopPropagation();
+        const zoomState = imageZoomStatesRef.current.get(img) || {
+          scale: 1,
+          x: 0,
+          y: 0,
+          drag: null,
+        };
+        zoomState.scale = Math.min(4, Math.max(1,
+          zoomState.scale * Math.exp(-event.deltaY * 0.002)));
+        if (zoomState.scale === 1) {
+          zoomState.x = 0;
+          zoomState.y = 0;
+          img.style.translate = '';
+          img.style.scale = '';
+          img.style.transformOrigin = '';
+          img.classList.remove('image-in-place-zoom', 'image-in-place-zoomed');
+          imageZoomStatesRef.current.delete(img);
+          zoomedImages.delete(img);
+        } else {
+          const content = getImageContentBounds(img);
+          const pan = clampPan(img, zoomState.scale, zoomState.x, zoomState.y);
+          zoomState.x = pan.x;
+          zoomState.y = pan.y;
+          img.style.transformOrigin = `${content.x + content.width / 2}px ${content.y + content.height / 2}px`;
+          img.style.translate = `${pan.x}px ${pan.y}px`;
+          img.style.scale = String(zoomState.scale);
+          img.classList.add('image-in-place-zoom', 'image-in-place-zoomed');
+          imageZoomStatesRef.current.set(img, zoomState);
+          zoomedImages.add(img);
+        }
+        return;
+      }
+      if (!img?.closest('.image-zoom-stage')) {
+        if (event.ctrlKey || event.metaKey) event.preventDefault();
+        return;
+      }
       event.preventDefault();
       const zoomState = imageZoomStatesRef.current.get(img) || {
         scale: 1,
@@ -142,32 +192,9 @@ export default function ImageZoom() {
         y: 0,
         drag: null,
       };
-      const nextScale = Math.min(4, Math.max(1, zoomState.scale * Math.exp(-event.deltaY * 0.002)));
-      zoomState.scale = nextScale;
-      if (nextScale === 1) {
-        zoomState.x = 0;
-        zoomState.y = 0;
-        img.style.translate = '';
-        img.style.scale = '';
-        img.style.transformOrigin = '';
-        img.classList.remove('image-in-place-zoomed');
-      } else {
-        const content = getImageContentBounds(img);
-        const pan = clampPan(img, nextScale, zoomState.x, zoomState.y);
-        zoomState.x = pan.x;
-        zoomState.y = pan.y;
-        img.style.transformOrigin = `${content.x + content.width / 2}px ${content.y + content.height / 2}px`;
-        img.style.translate = `${pan.x}px ${pan.y}px`;
-        img.style.scale = String(nextScale);
-        img.classList.add('image-in-place-zoomed');
-      }
-      imageZoomStatesRef.current.set(img, zoomState);
-      if (nextScale > 1) {
-        zoomedImages.add(img);
-        img.classList.add('image-in-place-zoom');
-      } else {
-        zoomedImages.delete(img);
-      }
+      zoomState.scale = Math.min(4, Math.max(1,
+        zoomState.scale * Math.exp(-event.deltaY * 0.002)));
+      updateOverlayZoom(img, zoomState);
     };
 
     const updateOverlayZoom = (img, zoomState) => {
@@ -303,14 +330,89 @@ export default function ImageZoom() {
       zoomedImages.forEach(resetImageZoom);
     };
 
+    const startProductPinch = (event) => {
+      if (event.pointerType !== 'touch') return;
+      const img = event.target.closest?.('.product-detail-image img');
+      if (!img) return;
+      const zoomState = imageZoomStatesRef.current.get(img) || {
+        scale: 1,
+        x: 0,
+        y: 0,
+        drag: null,
+      };
+      const pointers = [...productPointers.values()].filter((pointer) => pointer.img === img);
+      pointers.push({ img, x: event.clientX, y: event.clientY });
+      productPointers.set(event.pointerId, pointers[pointers.length - 1]);
+      img.setPointerCapture(event.pointerId);
+      if (pointers.length >= 2) {
+        const [first, second] = pointers;
+        zoomState.pinch = {
+          startDistance: Math.hypot(second.x - first.x, second.y - first.y),
+          startScale: zoomState.scale,
+        };
+        imageZoomStatesRef.current.set(img, zoomState);
+        event.preventDefault();
+      }
+    };
+
+    const moveProductPinch = (event) => {
+      const pointer = productPointers.get(event.pointerId);
+      if (!pointer) return;
+      pointer.x = event.clientX;
+      pointer.y = event.clientY;
+      const { img } = pointer;
+      const pointers = [...productPointers.values()].filter((item) => item.img === img);
+      if (pointers.length < 2) return;
+      const zoomState = imageZoomStatesRef.current.get(img);
+      if (!zoomState?.pinch) return;
+      const [first, second] = pointers;
+      const distance = Math.hypot(second.x - first.x, second.y - first.y);
+      zoomState.scale = Math.min(4, Math.max(1,
+        zoomState.pinch.startScale * distance / Math.max(1, zoomState.pinch.startDistance)));
+      if (zoomState.scale <= 1) {
+        zoomState.x = 0;
+        zoomState.y = 0;
+        img.style.translate = '';
+        img.style.scale = '';
+        img.style.transformOrigin = '';
+        img.classList.remove('image-in-place-zoom', 'image-in-place-zoomed');
+        imageZoomStatesRef.current.delete(img);
+        zoomedImages.delete(img);
+      } else {
+        const content = getImageContentBounds(img);
+        zoomState.x = 0;
+        zoomState.y = 0;
+        img.style.transformOrigin = `${content.x + content.width / 2}px ${content.y + content.height / 2}px`;
+        img.style.translate = '0px 0px';
+        img.style.scale = String(zoomState.scale);
+        img.classList.add('image-in-place-zoom', 'image-in-place-zoomed');
+        imageZoomStatesRef.current.set(img, zoomState);
+        zoomedImages.add(img);
+      }
+      event.preventDefault();
+    };
+
+    const endProductPinch = (event) => {
+      const pointer = productPointers.get(event.pointerId);
+      if (!pointer) return;
+      const { img } = pointer;
+      productPointers.delete(event.pointerId);
+      const zoomState = imageZoomStatesRef.current.get(img);
+      if (zoomState) zoomState.pinch = null;
+      if (zoomState?.scale === 1) imageZoomStatesRef.current.delete(img);
+    };
+
     const startImagePan = (event) => {
       const img = event.target.closest?.('img');
-      if (event.pointerType === 'touch' && img?.closest('.image-zoom-stage')) return;
-      if (event.pointerType === 'touch'
-        && window.matchMedia('(max-width: 700px)').matches
-        && !img?.closest('.image-zoom-overlay')) return;
-      const zoomState = img && imageZoomStatesRef.current.get(img);
-      if (!zoomState || zoomState.scale <= 1 || event.button !== 0) return;
+      if (!img) return;
+      if (img.closest('.image-zoom-stage')) {
+        if (event.button !== 0) return;
+      } else if (!img.closest('.product-detail-image')) {
+        return;
+      }
+      const zoomState = imageZoomStatesRef.current.get(img);
+      if (!zoomState || zoomState.scale <= 1) return;
+      if (event.pointerType === 'touch' && productPointers.size >= 2) return;
       zoomState.drag = {
         pointerId: event.pointerId,
         startX: event.clientX,
@@ -318,7 +420,9 @@ export default function ImageZoom() {
         offsetX: zoomState.x,
         offsetY: zoomState.y,
       };
+      suppressProductImageClick = true;
       img.setPointerCapture(event.pointerId);
+      event.preventDefault();
     };
 
     const moveImagePan = (event) => {
@@ -326,22 +430,26 @@ export default function ImageZoom() {
       const zoomState = img && imageZoomStatesRef.current.get(img);
       const drag = zoomState?.drag;
       if (!drag || drag.pointerId !== event.pointerId) return;
-      const deltaX = event.clientX - drag.startX;
-      const deltaY = event.clientY - drag.startY;
-      const pan = clampPan(img, zoomState.scale, drag.offsetX + deltaX, drag.offsetY + deltaY);
+      if (event.pointerType === 'touch' && productPointers.size >= 2) return;
+      const pan = clampPan(
+        img,
+        zoomState.scale,
+        drag.offsetX + event.clientX - drag.startX,
+        drag.offsetY + event.clientY - drag.startY,
+      );
       zoomState.x = pan.x;
       zoomState.y = pan.y;
-      img.style.translate = `${zoomState.x}px ${zoomState.y}px`;
+      img.style.translate = `${pan.x}px ${pan.y}px`;
       event.preventDefault();
     };
 
     const endImagePan = (event) => {
       const img = event.target.closest?.('img');
       const zoomState = img && imageZoomStatesRef.current.get(img);
-      if (!zoomState?.drag || zoomState.drag.pointerId !== event.pointerId) return;
-      zoomState.drag = null;
-      const hoveredElement = document.elementFromPoint(event.clientX, event.clientY);
-      if (!hoveredElement || !img.parentElement?.contains(hoveredElement)) resetImageZoom(img);
+      if (zoomState?.drag?.pointerId === event.pointerId) zoomState.drag = null;
+      window.setTimeout(() => {
+        suppressProductImageClick = false;
+      }, 0);
     };
 
     document.addEventListener('click', openImageOnClick, true);
@@ -349,28 +457,47 @@ export default function ImageZoom() {
     document.addEventListener('wheel', zoomImageInPlace, { capture: true, passive: false });
     document.addEventListener('pointerdown', resetZoomOnOutsidePress, true);
     window.addEventListener('scroll', resetZoomOnPageScroll, { passive: true });
-    document.addEventListener('pointerdown', startImagePan, true);
-    document.addEventListener('pointermove', moveImagePan, true);
-    document.addEventListener('pointerup', endImagePan, true);
-    document.addEventListener('pointercancel', endImagePan, true);
     document.addEventListener('pointerdown', startOverlayZoom, true);
     document.addEventListener('pointermove', moveOverlayZoom, true);
     document.addEventListener('pointerup', endOverlayZoom, true);
     document.addEventListener('pointercancel', endOverlayZoom, true);
+    document.addEventListener('pointerdown', startProductPinch, true);
+    document.addEventListener('pointermove', moveProductPinch, true);
+    document.addEventListener('pointerup', endProductPinch, true);
+    document.addEventListener('pointercancel', endProductPinch, true);
+    document.addEventListener('pointerdown', startImagePan, true);
+    document.addEventListener('pointermove', moveImagePan, true);
+    document.addEventListener('pointerup', endImagePan, true);
+    document.addEventListener('pointercancel', endImagePan, true);
+    const preventSafariGestureZoom = (event) => {
+      if (!event.target.closest?.('.image-zoom-overlay')) {
+        event.preventDefault();
+      }
+    };
+    document.addEventListener('gesturestart', preventSafariGestureZoom, { passive: false });
+    document.addEventListener('gesturechange', preventSafariGestureZoom, { passive: false });
+    document.addEventListener('gestureend', preventSafariGestureZoom, { passive: false });
     return () => {
       document.removeEventListener('click', openImageOnClick, true);
       document.removeEventListener('keydown', closeOnEscape);
       document.removeEventListener('wheel', zoomImageInPlace, true);
       document.removeEventListener('pointerdown', resetZoomOnOutsidePress, true);
       window.removeEventListener('scroll', resetZoomOnPageScroll);
-      document.removeEventListener('pointerdown', startImagePan, true);
-      document.removeEventListener('pointermove', moveImagePan, true);
-      document.removeEventListener('pointerup', endImagePan, true);
-      document.removeEventListener('pointercancel', endImagePan, true);
       document.removeEventListener('pointerdown', startOverlayZoom, true);
       document.removeEventListener('pointermove', moveOverlayZoom, true);
       document.removeEventListener('pointerup', endOverlayZoom, true);
       document.removeEventListener('pointercancel', endOverlayZoom, true);
+      document.removeEventListener('pointerdown', startProductPinch, true);
+      document.removeEventListener('pointermove', moveProductPinch, true);
+      document.removeEventListener('pointerup', endProductPinch, true);
+      document.removeEventListener('pointercancel', endProductPinch, true);
+      document.removeEventListener('pointerdown', startImagePan, true);
+      document.removeEventListener('pointermove', moveImagePan, true);
+      document.removeEventListener('pointerup', endImagePan, true);
+      document.removeEventListener('pointercancel', endImagePan, true);
+      document.removeEventListener('gesturestart', preventSafariGestureZoom, true);
+      document.removeEventListener('gesturechange', preventSafariGestureZoom, true);
+      document.removeEventListener('gestureend', preventSafariGestureZoom, true);
     };
   }, []);
 
@@ -422,7 +549,11 @@ export default function ImageZoom() {
             }
           }}
         >
-          <img src={activeImage.images[activeImage.index]} alt={activeImage.alt} />
+          <img
+            key={`${activeImage.index}-${activeImage.images[activeImage.index]}`}
+            src={activeImage.images[activeImage.index]}
+            alt={activeImage.alt}
+          />
         </figure>
         {activeImage.images.length > 1 && (
           <>

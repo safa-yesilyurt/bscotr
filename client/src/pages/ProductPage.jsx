@@ -294,6 +294,10 @@ export default function ProductPage() {
               role="group"
               aria-label="Ürün görselleri"
               onTouchStart={(event) => {
+                if (event.touches.length > 1) {
+                  galleryTouchStartX.current = null;
+                  return;
+                }
                 galleryTouchStartX.current = event.touches[0]?.clientX ?? null;
               }}
               onTouchEnd={(event) => {

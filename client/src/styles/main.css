@@ -25,8 +25,8 @@
 }
 
 * { box-sizing: border-box; }
-html { scroll-behavior: smooth; }
-body { margin: 0; color: var(--ink); background: var(--surface); font-family: var(--sans); font-size: 15px; line-height: 1.5; }
+html { scroll-behavior: smooth; touch-action: pan-x pan-y; }
+body { margin: 0; color: var(--ink); background: var(--surface); font-family: var(--sans); font-size: 15px; line-height: 1.5; touch-action: pan-x pan-y; }
 body.intro-open { overflow: hidden; }
 img { -webkit-tap-highlight-color: transparent; }
 .image-in-place-zoom,
@@ -2311,7 +2311,7 @@ blockquote em { color: var(--ink); font-style: italic; }
 .product-detail-scroll { display: flex; flex: 0 0 auto; flex-direction: column; min-height: 0; overflow: visible; }
 .product-detail { align-items: center; display: grid; flex: 0 0 auto; gap: clamp(32px, 7vw, 100px); grid-template-columns: minmax(0, 1.1fr) minmax(280px, .9fr); margin: 0 auto; max-width: 1280px; min-height: 0; padding: clamp(20px, 3vw, 42px) clamp(20px, 3vw, 42px) 4px; width: calc(100% - 10vw); }
 .product-detail-visual-column { --product-image-width: min(100%, calc(min(60svh, 520px) * .75)); align-self: stretch; display: flex; flex-direction: column; height: auto; min-height: 0; min-width: 0; width: 100%; }
-.product-detail-image { aspect-ratio: 3 / 4; background: var(--surface); box-shadow: none; flex: 0 0 auto; height: auto; margin: 0; min-height: 0; overflow: hidden; position: relative; touch-action: pan-y; width: var(--product-image-width); }
+.product-detail-image { aspect-ratio: 3 / 4; background: var(--surface); box-shadow: none; cursor: zoom-in; flex: 0 0 auto; height: auto; margin: 0; min-height: 0; overflow: hidden; position: relative; touch-action: pan-y; width: var(--product-image-width); }
 .product-detail-image img { display: block; height: 100%; max-width: 100%; object-fit: cover; object-position: center; width: 100%; }
 .product-detail-image .product-gallery-slide { animation: product-gallery-slide-in .42s cubic-bezier(.22,1,.36,1) both; }
 .product-detail-image .product-gallery-slide.is-next { --gallery-slide-offset: 10px; }
