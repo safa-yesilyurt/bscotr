@@ -15,11 +15,14 @@ export default function ImageZoom() {
       const gallery = image.closest('.product-detail-image');
       const mainImage = gallery?.querySelector('img');
       const thumbnails = gallery?.parentElement?.querySelectorAll('.product-gallery-thumbnail img');
-      const images = thumbnails?.length
-        ? Array.from(thumbnails, (thumbnail) => thumbnail.currentSrc || thumbnail.src)
-        : [image.currentSrc || image.src];
+      const galleryImages = gallery?.dataset.galleryImages;
+      const images = galleryImages
+        ? JSON.parse(galleryImages).map((src) => new URL(src, window.location.href).href)
+        : thumbnails?.length
+          ? Array.from(thumbnails, (thumbnail) => thumbnail.currentSrc || thumbnail.src)
+          : [image.currentSrc || image.src];
       const currentSrc = mainImage?.currentSrc || mainImage?.src || image.currentSrc || image.src;
-      const imageIndex = Math.max(0, images.indexOf(currentSrc));
+      const imageIndex = Math.max(0, images.indexOf(new URL(currentSrc, window.location.href).href));
       setActiveImage({
         images,
         index: imageIndex,

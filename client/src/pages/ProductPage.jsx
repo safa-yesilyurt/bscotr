@@ -293,6 +293,9 @@ export default function ProductPage() {
               className="product-detail-image"
               role="group"
               aria-label="Ürün görselleri"
+              data-gallery-images={JSON.stringify(
+                productImages.map((image) => resolveMediaUrl(image) || FALLBACK_IMAGE)
+              )}
               onTouchStart={(event) => {
                 if (event.touches.length > 1) {
                   galleryTouchStartX.current = null;
