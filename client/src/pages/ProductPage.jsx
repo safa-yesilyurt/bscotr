@@ -298,13 +298,31 @@ export default function ProductPage() {
                   galleryTouchStartX.current = null;
                   return;
                 }
+                const image = event.target.closest?.('img');
+                if (image?.classList.contains('image-in-place-zoomed')) {
+                  galleryTouchStartX.current = null;
+                  return;
+                }
                 galleryTouchStartX.current = event.touches[0]?.clientX ?? null;
+              }}
+              onTouchMove={(event) => {
+                const image = event.target.closest?.('img');
+                if (image?.classList.contains('image-in-place-zoomed')) {
+                  galleryTouchStartX.current = null;
+                }
               }}
               onTouchEnd={(event) => {
                 const startX = galleryTouchStartX.current;
+                const image = event.target.closest?.('img');
                 const endX = event.changedTouches[0]?.clientX;
                 galleryTouchStartX.current = null;
-                if (productImages.length < 2 || startX === null || endX === undefined || Math.abs(endX - startX) < 40) return;
+                if (
+                  image?.classList.contains('image-in-place-zoomed')
+                  || productImages.length < 2
+                  || startX === null
+                  || endX === undefined
+                  || Math.abs(endX - startX) < 40
+                ) return;
                 changeGalleryImage(endX < startX ? 'next' : 'previous');
               }}
             >
