@@ -352,26 +352,6 @@ export default function ProductPage() {
                 <span className="product-gallery-navigation-label">GÖRSELLER</span>
               </div>
             )}
-            {productImages.length > 1 && (
-              <div className="product-gallery-thumbnails" role="group" aria-label="Ürün görseli seç">
-                {productImages.map((image, index) => (
-                  <button
-                    className={`product-gallery-thumbnail${index === activeImageIndex ? ' is-active' : ''}`}
-                    key={`${image}-${index}`}
-                    type="button"
-                    aria-label={`${index + 1}. görseli göster`}
-                    aria-pressed={index === activeImageIndex}
-                    onClick={() => {
-                      setGalleryDirection(index > activeImageIndex ? 'next' : 'previous');
-                      setActiveImageIndex(index);
-                    }}
-                  >
-                    <img src={resolveMediaUrl(image)} alt="" loading="lazy" />
-                    <span>{String(index + 1).padStart(2, '0')}</span>
-                  </button>
-                ))}
-              </div>
-            )}
           </div>
           <div className="product-detail-copy">
           <p className="eyebrow">BS Collection / BSCO</p>

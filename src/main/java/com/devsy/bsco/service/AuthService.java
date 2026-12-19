@@ -41,7 +41,7 @@ import java.util.UUID;
 @Service
 @RequiredArgsConstructor
 public class AuthService {
-	private static final long TOKEN_LIFETIME_SECONDS = 3600;
+	private static final long TOKEN_LIFETIME_SECONDS = 24 * 60 * 60;
 	private static final long RESET_TOKEN_LIFETIME_SECONDS = 30 * 60;
 	private static final long RESET_REQUEST_COOLDOWN_SECONDS = 5 * 60;
 	private static final SecureRandom SECURE_RANDOM = new SecureRandom();

@@ -21,14 +21,9 @@ function redirectSessionEndToSoftHome() {
 }
 
 export function AuthProvider({ children, deferBrowserAuth = false }) {
-  const [token, setToken] = useState(() => {
-    if (deferBrowserAuth) return null;
-    const storedToken = getStoredToken();
-    if (storedToken) {
-      setStoredToken(null);
-    }
-    return null;
-  });
+  const [token, setToken] = useState(() => (
+    deferBrowserAuth ? null : getStoredToken()
+  ));
   const [user, setUser] = useState(null);
   const [authReady, setAuthReady] = useState(!deferBrowserAuth);
   const [loading, setLoading] = useState(deferBrowserAuth);
@@ -36,11 +31,7 @@ export function AuthProvider({ children, deferBrowserAuth = false }) {
   useEffect(() => {
     if (!deferBrowserAuth) return;
     const storedToken = getStoredToken();
-    if (storedToken) {
-      setStoredToken(null);
-      redirectSessionEndToSoftHome();
-    }
-    setToken(null);
+    setToken(storedToken);
     setAuthReady(true);
   }, [deferBrowserAuth]);
 
