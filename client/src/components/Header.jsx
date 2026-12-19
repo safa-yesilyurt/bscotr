@@ -80,6 +80,12 @@ export default function Header({ headerRef }) {
   }, [location.pathname, location.hash]);
 
   useEffect(() => {
+    if (isAuthenticated) return;
+    setMenuOpen(false);
+    setNotificationsOpen(false);
+  }, [isAuthenticated]);
+
+  useEffect(() => {
     if (!menuOpen) return undefined;
     function closeOnEscape(event) {
       if (event.key === 'Escape') setMenuOpen(false);
@@ -383,37 +389,10 @@ export default function Header({ headerRef }) {
       {toast && createPortal(
         <div
           className={`notification-toast${toast.variant ? ` ${toast.variant}` : ''}`}
-          role={toast.variant === 'session-expired-toast' ? 'alert' : 'status'}
+          role="status"
         >
-          {toast.variant === 'session-expired-toast' ? (
-            <>
-              <span className="session-expired-icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24">
-                  <path d="M7.5 10V7.5a4.5 4.5 0 0 1 9 0V10M6 10h12v10H6z" />
-                  <path d="M12 14v2" />
-                </svg>
-              </span>
-              <span className="session-expired-copy">
-                <small>GÜVENLİ OTURUM</small>
-                <strong>{toast.title}</strong>
-                <span>{toast.message}</span>
-              </span>
-              <button
-                type="button"
-                onClick={() => {
-                  setToast(null);
-                  navigate('/login');
-                }}
-              >
-                Giriş yap
-              </button>
-            </>
-          ) : (
-            <>
-              <strong>{toast.title}</strong>
-              <span>{toast.message}</span>
-            </>
-          )}
+          <strong>{toast.title}</strong>
+          <span>{toast.message}</span>
         </div>,
         document.body
       )}

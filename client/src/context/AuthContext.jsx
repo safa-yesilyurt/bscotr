@@ -5,15 +5,42 @@ import { getCurrentUser } from '../api/users';
 
 const AuthContext = createContext(null);
 
+function redirectSessionEndToSoftHome() {
+  const path = window.location.pathname;
+  const staysOnPublicPage = path === '/'
+    || path === '/collection'
+    || path === '/about'
+    || path === '/hakkimizda'
+    || path === '/faq'
+    || path === '/story';
+  if (staysOnPublicPage) return;
+
+  window.sessionStorage.removeItem('bsco-intro-seen');
+  document.cookie = 'bsco-intro-seen=; Path=/; Max-Age=0; SameSite=Lax';
+  window.location.replace('/');
+}
+
 export function AuthProvider({ children, deferBrowserAuth = false }) {
-  const [token, setToken] = useState(() => (deferBrowserAuth ? null : getStoredToken()));
+  const [token, setToken] = useState(() => {
+    if (deferBrowserAuth) return null;
+    const storedToken = getStoredToken();
+    if (storedToken) {
+      setStoredToken(null);
+    }
+    return null;
+  });
   const [user, setUser] = useState(null);
   const [authReady, setAuthReady] = useState(!deferBrowserAuth);
-  const [loading, setLoading] = useState(() => deferBrowserAuth || Boolean(getStoredToken()));
+  const [loading, setLoading] = useState(deferBrowserAuth);
 
   useEffect(() => {
     if (!deferBrowserAuth) return;
-    setToken(getStoredToken());
+    const storedToken = getStoredToken();
+    if (storedToken) {
+      setStoredToken(null);
+      redirectSessionEndToSoftHome();
+    }
+    setToken(null);
     setAuthReady(true);
   }, [deferBrowserAuth]);
 
@@ -34,8 +61,8 @@ export function AuthProvider({ children, deferBrowserAuth = false }) {
       const profile = await getCurrentUser();
       setUser(profile);
       return profile;
-    } catch {
-      logout();
+    } catch (error) {
+      if (error?.status === 401) logout();
       return null;
     } finally {
       setLoading(false);
@@ -62,14 +89,7 @@ export function AuthProvider({ children, deferBrowserAuth = false }) {
       if (handled) return;
       handled = true;
       logout();
-      window.dispatchEvent(new CustomEvent('bsco-live-notification', {
-        detail: {
-          title: 'Oturum süreniz doldu',
-          message: 'Devam etmek için yeniden giriş yapın.',
-          variant: 'session-expired-toast',
-          duration: 4000,
-        },
-      }));
+      redirectSessionEndToSoftHome();
     }
 
     function handleUnauthorized() {
