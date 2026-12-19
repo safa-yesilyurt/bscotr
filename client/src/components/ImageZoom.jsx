@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 
 export default function ImageZoom() {
   const imageZoomStatesRef = useRef(new WeakMap());
+  const touchSwipeStartRef = useRef(null);
   const [activeImage, setActiveImage] = useState(null);
 
   useEffect(() => {
@@ -544,6 +545,37 @@ export default function ImageZoom() {
       </button>
       <figure
           className="image-zoom-stage"
+          onTouchStart={(event) => {
+            if (event.touches.length !== 1 || !event.target.closest('img')) {
+              touchSwipeStartRef.current = null;
+              return;
+            }
+            const image = event.target.closest('img');
+            const zoomState = imageZoomStatesRef.current.get(image);
+            if (zoomState?.scale > 1) {
+              touchSwipeStartRef.current = null;
+              return;
+            }
+            touchSwipeStartRef.current = {
+              x: event.touches[0].clientX,
+              y: event.touches[0].clientY,
+            };
+          }}
+          onTouchMove={(event) => {
+            if (event.touches.length !== 1) touchSwipeStartRef.current = null;
+          }}
+          onTouchEnd={(event) => {
+            const start = touchSwipeStartRef.current;
+            touchSwipeStartRef.current = null;
+            const image = event.target.closest('img');
+            const zoomState = image && imageZoomStatesRef.current.get(image);
+            const touch = event.changedTouches[0];
+            if (!start || !touch || zoomState?.scale > 1) return;
+            const deltaX = touch.clientX - start.x;
+            const deltaY = touch.clientY - start.y;
+            if (Math.abs(deltaX) < 40 || Math.abs(deltaX) < Math.abs(deltaY)) return;
+            changeImage(deltaX < 0 ? 'next' : 'previous');
+          }}
           onClick={(event) => {
             if (event.target === event.currentTarget) {
               setActiveImage(null);
